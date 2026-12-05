@@ -1874,8 +1874,9 @@ function think(c,dt){
   const ai=c.ai,f=fw(c),r=rt(c);
   ai.rt-=dt;
   if(!ai.tgt||!ai.tgt.alive||ai.rt<=0){let best=null,bd=1e9;
-    for(const o of cars){if(o===c||!o.alive)continue;let d=Math.hypot(o.x-c.x,o.z-c.z)*(o.isP?.5:1)*(o.hp<35?.7:1)*rnd(.8,1.2);if(d<bd){bd=d;best=o;}}
-    ai.tgt=best;ai.rt=rnd(3,6);}
+    for(const o of cars){if(o===c||!o.alive)continue;let d=Math.hypot(o.x-c.x,o.z-c.z)*(o.isP?.3:1)*(o.hp<35?.7:1)*rnd(.8,1.2);if(d<bd){bd=d;best=o;}}
+    if(best&&!best.isP&&player.alive&&Math.random()<.3)best=player;
+    ai.tgt=best;ai.rt=best&&best.isP?rnd(4,7):rnd(2,4);}
   let t=ai.tgt;
   if(c.fuel<.28){let bc=null,bd=1e9;for(const k of cans)if(k.active){const d=Math.hypot(k.x-c.x,k.z-c.z);if(d<bd){bd=d;bc=k;}}if(bc)t={x:bc.x,z:bc.z,vx:0,vz:0};}
   if(!t){c.in={t:0,s:0,hb:false};return;}
