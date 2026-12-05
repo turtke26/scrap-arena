@@ -1789,8 +1789,8 @@ function footToggle(){if(!player||!player.alive||(phase!=='play'&&phase!=='count
   if(!foot){if(Math.hypot(player.vx,player.vz)>4){toast('スピードを落としてから降りよう');return;}
     const r=rt(player);let x=player.x-r.x*(player.W/2+1),z=player.z-r.z*(player.W/2+1);if(ARENA.f(x,z)>-1){x=player.x+r.x*(player.W/2+1);z=player.z+r.z*(player.W/2+1);}
     const fg=makeFigure('#C9A227');scene.add(fg.g);foot={...fg,x,z,y:0,vy:0,a:player.a,hp:100,step:0,rl:0,down:0,hurtT:0};if(camMode===2)camMode=0;
-    toast('車から降りた — [F] ロケラン · [Space] ジャンプ · [V] 乗る');}
-  else{const d=Math.hypot(foot.x-player.x,foot.z-player.z);if(d>Math.max(player.L,player.W)/2+2.5){toast('車に近づいてから [V] で乗ろう');return;}
+    player.ai.tgt=null;toast('車から降りた — 仲間が運転して戦う · [F] ロケラン · [V] 乗る／迎えを呼ぶ');}
+  else{const d=Math.hypot(foot.x-player.x,foot.z-player.z);if(d>Math.max(player.L,player.W)/2+(foot.call?7:2.5)){foot.call=!foot.call;toast(foot.call?'仲間が迎えに来る！':'迎えを取り消した — 仲間は戦いに戻る');return;}
     scene.remove(foot.g);foot=null;toast('車に乗った');}}
 function footHurt(dmg,vx,vz,by,why){if(!foot||phase!=='play'||foot.hurtT>0)return;foot.hp-=dmg;foot.hurtT=.6;foot.down=1.2;foot.vy=4;foot.kx=vx;foot.kz=vz;shake=Math.max(shake,.7);
   for(let i=0;i<10;i++)part('dust',foot.x,.4,foot.z,rnd(-2,2),rnd(.5,2),rnd(-2,2),rnd(.5,1),rnd(.4,.8));
@@ -1840,7 +1840,7 @@ function shellBoom(s,x,y,z,hit){
 function shellTick(dt){
   for(const c of cars){if(!c.spec.gun)continue;c.reload=Math.max(0,c.reload-dt);if(c.spec.gun.crew){crewTick(c,dt);continue;}
     if(c.g.recoil>0&&c.g.barrel){c.g.recoil=Math.max(0,c.g.recoil-dt*2.5);c.g.barrel.position.z=c.g.barZ-c.g.recoil*.45;}
-    const want=c.isP?!foot&&keys.has('KeyF')||(c.spec.autoGun&&c.reload<=0&&(()=>{const o=aimTgt(c);return o&&Math.hypot(o.x-c.x,o.z-c.z)<45;})()):c.ai.fire;if(want&&c.alive&&!c.gunLost&&phase==='play'&&c.reload<=0)fireCannon(c);
+    const want=c.isP&&!foot?keys.has('KeyF')||(c.spec.autoGun&&c.reload<=0&&(()=>{const o=aimTgt(c);return o&&Math.hypot(o.x-c.x,o.z-c.z)<45;})()):c.ai.fire;if(want&&c.alive&&!c.gunLost&&phase==='play'&&c.reload<=0)fireCannon(c);
     if(c.spec.guns){c.rl2=c.rl2||[];c.spec.guns.forEach((gn,i)=>{c.rl2[i]=Math.max(0,(c.rl2[i]||0)-dt);if(want&&c.alive&&!c.gunLost&&phase==='play'&&!c.rl2[i]){c.rl2[i]=gn.reload;fireCannon(c,gn);}});}}
   for(let i=shells.length-1;i>=0;i--){const s=shells[i];s.life-=dt;let boom=null;
     if(s.missile){s.age+=dt;for(let k=0;k<3;k++)part(k?'smoke':'fire',s.x-s.vx*dt*k*.3,s.y-s.vy*dt*k*.3,s.z-s.vz*dt*k*.3,rnd(-.5,.5),rnd(0,.8),rnd(-.5,.5),k?rnd(.8,1.6):.15,k?rnd(.5,.9):.6);}
@@ -1910,9 +1910,10 @@ function think(c,dt){
   ai.rt-=dt;
   if(!ai.tgt||!ai.tgt.alive||ai.rt<=0){let best=null,bd=1e9;
     for(const o of cars){if(o===c||!o.alive)continue;let d=Math.hypot(o.x-c.x,o.z-c.z)*(o.isP?.3:1)*(o.hp<35?.7:1)*rnd(.8,1.2);if(d<bd){bd=d;best=o;}}
-    if(best&&!best.isP&&player.alive&&Math.random()<.3)best=player;
+    if(best&&!best.isP&&player.alive&&player!==c&&Math.random()<.3)best=player;
     ai.tgt=best;ai.rt=best&&best.isP?rnd(4,7):rnd(2,4);}
   let t=ai.tgt;
+  if(c.isP&&foot&&foot.call)t={x:foot.x,z:foot.z,vx:0,vz:0};
   if(foot&&t===player&&c.id%2&&foot.down<=0)t={x:foot.x,z:foot.z,vx:0,vz:0};
   if(c.fuel<.28){let bc=null,bd=1e9;for(const k of cans)if(k.active){const d=Math.hypot(k.x-c.x,k.z-c.z);if(d<bd){bd=d;bc=k;}}if(bc)t={x:bc.x,z:bc.z,vx:0,vz:0};}
   if(!t){c.in={t:0,s:0,hb:false};return;}
@@ -1939,7 +1940,7 @@ function step(dt){
   if(phase==='play')time+=dt;
   if(phase==='count'){count-=dt;if(count<=0){phase='play';msg('GO!',.8);}}
   const k=a=>a.some(x=>keys.has(x));
-  player.in={t:(k(['KeyW','ArrowUp'])?1:0)-(k(['KeyS','ArrowDown'])?1:0),s:(k(['KeyA','ArrowLeft'])?1:0)-(k(['KeyD','ArrowRight'])?1:0),hb:keys.has('Space'),nb:keys.has('ShiftLeft')||keys.has('ShiftRight')};if(foot)player.in={t:0,s:0,hb:true,nb:false};footTick(dt);
+  player.in={t:(k(['KeyW','ArrowUp'])?1:0)-(k(['KeyS','ArrowDown'])?1:0),s:(k(['KeyA','ArrowLeft'])?1:0)-(k(['KeyD','ArrowRight'])?1:0),hb:keys.has('Space'),nb:keys.has('ShiftLeft')||keys.has('ShiftRight')};if(foot&&player.alive){think(player,dt);if(foot.call){const d=Math.hypot(foot.x-player.x,foot.z-player.z);if(d<9){player.in={t:0,s:0,hb:true,nb:false};if(Math.hypot(player.vx,player.vz)<4)footToggle();}}}footTick(dt);
   for(const c of cars)if(!c.isP&&c.alive){c.fuel=1;think(c,dt);}
   const sub=4,h=dt/sub;
   for(let s=0;s<sub;s++){
@@ -2075,7 +2076,7 @@ function hud(){
   {const it=p.rollT>0?KI_KEYS[(performance.now()/70|0)%KI_KEYS.length]:p.item;$('iicon').textContent=it?KI[it].ic:'？';$('iicon').classList.toggle('empty',!it);
    $('iname').textContent=p.rollT>0?'……':it?KI[it].n+(p.itemN>1?' ×'+p.itemN:''):'「？」の箱を取ろう';$('idesc').textContent=it&&!(p.rollT>0)?KI_DESC[it]:'';}
   $('fuel').textContent=Math.round(p.fuel*p.fuelCap);$('fuelstate').textContent=p.fuel<=0?'L 燃料切れ':p.fuel<.2?'L 残りわずか':'L';$('fuelfill').style.width=(p.fuel*100)+'%';$('fuelfill').style.background=p.fuel<.2?'var(--hit)':'#7FB2D9';$('nitrofill').style.width=(p.nitro*100)+'%';$('nitrofill').style.background=p.boosting?'#FFD08A':'#E0533D';
-  $('gun').textContent=foot?'徒歩中 · 体力 '+Math.round(foot.hp)+' · [F] ロケラン · [Shift] 走る · [V] 車に乗る':p.spec.gun&&p.gunLost&&!p.spec.gun.crew?'武器なし（衝撃で落ちた）':p.spec.gun&&p.spec.gun.crew?'車上'+p.g.crew.length+'人 · 歩兵'+walkers.filter(w=>w.own===p).length+'人が自動でロケラン発射中 · [F] で車上の連射2倍':p.spec.omni?'万能砲 [F] 大砲＋ミサイル＋機関砲 同時発射':p.spec.gun?(p.spec.fly&&p.y>.5?'高度 '+Math.round(p.y)+' m · ':'')+(p.spec.bigcannon?(p.reload>0?'砲弾 装填中 '+p.reload.toFixed(1)+'s':'大砲 準備完了 [F] 自動照準・必中'):p.spec.gun.how?(p.reload>0?'榴弾 装填中 '+p.reload.toFixed(1)+'s':'榴弾砲 準備完了 [F] 必中・広範囲爆発'):p.spec.gun.missile?(p.reload>0?'ミサイル装填中 '+p.reload.toFixed(1)+'s':'追尾ミサイル 準備完了 [F]'):p.spec.gun.aim?'銃 [F] 自動照準・命中率100%':p.spec.gun.mg?'機関銃 [F] 押しっぱなしで連射':p.reload>0?'装填中 '+p.reload.toFixed(1)+'s':'主砲 準備完了 [F]'):p.spec.fly?(p.y>.5?'高度 '+Math.round(p.y)+' m':'離陸 '+Math.round(p.spec.fly.v*3.6)+' km/h〜'):'';
+  $('gun').textContent=foot?'徒歩中 · 体力 '+Math.round(foot.hp)+' · 車は仲間が運転中'+(foot.call?'（迎えに来ている）':'')+' · [F] ロケラン · [V] 乗る／迎えを呼ぶ':p.spec.gun&&p.gunLost&&!p.spec.gun.crew?'武器なし（衝撃で落ちた）':p.spec.gun&&p.spec.gun.crew?'車上'+p.g.crew.length+'人 · 歩兵'+walkers.filter(w=>w.own===p).length+'人が自動でロケラン発射中 · [F] で車上の連射2倍':p.spec.omni?'万能砲 [F] 大砲＋ミサイル＋機関砲 同時発射':p.spec.gun?(p.spec.fly&&p.y>.5?'高度 '+Math.round(p.y)+' m · ':'')+(p.spec.bigcannon?(p.reload>0?'砲弾 装填中 '+p.reload.toFixed(1)+'s':'大砲 準備完了 [F] 自動照準・必中'):p.spec.gun.how?(p.reload>0?'榴弾 装填中 '+p.reload.toFixed(1)+'s':'榴弾砲 準備完了 [F] 必中・広範囲爆発'):p.spec.gun.missile?(p.reload>0?'ミサイル装填中 '+p.reload.toFixed(1)+'s':'追尾ミサイル 準備完了 [F]'):p.spec.gun.aim?'銃 [F] 自動照準・命中率100%':p.spec.gun.mg?'機関銃 [F] 押しっぱなしで連射':p.reload>0?'装填中 '+p.reload.toFixed(1)+'s':'主砲 準備完了 [F]'):p.spec.fly?(p.y>.5?'高度 '+Math.round(p.y)+' m':'離陸 '+Math.round(p.spec.fly.v*3.6)+' km/h〜'):'';
   $('left').textContent=cars.filter(c=>c.alive).length;$('dealt').textContent=Math.round(p.dealt);$('kills').textContent=p.kills;$('bolts').textContent=p.bolts||0;
   for(const c of cars){const r=$('row-'+c.id);if(!r)continue;r.querySelector('i').style.width=(c.hp/(c.hpMax||100)*100)+'%';r.classList.toggle('dead',!c.alive);}
 }
