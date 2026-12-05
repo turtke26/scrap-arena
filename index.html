@@ -1236,8 +1236,8 @@ function newRace(id){
     const spec=i===0?(CARS.find(k=>k.id===save.car)||CARS[0]):(()=>{const r=Math.random();if(r<.03)return CARS.find(k=>k.id==='missile');const pool=CARS.filter(k=>k.tier<=EV.tier&&k.cat!=='special'&&!k.noAI&&k.id!=='missile');return pool[Math.random()*pool.length|0];})();
     const c={...carPhys(spec),id:i,isP:i===0,color:spec.paint||PAINT[i],num:NUMS[i],x,z,vx:0,vz:0,a:Math.atan2(-x,-z),w:0,y:0,vy:0,pitch:0,roll:0,steer:0,hp:100,alive:true,
       fuel:i===0?1:rnd(.55,.95),fuelCap:spec.bike?14:Math.round(Math.min(220,20+spec.m*.022)),lowWarn:0,dealt:0,kills:0,zone:{front:0,rear:0},in:{t:0,s:0,hb:false},slip:0,vf:0,lastVf:0,smokeT:0,wreckT:0,reload:0,nitro:.4,shield:0,streak:0,lastKill:-99,bonus:0,item:null,itemN:0,bolts:0,boltCash:0,boltGot:0,drift:0,rollT:0,aiUseT:0,spinT:0,spinDir:1,turboT:0,megaT:0,starT:0,zapT:0,gs:1,
-      ai:{tgt:null,rt:0,stuck:0,rev:0,skill:rnd(1.2,1.3)*EV.skill,agg:rnd(1.4,1.7)*EV.agg},g:buildCar(spec,PAINT[i],NUMS[i])};c.g.loose=looseList(c.g);Object.assign(c,{m0:c.m,I0:c.I,rad0:c.rad,cr0:c.cr.slice(),L0:c.L,W0:c.W});
-    if(!c.isP){c.ar*=.3;c.eng*=1.55;c.gk*=1.3;c.vmax*=1.1;c.fuel=1;}else{c.hp=c.hpMax=200;}
+      ai:{tgt:null,rt:0,stuck:0,rev:0,skill:rnd(1.33,1.45)*EV.skill,agg:rnd(1.8,2.2)*EV.agg},g:buildCar(spec,PAINT[i],NUMS[i])};c.g.loose=looseList(c.g);Object.assign(c,{m0:c.m,I0:c.I,rad0:c.rad,cr0:c.cr.slice(),L0:c.L,W0:c.W});
+    if(!c.isP){c.ar*=.22;c.eng*=1.8;c.gk*=1.45;c.vmax*=1.1;c.fuel=1;}else{c.hp=c.hpMax=200;}
     scene.add(c.g.root);cars.push(c);}
   player=cars[0];player.g.cockpit=buildCockpit(player);makeCans();makeItems();makeBolts();phase='count';count=2.99;time=0;camMode=camMode||0;
   $('overlay').hidden=true;$('feed').innerHTML='';
@@ -1404,7 +1404,7 @@ function hitFx(c,other,px,pz,dirx,dirz,sp,k){
   let dmg=sp>3?Math.pow(sp,1.3)*.9*fac*k*c.ar*mr*armK(c)*(other&&other.boosting?1.6:1)*(other&&other.megaT>0?2.5:1)*(other&&other.starT>0?3:1):0;
   if(other&&(other.starT>0||other.megaT>0&&!(c.megaT>0))&&sp>3&&phase==='play'){spin(c);if(other.starT>0)dmg=Math.max(dmg,10*c.ar*armK(c));}
   if(phase!=='play')dmg=0;
-  if(!c.isP)dmg/=EV.tough;
+  if(!c.isP)dmg/=EV.tough;else if(other&&!other.isP)dmg*=1.3;
   if(other)c.lastHit=other;
   if(dmg>0&&c.alive&&sp>10)dropBolts(c,sp>16?3:1);
   if(dmg>0&&c.alive){c.hp-=dmg;if(zone!=='side')c.zone[zone]+=dmg;
@@ -1550,7 +1550,7 @@ function armK(o){return(o.shield>0?.15:1)*(o.starT>0?0:1)*(o.megaT>0?.35:1);}
 function rollItem(c){const lo=c.hp/(c.hpMax||100)<.4,W={ball:5,homing:4,oil:3.5,mine:3,turbo:3.5,mega:2,star:1.5,zap:1,shield:2,repair:lo?4:1.5,bomb:2,nitro:1.5};
   if(lo){W.star+=2;W.mega+=2;W.zap+=1.5;}let s=0;for(const k in W)s+=W[k];let r=Math.random()*s;for(const k in W){r-=W[k];if(r<=0)return k;}return'ball';}
 function giveItem(c){if(c.item)return;const k=rollItem(c);c.item=k;c.itemN=k==='turbo'?3:1;
-  if(c.isP){c.rollT=1.1;pickSnd();}else{c.rollT=0;c.aiUseT=rnd(.8,3.5);}}
+  if(c.isP){c.rollT=1.1;pickSnd();}else{c.rollT=0;c.aiUseT=rnd(.4,1.8);}}
 function useItem(c){if(!c.item||c.rollT>0||!c.alive||phase!=='play')return;const k=c.item,f=fw(c),mx=c.hpMax||100;if(--c.itemN<=0)c.item=null;
   if(k==='ball'||k==='homing')throwMob(c,k);
   else if(k==='oil'){for(let i=0;i<3;i++){const d=c.L/2+1.6+i*1.3;addPool(c.x-f.x*d+rnd(-.5,.5),c.z-f.z*d+rnd(-.5,.5),rnd(1.6,2.2),c,false);}}
@@ -1783,7 +1783,7 @@ function mgSnd(vol){if(!AC||vol<.03)return;const t=AC.currentTime,s=AC.createBuf
   g.gain.setValueAtTime(.4*vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);s.connect(f).connect(g).connect(master);s.start(t,Math.random(),.12);}
 function shellBoom(s,x,y,z,hit){
   if(s.mg){for(let i=0;i<8;i++)part('spark',x,y,z,rnd(-4,4),rnd(1,5),rnd(-4,4),rnd(.15,.4),rnd(.05,.1));part('dust',x,y,z,0,1,0,.6,.6);
-    if(hit&&hit.alive&&phase==='play'){let dmg=s.dmg*hit.ar*armK(hit);if(!hit.isP)dmg/=EV.tough;hit.hp-=dmg;const by=s.own!==hit?s.own:null;if(by)by.dealt+=dmg;hit.lastHit=s.own;dent(hit,0,0,s.vx/90,s.vz/90,.03);
+    if(hit&&hit.alive&&phase==='play'){let dmg=s.dmg*hit.ar*armK(hit);if(!hit.isP)dmg/=EV.tough;else if(!s.own.isP)dmg*=1.3;hit.hp-=dmg;const by=s.own!==hit?s.own:null;if(by)by.dealt+=dmg;hit.lastHit=s.own;dent(hit,0,0,s.vx/90,s.vz/90,.03);
       if(hit.isP)shake=Math.max(shake,.25);if(hit.hp<=0){hit.hp=0;wreck(hit,by);}}
     if(Math.random()<.3){const p=poolAt(x,z,.5,'wet');if(p)ignite(p,s.own);}return;}
   part('flash',x,y,z,0,0,0,.25,11);
@@ -1796,7 +1796,7 @@ function shellBoom(s,x,y,z,hit){
     const k=o===hit?1:1-d/R,hv=Math.sqrt(1300/o.m);o.vx+=dx/d*10*k*hv+(o===hit?s.vx*.04*hv:0);o.vz+=dz/d*10*k*hv+(o===hit?s.vz*.04*hv:0);o.vy+=3*k*clamp(hv,.3,1.4);o.w+=rnd(-2,2)*k*hv;
     if(o===hit)dent(o,0,0,s.vx/90,s.vz/90,.3);
     if(Math.random()<(o===hit?.35:.15*k)){const l=Math.hypot(s.vx,s.vz)||1;weaponOff(o,-s.vx/l,-s.vz/l,10);}
-    if(o.alive&&phase==='play'){let dmg=(o===hit?s.dmg:s.dmg*.45*k)*o.ar*armK(o);if(!o.isP)dmg/=EV.tough;o.hp-=dmg;const by=s.own!==o?s.own:null;if(by)by.dealt+=dmg;
+    if(o.alive&&phase==='play'){let dmg=(o===hit?s.dmg:s.dmg*.45*k)*o.ar*armK(o);if(!o.isP)dmg/=EV.tough;else if(!s.own.isP)dmg*=1.3;o.hp-=dmg;const by=s.own!==o?s.own:null;if(by)by.dealt+=dmg;
       if(o.isP)shake=Math.max(shake,.9);if(o.hp<=0){o.hp=0;wreck(o,by);}}}
   for(const p of pools)if(Math.hypot(p.x-x,p.z-z)<p.r+4)ignite(p,s.own);
   for(const w of walkers.slice()){if(w.own===s.own||w.st==='fly')continue;const dx=w.x-x,dz=w.z-z,dd=Math.hypot(dx,dz)||.1;if(dd<R*.8)walkerDie(w,dx/dd*8,dz/dd*8,'爆発でやられた');}
