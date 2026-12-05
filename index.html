@@ -1233,7 +1233,7 @@ function newRace(id){
   const n=1+oppOf(EV);
   const SP=spawnPoints(n);
   for(let i=0;i<n;i++){const [x,z]=SP[i];
-    const spec=i===0?(CARS.find(k=>k.id===save.car)||CARS[0]):(()=>{const r=Math.random();if(r<.12)return CARS.find(k=>k.id==='missile');const pool=CARS.filter(k=>k.tier<=EV.tier&&k.cat!=='special'&&!k.noAI);return pool[Math.random()*pool.length|0];})();
+    const spec=i===0?(CARS.find(k=>k.id===save.car)||CARS[0]):(()=>{const r=Math.random();if(r<.03)return CARS.find(k=>k.id==='missile');const pool=CARS.filter(k=>k.tier<=EV.tier&&k.cat!=='special'&&!k.noAI&&k.id!=='missile');return pool[Math.random()*pool.length|0];})();
     const c={...carPhys(spec),id:i,isP:i===0,color:spec.paint||PAINT[i],num:NUMS[i],x,z,vx:0,vz:0,a:Math.atan2(-x,-z),w:0,y:0,vy:0,pitch:0,roll:0,steer:0,hp:100,alive:true,
       fuel:i===0?1:rnd(.55,.95),fuelCap:spec.bike?14:Math.round(Math.min(220,20+spec.m*.022)),lowWarn:0,dealt:0,kills:0,zone:{front:0,rear:0},in:{t:0,s:0,hb:false},slip:0,vf:0,lastVf:0,smokeT:0,wreckT:0,reload:0,nitro:.4,shield:0,streak:0,lastKill:-99,bonus:0,item:null,itemN:0,bolts:0,boltCash:0,boltGot:0,drift:0,rollT:0,aiUseT:0,spinT:0,spinDir:1,turboT:0,megaT:0,starT:0,zapT:0,gs:1,
       ai:{tgt:null,rt:0,stuck:0,rev:0,skill:rnd(1.2,1.3)*EV.skill,agg:rnd(1.4,1.7)*EV.agg},g:buildCar(spec,PAINT[i],NUMS[i])};c.g.loose=looseList(c.g);Object.assign(c,{m0:c.m,I0:c.I,rad0:c.rad,cr0:c.cr.slice(),L0:c.L,W0:c.W});
