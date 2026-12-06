@@ -229,7 +229,7 @@ const skyMat=()=>new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:fals
   uniforms:{top:{value:new T.Color('#33435A')},mid:{value:new T.Color('#B07D5C')},hor:{value:new T.Color('#E9B07A')},sun:{value:new T.Vector3(-.6,.12,-.79).normalize()}},
   vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform vec3 top,mid,hor,sun;varying vec3 vP;void main(){float h=clamp(vP.y,-.2,1.);vec3 c=mix(hor,mid,smoothstep(0.,.2,h));c=mix(c,top,smoothstep(.2,.8,h));if(h<0.)c=mix(hor,vec3(.25,.2,.16),smoothstep(0.,-.2,h));float s=max(dot(vP,sun),0.);c+=vec3(1.,.75,.45)*(pow(s,40.)*1.2+pow(s,5.)*.25);gl_FragColor=vec4(c,1.);}'});
-const skyM=skyMat();scene.add(new T.Mesh(new T.SphereGeometry(900,32,16),skyM));
+const skyM=skyMat(),skyMesh=new T.Mesh(new T.SphereGeometry(900,32,16),skyM);skyMesh.frustumCulled=false;scene.add(skyMesh);
 const hemi=new T.HemisphereLight(0xD9C3A5,0x4A3A2C,.55);scene.add(hemi);
 const sun=new T.DirectionalLight(0xFFC38A,2.1);
 sun.position.set(-60,45,-80);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -250,11 +250,12 @@ const GROUND={
   snow:{label:'雪',grip:.48,o:['#E3E7EB',[['#C8D0D8',900,1,4,.5],['#FFFFFF',700,1,3,.6]]],i:['#D6DBE0',[['#B7BFC8',1200,1,3,.5],['#9AA3AD',300,2,6,.35],['#F4F6F8',800,.5,2,.6]]],rough:.75,dust:[.92,.94,.97],skid:.3},
   asphalt:{label:'舗装',grip:1.1,o:['#59544B',[['#47423A',900,1,4,.5],['#6E685C',600,1,3,.4]]],i:['#3E3E3C',[['#2E2E2D',1600,.5,2,.5],['#5A5A57',1400,.5,1.5,.45],['#E8E2C8',40,1,2,.25]]],rough:.85,dust:[.45,.45,.43],skid:.62},
   sand:{label:'砂',grip:.72,o:['#C2A272',[['#A88A5C',900,1,4,.5],['#D8BD8E',700,1,3,.5]]],i:['#C9A877',[['#B08F5F',1400,1,3,.5],['#E0C79A',1100,.5,2.5,.5],['#9C7E52',200,3,8,.3]]],rough:1,dust:[.82,.7,.5],skid:.25},
+  sea:{label:'海',grip:.75,o:['#1A4A6A',[['#22597E',900,1,4,.5],['#123A55',700,1,3,.5],['#8FC4DE',120,1,2,.35]]],i:['#1E5C82',[['#2A6E98',1400,1,4,.5],['#164A6C',1200,1,3,.5],['#BFE3F2',220,.5,1.5,.55]]],rough:.22,dust:[.88,.94,1],skid:0},
   ice:{label:'氷',grip:.32,o:['#E3E9EE',[['#CBD5DE',900,1,4,.5],['#FFFFFF',700,1,3,.6]]],i:['#BFD6E6',[['#E8F2F8',900,1,6,.5],['#9CBCD2',500,1,4,.4],['#FFFFFF',300,.5,1,.8]]],rough:.12,dust:[.9,.95,1],skid:.15},
 };
 const texCache={};
-function groundTex(kind,which){const k=kind+which;if(!texCache[k]){const g=GROUND[kind][which];texCache[k]=noiseTex(g[0],g[1],which==='o'?256:512,which==='o'?60:1);}return texCache[k];}
-const outer=new T.Mesh(new T.PlaneGeometry(1800,1800),new T.MeshStandardMaterial({roughness:1}));
+function groundTex(kind,which){const k=kind+which;if(!texCache[k]){const g=GROUND[kind][which];texCache[k]=noiseTex(g[0],g[1],which==='o'?256:512,which==='o'?120:1);}return texCache[k];}
+const outer=new T.Mesh(new T.PlaneGeometry(3600,3600),new T.MeshStandardMaterial({roughness:1}));
 outer.rotation.x=-Math.PI/2;outer.receiveShadow=true;scene.add(outer);
 
 /* ---------- arena shapes as signed distance fields (negative = drivable) ---------- */
@@ -339,7 +340,7 @@ function buildArena(ev){
   // drivable ground
   const tex=groundTex(ev.ground,'i').clone();tex.repeat.set(1,1);tex.needsUpdate=true;
   const gm=gridMesh(f,G,G>200?4:2,v=>v<0);
-  const inner=new T.Mesh(gm.g,new T.MeshStandardMaterial({map:tex,roughness:GROUND[ev.ground].rough,metalness:ev.ground==='ice'?.1:0}));inner.position.y=.012;inner.receiveShadow=true;arena.add(inner);
+  const inner=new T.Mesh(gm.g,new T.MeshStandardMaterial({map:tex,roughness:GROUND[ev.ground].rough,metalness:ev.ground==='ice'?.1:ev.ground==='sea'?.25:0}));inner.position.y=.012;arena.userData.inner=inner;inner.receiveShadow=true;arena.add(inner);
   // enclosed holes -> raised concrete islands
   const N=gm.N,val=gm.val,outside=new Uint8Array(N*N),q=[];
   for(let i=0;i<N;i++)for(const k of[i,(N-1)*N+i,i*N,i*N+N-1])if(val[k]>0&&!outside[k]){outside[k]=1;q.push(k);}
@@ -371,7 +372,7 @@ function buildArena(ev){
   if(ev.island){const island=new T.Mesh(new T.CylinderGeometry(5.4,5.6,.9,40),new T.MeshStandardMaterial({color:'#8E877B',roughness:.9}));island.position.y=.45;island.castShadow=island.receiveShadow=true;arena.add(island);}
   OBST=[...(ev.island?[{x:0,z:0,r:6.6}]:[]),...stacks.map(o=>({x:o[0],z:o[1],r:1.15}))];
   // jump ramps
-  RAMPS=[];{const r=srand(hashStr(ev.id)+99),n=Math.round(2+ARENA.b/40);
+  RAMPS=[];{const r=srand(hashStr(ev.id)+99),n=ev.ground==='sea'?0:Math.round(2+ARENA.b/40);
     for(let t=0;t<800&&RAMPS.length<n;t++){const x=(r()*2-1)*ARENA.b,z=(r()*2-1)*ARENA.b;
       if(f(x,z)<-14&&OBST.every(o=>Math.hypot(o.x-x,o.z-z)>o.r+9)&&RAMPS.every(q=>Math.hypot(q.x-x,q.z-z)>22))RAMPS.push({x,z,a:r()*PI*2,len:7,w:4.2,h:1.7});}
     for(const R of RAMPS){const g=new T.BoxGeometry(R.w,R.h,R.len),p=g.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)>0)p.setY(i,-R.h/2+R.h*(p.getZ(i)+R.len/2)/R.len);g.computeVertexNormals();
@@ -478,6 +479,7 @@ const TIERK={skill:[.84,.9,.95,1,1.06],agg:[.75,.9,1,1.12,1.25],tough:[.9,1,1.15
 MORE.forEach((m,i)=>{const t=m[9];EVENTS.push({id:'x'+(i+1),name:m[0],sub:m[1],form:m[2],shape:m[3],sky:m[4],ground:m[5],opp:m[6],price:m[7],purse:m[8],tier:t,
   island:false,skill:TIERK.skill[t-1],agg:TIERK.agg[t-1],tough:TIERK.tough[t-1]});});
 EVENTS.push({id:'air1',name:'世界一広い飛行機戦場',sub:'直径880mの超巨大な飛行場。50種類の飛行機の中から選ばれた19機が空を埋めつくす。飛行機で空中戦をするか、地上から撃ち落とすか。',form:'超巨大円形',shape:['circle',200],sky:'noon',ground:'asphalt',opp:8,price:20000,purse:80000,tier:3,island:false,nst:12,planes:1,skill:.95,agg:1,tough:1});
+EVENTS.push({id:'sea1',name:'世界一広い戦艦バトル海場',sub:'直径1kmを超える大海原。60種類の軍艦の中から選ばれた19隻が、主砲・ミサイル・魚雷で撃ち合う大海戦。',form:'超巨大な海',shape:['circle',240],sky:'noon',ground:'sea',opp:8,price:30000,purse:100000,tier:4,island:false,nst:0,ships:1,skill:.95,agg:1,tough:1});
 const SAVE_KEY='scrapArena.v1';
 let save={money:1000,owned:['e1'],last:'e1',best:{},cars:['sedan'],car:'sedan'};
 try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY));if(sv&&typeof sv.money==='number')save=Object.assign(save,sv);}catch(e){}
@@ -510,7 +512,7 @@ function skid(x,z,a){dummy.position.set(x,.03,z);dummy.rotation.set(0,a,0);dummy
 const PAINT=['#D9A21B','#2F6DB5','#B8352B','#3D7A4A','#7A3E9A','#D2D0C8','#E06A1E','#1F2A44','#8C8C8C','#5A3E2B','#2E7D7A','#C2185B','#9E9D24','#455A64','#F4A261','#6D4C41','#00838F','#AD1457','#7CB342','#3949AB'];
 const NUMS=[7,21,3,88,13,42,5,66,11,23,34,47,55,61,72,77,81,90,95,99];
 const BRK=18;
-const CAT={car:'乗用車',sport:'スポーツ',truck:'四駆・トラック',work:'働く車',bus:'バス',bike:'二輪・三輪',rail:'鉄道',special:'特殊（戦車・飛行機）',plane:'飛行機'};
+const CAT={car:'乗用車',sport:'スポーツ',truck:'四駆・トラック',work:'働く車',bus:'バス',bike:'二輪・三輪',rail:'鉄道',special:'特殊（戦車・飛行機）',plane:'飛行機',ship:'戦艦'};
 const DEF={ride:.35,bh:.62,slope:.16,wr:.37,axles:[.31,-.31],cab:{l:.51,z:-.06,h:.58,tx:.86,fr:.6,rr:.82}};
 const mk=o=>Object.assign({},DEF,o,{cab:Object.assign({},DEF.cab,o.cab||{})});
 const CARS=[
@@ -590,7 +592,7 @@ const CARS=[
   mk({id:'prop',cat:'special',name:'プロペラ機',sub:'スピードを上げると離陸する。給油は着陸してから。',price:60000,L:8,W:2,span:10,m:1100,vmax:36,eng:11,grip:.9,armor:1.1,paint:'#D8D2BE',plane:1,fly:{v:17,alt:5},gear:1.35}),
   mk({id:'jet',cat:'special',name:'ジェット戦闘機',sub:'圧倒的な最高速で高く飛ぶ。燃料の減りが速い。',price:220000,L:12,W:2.4,span:8.5,m:3000,vmax:50,eng:16,grip:.85,armor:.7,paint:'#7D8790',plane:1,jet:1,fly:{v:24,alt:8},gear:1.5}),
   mk({id:'stealth',cat:'special',name:'ステルス制空戦闘機',sub:'最強の戦闘機。最速・最硬で、機関砲を連射できる（F キー）。上空から撃つと弾は地上へ降り注ぐ。',price:400000,L:14,W:2.8,span:11,m:4200,vmax:56,eng:21,grip:.95,armor:.15,paint:'#3A3F45',plane:1,jet:1,fly:{v:22,alt:10},gear:1.6,gun:{reload:.6,dmg:40}}),
-  mk({id:'skyking',cat:'special',name:'巨大無敵戦争万能戦闘機',sub:'アリーナ最大・最強の巨大戦闘機。超装甲で、どんな攻撃を受けてもダメージはほんの少しだけ。撃墜もされず、燃料も減らない。低い速度でも離陸でき、F キーで機関砲・大砲・追尾ミサイル4連発を同時に撃つ。すべて自動照準で必ず当たる。体当たりも強烈。',price:900000,L:22,W:5,span:24,m:30000,vmax:62,eng:30,grip:1.3,armor:.06,invul:1,mega:1,big:2,paint:'#2B2F36',plane:1,jet:1,fly:{v:12,alt:16},gear:1.6,omni:1,gun:{reload:.06,dmg:10,mg:1,aim:1},guns:[{reload:.9,dmg:90,aim:1,cannon:1},{reload:1.2,dmg:80,aim:1,missile:1}]}),
+  mk({id:'skyking',cat:'special',name:'巨大無敵戦争万能戦闘機',sub:'アリーナ最大・最強の巨大戦闘機。超装甲で、どんな攻撃を受けてもダメージはほんの少しだけ。撃墜もされない。燃料は減るが、一度飛べば燃料が切れても落ちない。低い速度でも離陸でき、F キーで機関砲・大砲・追尾ミサイル4連発を同時に撃つ。すべて自動照準で必ず当たる。体当たりも強烈。',price:900000,L:22,W:5,span:24,m:30000,vmax:62,eng:30,grip:1.3,armor:.06,invul:1,mega:1,big:2,paint:'#2B2F36',plane:1,jet:1,fly:{v:12,alt:16},gear:1.6,omni:1,gun:{reload:.06,dmg:10,mg:1,aim:1},guns:[{reload:.9,dmg:90,aim:1,cannon:1},{reload:1.2,dmg:80,aim:1,missile:1}]}),
   // 追加の30台
   mk({id:'microcar',cat:'car',name:'マイクロカー',sub:'1人乗りの超小型車。軽すぎて押し負ける。',price:600,L:2.5,W:1.4,m:450,vmax:21,eng:10,grip:1.05,armor:1.9,paint:'#8FC1B5',ride:.25,bh:.55,slope:.3,wr:.25,axles:[.32,-.32],cab:{l:.7,z:-.05,h:.75,tx:.9,fr:.6,rr:.95}}),
   mk({id:'compact',cat:'car',name:'コンパクトカー',sub:'街乗りの小型車。安くて素直。',price:1000,L:3.9,W:1.7,m:1050,vmax:26,eng:11.5,grip:1.05,armor:1.15,paint:'#C9C3B5',ride:.33,bh:.6,slope:.2,wr:.33,cab:{l:.58,z:-.08,h:.65,tx:.88,fr:.58,rr:.95}}),
@@ -721,6 +723,32 @@ for(const [pv,list] of Object.entries(AIRL))list.forEach(([name,paint,fl],i)=>{c
   CARS.push(mk({id:'pl_'+pv+i,cat:'plane',name,sub:V.d+'。'+fl+' スピードを上げると離陸し、一度飛ぶと落ちない。'+GUNTXT[gk]+'。',price:V.p0+V.ps*i,L:+(V.L*sz).toFixed(1),W:+(V.L*sz*.2).toFixed(1),span:+(V.span*sz).toFixed(1),
     m:Math.round(V.m*sz),vmax:V.vmax+j*1.4,eng:V.eng+j*.4,grip:.9,armor:+(V.armor*(1+((i%3)-1)*.15)).toFixed(2),paint,plane:1,jet:V.jet,pv,fly:{v:V.fly[0],alt:V.fly[1]+(i%3)},gear:V.gear,gun:{...V.gun}}));});
 CARS.push(mk({id:'b29',cat:'plane',name:'B-29',sub:'4発エンジンの巨大な戦略爆撃機。銀色に輝く長い胴体、ガラス張りの丸い機首、高い垂直尾翼が特徴。F キーで爆弾を山なりに落とし（広範囲爆発）、同時に胴体の銃塔から機関銃を自動で連射する。巨体で硬く、体当たりも強い。',price:150000,L:20,W:4,span:30,m:30000,vmax:42,eng:13,grip:.9,armor:.3,paint:'#C9CDD2',plane:1,pv:'heavy',b29:1,fly:{v:18,alt:14},gear:2.2,gun:{reload:1.6,dmg:75,how:1,aim:1},guns:[{reload:.12,dmg:6,mg:1,aim:1}]}));
+
+// 戦艦（60種）
+const SHIPV={
+  bb:{d:'戦艦',L:30,W:5.2,m:60000,vmax:24,eng:7,armor:.25,p0:80000,ps:9000,K:{fb:1.6,tu:[[.33,0,0],[.21,0,1],[-.3,1,0]],nb:3,sc:1.05,bz:.06,lv:4,fu:2},gun:{reload:1.5,dmg:70,aim:1,cannon:1},guns:[{reload:.15,dmg:5,mg:1,aim:1}]},
+  ca:{d:'巡洋艦',L:24,W:3.8,m:25000,vmax:30,eng:8.5,armor:.4,p0:40000,ps:5000,K:{fb:1.35,tu:[[.33,0,0],[.21,0,1],[-.32,1,0]],nb:2,sc:.8,bz:.06,lv:3,fu:2},gun:{reload:1.1,dmg:45,aim:1,cannon:1},guns:[{reload:.18,dmg:5,mg:1,aim:1}]},
+  dd:{d:'駆逐艦',L:18,W:2.8,m:9000,vmax:36,eng:10,armor:.6,p0:15000,ps:2500,K:{fb:1.1,tu:[[.32,0,0],[-.34,1,0]],nb:1,sc:.6,bz:.16,lv:2,fu:2},gun:{reload:.8,dmg:30,aim:1,cannon:1},guns:[{reload:2.4,dmg:50,aim:1,missile:1}]},
+  cv:{d:'航空母艦',L:32,W:5,m:70000,vmax:26,eng:7,armor:.25,p0:120000,ps:15000,K:{t:'cv',fb:1.5},gun:{reload:1.4,dmg:55,aim:1,missile:1},guns:[{reload:.15,dmg:5,mg:1,aim:1}]},
+  ss:{d:'潜水艦',L:20,W:2.6,m:12000,vmax:28,eng:9,armor:.45,p0:35000,ps:6000,K:{t:'ss',fb:.55},gun:{reload:2,dmg:75,aim:1,missile:1}},
+  msl:{d:'ミサイル艦',L:22,W:3.4,m:18000,vmax:32,eng:9,armor:.45,p0:60000,ps:8000,K:{fb:1.25,tu:[[.36,0,0]],nb:1,sc:.55,bz:.05,lv:3,fu:1,vls:[.24,-.24]},gun:{reload:1.2,dmg:55,aim:1,missile:1},guns:[{reload:.9,dmg:25,aim:1,cannon:1}]},
+  pt:{d:'高速艇',L:9,W:2.4,m:2500,vmax:42,eng:12,armor:.9,p0:5000,ps:1500,K:{fb:.8,tu:[[.26,0,0]],nb:1,sc:.4,bz:-.05,lv:1,fu:0},gun:{reload:.2,dmg:7,mg:1,aim:1}},
+  sail:{d:'帆船軍艦',L:20,W:4.4,m:20000,vmax:22,eng:7,armor:.5,p0:25000,ps:6000,K:{t:'sail',fb:1.4},gun:{reload:.9,dmg:40,aim:1,cannon:1}}};
+const SHIPL={
+  bb:[['戦艦 鋼鉄','#7A8088'],['戦艦 雷神','#6E747A'],['戦艦 富嶽','#858B90'],['戦艦 不沈','#5E6468'],['戦艦 黒鉄','#3E4448'],['戦艦 白銀','#B8BEC4'],['戦艦 蒼海','#4E6478'],['戦艦 紅蓮','#7A4A44'],['戦艦 大嵐','#6A7076'],['戦艦 金剛石','#8E9296'],['戦艦 鉄壁','#545A5E'],['超弩級戦艦 覇王','#4A5056']],
+  ca:[['巡洋艦 銀狼','#9AA0A6'],['巡洋艦 青嵐','#5E7A90'],['巡洋艦 雷光','#7E848A'],['巡洋艦 白波','#C4C8CC'],['巡洋艦 海鷲','#6A6E72'],['巡洋艦 紫電','#6A6478'],['巡洋艦 黒潮','#3A4046'],['巡洋艦 夕凪','#8A7E74'],['重巡洋艦 剛力','#5A6066'],['防空巡洋艦 天盾','#7A8690']],
+  dd:[['駆逐艦 疾走','#80868C'],['駆逐艦 朝霧','#A0A6AC'],['駆逐艦 春雷','#6E7680'],['駆逐艦 潮風','#5E7484'],['駆逐艦 若葉','#6E7A66'],['駆逐艦 稲妻','#8A8E92'],['駆逐艦 波切','#4E565E'],['駆逐艦 月光','#3A3E48'],['駆逐艦 飛燕','#8E9AA6'],['駆逐艦 海猫','#B0B4B8']],
+  cv:[['空母 天翼','#7A8088'],['空母 鳳凰','#6A7078'],['空母 海原','#5E6E7E'],['空母 白鯨','#A8AEB4'],['空母 星海','#4E5662'],['原子力空母 巨峰','#626A72']],
+  ss:[['潜水艦 深海','#2A2E32'],['潜水艦 黒鮫','#1A1C1E'],['潜水艦 海蛇','#3A4A3A'],['潜水艦 静寂','#2E3A48'],['潜水艦 鯱','#202428'],['原子力潜水艦 深淵','#141618']],
+  msl:[['ミサイル艦 流星','#8A9096'],['ミサイル艦 神槍','#6E767E'],['ミサイル艦 雷撃','#5A6268'],['ミサイル艦 天弓','#9EA4AA'],['ミサイル艦 光矢','#7A8A96'],['防空ミサイル艦 守護','#4A545E']],
+  pt:[['魚雷艇 はやて','#5A6A5A'],['高速艇 とびうお','#E8E6E0'],['哨戒艇 うみねこ','#8A9096'],['砲艇 いかずち','#4E5A66'],['高速艇 カジキ','#2E5A8A'],['ミサイル艇 はやぶさ','#6A7076']],
+  sail:[['帆船軍艦 海賊王','#3A2A1E'],['戦列艦 勇猛','#5A3A22'],['フリゲート 白帆','#6B4A2E'],['ガレオン船 黄金','#7A5226']]};
+const SHIPTXT={bb:'巨大な主砲塔から大砲を撃ち、副砲の機関砲も連射する。とても重くて硬い。',ca:'主砲と機関砲をバランスよく積んだ中型艦。',dd:'小さくて速い。大砲と追尾ミサイルで戦う。',cv:'広い甲板から艦載機の追尾ミサイル攻撃。機関砲でも守る。',
+  ss:'低い船体で狙われにくい。強力な追尾魚雷を撃つ。',msl:'甲板の発射機から追尾ミサイルを連射し、主砲でも撃つ。',pt:'とても速くて小回りがきく。機関銃で戦う。',sail:'木の帆船。舷側の大砲で撃ち合う。'};
+for(const [k,list] of Object.entries(SHIPL))list.forEach(([name,paint],i)=>{const V=SHIPV[k],j=i%5-2,sz=1+(i%4-1.5)*.05,K={...V.K,t:V.K.t||'war'};
+  if(k==='bb'&&i%3===2)K.tu=[...K.tu,[-.19,1,1]];if(k==='bb'&&i===11){K.nb=4;K.sc=1.15;}if((k==='ca'||k==='dd')&&i%2)K.nb=K.nb+1;if(k==='dd'&&i%3===0)K.tu=[...K.tu,[-.2,1,1]];if(k==='ca'&&i%3===1)K.vls=[-.18];
+  CARS.push(mk({id:'sh_'+k+i,cat:'ship',name,sub:V.d+'。'+SHIPTXT[k]+'海の上をすべるように走る。',price:V.p0+V.ps*i,L:+(V.L*sz*(k==='bb'&&i===11?1.15:1)).toFixed(1),W:+(V.W*sz).toFixed(1),m:Math.round(V.m*sz),
+    vmax:V.vmax+j*1.2,eng:V.eng+j*.3,grip:1,armor:+(V.armor*(1+((i%3)-1)*.15)).toFixed(2),paint,ship:K,gun:{...V.gun},...(V.guns?{guns:V.guns.map(g=>({...g}))}:{})}));});
 CARS.forEach(k=>k.tier=k.price<3000?1:k.price<10000?2:k.price<25000?3:k.price<50000?4:5);
 const MAT={glass:new T.MeshStandardMaterial({color:'#1A242C',metalness:.2,roughness:.12}),
   rubber:new T.MeshStandardMaterial({color:'#141414',roughness:.92}),rim:new T.MeshStandardMaterial({color:'#B5B2AC',metalness:.3,roughness:.35}),
@@ -733,6 +761,7 @@ function numTex(n){const c=document.createElement('canvas');c.width=c.height=128
 function buildCar(spec,color,num){
   if(spec.bike)return buildBike(spec,color,num);
   if(spec.plane)return buildPlane(spec,color,num);
+  if(spec.ship)return buildShip(spec,color,num);
   if(spec.tracked)return buildTank(spec,color,num);
   if(spec.rail)return buildTrain(spec,color,num);
   const S=spec,L=S.L,W=S.W,C=S.cab,BW=W*(S.bw||1);
@@ -954,6 +983,56 @@ function buildBike(spec,color,num){
   const dummyB=new T.Mesh(B(.01,.01,.01),MAT.plastic);dummyB.visible=false;tilt.add(dummyB);
   return{root,tilt,paint,glass:MAT.glass.clone(),body,cabin:null,bumpF:dummyB,bumpR:dummyB,wheels,deform:[{m:body,orig:Float32Array.from(body.geometry.attributes.position.array)}],
     hitY:.8,wr,flash,rider,bars,bike:true,H:1.9,eyeY:S.chopper?1.62:S.fairing?1.42:1.66,cab:{y0:1,ch:.6,cl:.8,cz:-L*.1,tx:1,fr:1,open:true}};
+}
+function buildShip(spec,color,num){
+  const S=spec,L=S.L,W=S.W,K=S.ship,root=new T.Group(),tilt=new T.Group();root.add(tilt);
+  const paint=new T.MeshStandardMaterial({color:S.paint||color,metalness:K.t==='sail'?0:.35,roughness:K.t==='sail'?.8:.6}),glass=MAT.glass.clone();
+  const add=(geo,mat,x,y,z,sh=true,par=tilt)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=sh;par.add(m);return m;};
+  const B=(w,h,d)=>new T.BoxGeometry(w,h,d),fb=K.fb,hw=W/2,sub=K.t==='ss',sail=K.t==='sail',st=sub?.35:sail?.7:.8;
+  const hs=new T.Shape();hs.moveTo(-hw*st,-L/2);hs.lineTo(hw*st,-L/2);hs.quadraticCurveTo(hw,-L*.44,hw,-L*.28);hs.lineTo(hw,L*.12);hs.quadraticCurveTo(hw,L*.36,0,L/2);
+  hs.quadraticCurveTo(-hw,L*.36,-hw,L*.12);hs.lineTo(-hw,-L*.28);hs.quadraticCurveTo(-hw,-L*.44,-hw*st,-L/2);
+  const hg=new T.ExtrudeGeometry(hs,{depth:fb+.5,bevelEnabled:false,curveSegments:10});hg.rotateX(Math.PI/2);hg.translate(0,fb,0);
+  const hull=add(hg,paint,0,0,0);hull.receiveShadow=true;
+  const bt=new T.ExtrudeGeometry(hs,{depth:.3,bevelEnabled:false,curveSegments:10});bt.rotateX(Math.PI/2);bt.scale(1.015,1,1.006);bt.translate(0,.26,0);add(bt,new T.MeshStandardMaterial({color:sail?'#2A1A10':'#7A1E1E',roughness:.7}),0,0,0,false);
+  const deckM=new T.MeshStandardMaterial({color:sail?'#9A7A52':K.t==='cv'?'#4A4C4E':'#6E6A62',roughness:.85,side:T.DoubleSide});
+  const dg=new T.ShapeGeometry(hs,10);dg.rotateX(Math.PI/2);const deck=add(dg,deckM,0,fb+.02,0,false);deck.scale.set(.96,1,.98);deck.receiveShadow=true;
+  const nm=new T.MeshStandardMaterial({map:numTex(num),roughness:.5,transparent:true});
+  for(const sx of[-1,1]){const n=new T.Mesh(new T.PlaneGeometry(fb*.8+.3,fb*.8+.3),nm);n.position.set(sx*(hw*.86+.04),fb*.55,L*.28);n.rotation.y=sx*Math.PI/2-sx*.12;tilt.add(n);}
+  const dark=new T.MeshStandardMaterial({color:'#1A1A1A',roughness:.7}),white=new T.MeshStandardMaterial({color:'#E8E6E0',roughness:.6});
+  let H=fb+1,turrets=[],barrel=null,cannon=null,cy=fb+1,cz=L*.1;
+  const turret=(z,nb,sc,back,raise)=>{if(raise)add(new T.CylinderGeometry(sc*.85,sc*.95,raise,14),paint,0,fb+raise/2,z);
+    const g=new T.Group();g.position.set(0,fb+.05+raise,z);tilt.add(g);add(new T.CylinderGeometry(sc*.9,sc,.35,16),paint,0,.17,0,true,g);
+    add(B(sc*1.6,sc*.7,sc*1.9),paint,0,.35+sc*.35,0,true,g);
+    for(let i=0;i<nb;i++)add(new T.CylinderGeometry(sc*.09,sc*.12,sc*2.6,8).rotateX(Math.PI/2),MAT.steel,(i-(nb-1)/2)*sc*.42,.35+sc*.35,sc*1.9,false,g);
+    g.rotation.y=back?Math.PI:0;g.userData.home=g.rotation.y;turrets.push(g);H=Math.max(H,fb+raise+sc*1.2);return g;};
+  const launcher=(y,z,pitch)=>{const g=new T.Group();g.position.set(0,y,z);g.rotation.x=pitch;tilt.add(g);return g;};
+  const mast=(z,y,h)=>{add(new T.CylinderGeometry(.07,.12,h,6),MAT.steel,0,y+h/2,z);add(B(Math.min(2.4,W*.5),.07,.07),MAT.steel,0,y+h*.8,z,false);H=Math.max(H,y+h);};
+  if(K.t==='cv'){const fd=add(B(W*1.35,.3,L*1.02),deckM,W*.1,fb+1,0);fd.receiveShadow=true;add(B(W*.92,1,L*.9),paint,0,fb+.5,0);
+    add(B(.14,.02,L*.92),white,W*.1,fb+1.16,0,false);for(let i=-3;i<=3;i++)add(B(W*.7,.02,.12),white,W*.1,fb+1.16,i*L*.06-L*.2,false);
+    add(B(W*.22,2.6,L*.15),paint,W*.55,fb+1.15+1.3,-L*.05);add(B(W*.23,.3,L*.151),MAT.glass,W*.55,fb+1.15+2.2,-L*.05,false);mast(-L*.05,fb+3.75,2.6);
+    const pm=new T.MeshStandardMaterial({color:'#5A6470',roughness:.6});for(let i=0;i<5;i++){const z=L*.32-i*L*.09,x=W*(i%2?-.15:.15);add(B(1.9,.1,.4),pm,x,fb+1.25,z,false);add(B(.32,.24,1.6),pm,x,fb+1.3,z,false);add(B(.8,.08,.3),pm,x,fb+1.25,z-.65,false);}
+    barrel=launcher(fb+1.4,L*.4,-.25);cannon=launcher(fb+1.4,L*.42,0);cy=fb+3.2;cz=-L*.05+L*.08;H=fb+6;}
+  else if(sub){add(B(W*.34,1.7,L*.15),paint,0,fb+.85,L*.1);for(const sx of[-1,1])add(B(1.1,.08,.6),paint,sx*.7,fb+1.2,L*.12,false);
+    add(new T.CylinderGeometry(.05,.05,1.4,6),MAT.steel,0,fb+2.4,L*.1,false);add(B(.08,1.2,1.2),paint,0,fb+.3,-L*.46);add(B(2.4,.08,1),paint,0,fb+.1,-L*.45);
+    barrel=launcher(fb*.6,L*.46,0);cannon=barrel;cy=fb+1.4;cz=L*.15;H=fb+2.6;}
+  else if(sail){const cr=new T.MeshStandardMaterial({color:'#EDE6D2',roughness:.9,side:T.DoubleSide});
+    add(B(W*.78,1.5,L*.2),paint,0,fb+.75,-L*.37);add(B(W*.6,.9,L*.1),paint,0,fb+.45,L*.38);add(new T.CylinderGeometry(.08,.12,L*.3,6).rotateX(-Math.PI/2+.3),paint,0,fb+1,L*.55);
+    for(const [z,h] of[[L*.24,L*.55],[0,L*.68],[-L*.24,L*.5]]){add(new T.CylinderGeometry(.12,.18,h,8),paint,0,fb+h/2,z);
+      for(const [y,w] of[[.35,1],[.62,.82],[.85,.6]]){const sw=W*1.7*w,sh=h*.22;const sm=add(new T.PlaneGeometry(sw,sh),cr,0,fb+h*y,z+.25,true);add(B(sw*1.05,.1,.1),paint,0,fb+h*y+sh/2,z+.2,false);}H=Math.max(H,fb+h);}
+    for(const sx of[-1,1])for(let i=0;i<6;i++)add(new T.CylinderGeometry(.1,.12,.9,8).rotateZ(Math.PI/2),dark,sx*(hw+.2),fb*.62,-L*.25+i*L*.09,false);
+    const fl=add(B(.04,.9,1.4),new T.MeshStandardMaterial({color:'#B8282E',roughness:.7,side:T.DoubleSide}),0,H+.4,-.7,false);
+    barrel=launcher(fb+1.2,L*.4,0);cannon=barrel;cy=fb+1.6;cz=-L*.3;}
+  else{for(const [f,back,r] of K.tu)turret(L*f,K.nb,K.sc,back,r?K.sc*.9:0);
+    const bz=L*K.bz;let y=fb;for(let i=0;i<K.lv;i++){const ww=W*(.62-i*.08),h=1.05,d=L*(.13-i*.018);add(B(ww,h,d),paint,0,y+h/2,bz);add(B(ww*1.02,.22,d*1.02),MAT.glass,0,y+h*.72,bz,false);y+=h;}
+    cy=y-.3;cz=bz+L*.05;mast(bz-L*.02,y,K.lv>2?4:2.5);
+    for(let i=0;i<K.fu;i++){const z=bz-L*(.1+i*.08),r=W*.12;add(new T.CylinderGeometry(r*.95,r,3,14),paint,0,fb+1.5,z);add(new T.CylinderGeometry(r*.97,r*.97,.4,14),dark,0,fb+3.1,z,false);H=Math.max(H,fb+3.3);}
+    if(K.vls)for(const f of K.vls){add(B(W*.5,.4,L*.08),MAT.steel,0,fb+.2,L*f);for(let a=0;a<3;a++)for(let b=0;b<4;b++)add(B(W*.12,.02,L*.014),dark,(a-1)*W*.15,fb+.41,L*f+(b-1.5)*L*.018,false);}
+    if(S.gun.missile||S.guns&&S.guns.some(g=>g.missile)){const lz=K.vls?L*K.vls[0]:-L*.2;barrel=launcher(fb+.6,lz,-.5);add(B(1,.7,1.9),MAT.steel,0,0,0,true,barrel);}
+    if(!barrel)barrel=turrets[0];cannon=turrets[0]||barrel;}
+  fixMats(root);
+  const dummyB=new T.Mesh(B(.01,.01,.01),MAT.plastic);dummyB.visible=false;tilt.add(dummyB);
+  return{root,tilt,paint,glass,body:hull,cabin:null,bumpF:dummyB,bumpR:dummyB,wheels:[],deform:[{m:hull,orig:Float32Array.from(hull.geometry.attributes.position.array)}],
+    hitY:fb+.6,wr:.4,flash:[],ship:true,turrets,barrel,barZ:barrel.position.z,cannon,H,cab:{y0:cy,ch:.75,cl:1.8,cz,tx:.9,fr:1,open:true}};
 }
 function buildPlane(spec,color,num){
   if(spec.big){const k=spec.big,g=buildPlane({...spec,L:spec.L/k,span:spec.span/k,gear:spec.gear/k,big:0},color,num);g.tilt.scale.setScalar(k);g.hitY*=k;g.H*=k;g.cannon=g.barrel;return g;}
@@ -1288,9 +1367,9 @@ function newRace(id){
   const n=1+oppOf(EV);
   const SP=spawnPoints(n);
   for(let i=0;i<n;i++){const [x,z]=SP[i];
-    const spec=i===0?(CARS.find(k=>k.id===save.car)||CARS[0]):EV.planes?(()=>{const pool=CARS.filter(k=>k.cat==='plane');return pool[Math.random()*pool.length|0];})():(()=>{const r=Math.random();if(r<.03)return CARS.find(k=>k.id==='missile');const pool=CARS.filter(k=>k.tier<=EV.tier&&k.cat!=='special'&&k.cat!=='plane'&&!k.noAI&&k.id!=='missile');return pool[Math.random()*pool.length|0];})();
+    const spec=i===0?(CARS.find(k=>k.id===save.car)||CARS[0]):EV.planes||EV.ships?(()=>{const pool=CARS.filter(k=>k.cat===(EV.ships?'ship':'plane'));return pool[Math.random()*pool.length|0];})():(()=>{const r=Math.random();if(r<.03)return CARS.find(k=>k.id==='missile');const pool=CARS.filter(k=>k.tier<=EV.tier&&k.cat!=='special'&&k.cat!=='plane'&&k.cat!=='ship'&&!k.noAI&&k.id!=='missile');return pool[Math.random()*pool.length|0];})();
     const c={...carPhys(spec),id:i,isP:i===0,color:spec.paint||PAINT[i],num:NUMS[i],x,z,vx:0,vz:0,a:Math.atan2(-x,-z),w:0,y:0,vy:0,pitch:0,roll:0,steer:0,hp:100,alive:true,
-      fuel:i===0?1:rnd(.55,.95),fuelCap:spec.bike?14:Math.round(Math.min(220,20+spec.m*.022)),lowWarn:0,dealt:0,kills:0,zone:{front:0,rear:0},in:{t:0,s:0,hb:false},slip:0,vf:0,lastVf:0,smokeT:0,wreckT:0,reload:0,nitro:.4,shield:0,streak:0,lastKill:-99,bonus:0,item:null,itemN:0,bolts:0,boltCash:0,boltGot:0,drift:0,rollT:0,aiUseT:0,spinT:0,spinDir:1,turboT:0,megaT:0,starT:0,zapT:0,gs:1,
+      fuel:i===0?1:rnd(.55,.95),fuelCap:spec.bike?14:Math.round(Math.min(220,20+spec.m*.022)),lowWarn:0,dealt:0,kills:0,zone:{front:0,rear:0},in:{t:0,s:0,hb:false},slip:0,vf:0,lastVf:0,smokeT:0,wreckT:0,reload:0,nitro:.4,shield:0,streak:0,lastKill:-99,bonus:0,item:null,itemN:0,bolts:0,boltCash:0,boltGot:0,ammo:100,drift:0,rollT:0,aiUseT:0,spinT:0,spinDir:1,turboT:0,megaT:0,starT:0,zapT:0,gs:1,
       ai:{tgt:null,rt:0,stuck:0,rev:0,skill:rnd(1.33,1.45)*EV.skill,agg:rnd(1.8,2.2)*EV.agg},g:buildCar(spec,PAINT[i],NUMS[i])};c.g.loose=looseList(c.g);Object.assign(c,{m0:c.m,I0:c.I,rad0:c.rad,cr0:c.cr.slice(),L0:c.L,W0:c.W});
     if(!c.isP){c.ar*=.22;c.eng*=1.8;c.gk*=1.45;c.vmax*=1.1;c.fuel=1;}else{c.hp=c.hpMax=200;}
     scene.add(c.g.root);cars.push(c);}
@@ -1358,7 +1437,7 @@ function drive(c,dt){
   let acc=0;
   const gas=c.fuel>0,sput=c.fuel<.07&&Math.random()<.35;
   if(c.alive&&phase==='play')c.fuel=Math.max(0,c.fuel-dt*(.0011+Math.abs(inp.t)*.0085*(.7+.5*Math.min(1,Math.abs(vf)/c.vmax)))*(c.hp<30?1.5:1)*(c.y>1?1.8:1));
-  if(c.spec.invul){c.fuel=1;c.spinT=0;c.zapT=0;}
+  if(c.spec.invul){c.spinT=0;c.zapT=0;}
   if(inp.t>0){acc=vf<-.5?BRK:(gas&&!sput?c.eng*inp.t*(1-clamp(vf/top,0,1)):-Math.sign(vf)*Math.min(Math.abs(vf)/dt,1.5));}
   else if(inp.t<0){acc=vf>.5?-BRK:(gas&&vf>-9?-6:0);}
   else acc=-Math.sign(vf)*Math.min(Math.abs(vf)/dt,2.2);
@@ -1535,7 +1614,7 @@ function partsOff(c,lx,lz,dirx,dirz,sp){
 }
 // a hard knock rips the weapon (gun, cannon, missile rack...) off the vehicle; it can no longer fire
 function weaponOff(c,dirx,dirz,sp){
-  const g=c.g;if(c.spec.invul)return;if(c.spec.gun&&c.spec.gun.crew){crewOff(c,dirx,dirz,sp);return;}if(!c.spec.gun||c.gunLost||debris.length>240)return;c.gunLost=true;
+  const g=c.g;if(c.spec.invul||c.spec.ship)return;if(c.spec.gun&&c.spec.gun.crew){crewOff(c,dirx,dirz,sp);return;}if(!c.spec.gun||c.gunLost||debris.length>240)return;c.gunLost=true;
   const objs=[g.barrel,g.cannon].filter(o=>o&&o.parent);
   if(!objs.length){const m=new T.Mesh(new T.BoxGeometry(.12,.18,.7),MAT.steel);m.castShadow=true;m.position.set(c.x,c.y+(g.H||1.6)*.8,c.z);scene.add(m);objs.push(m);}
   for(const o of objs){if(o.parent!==scene)scene.attach(o);
@@ -1588,11 +1667,11 @@ function glug(){if(!AC)return;const t=AC.currentTime;for(let i=0;i<3;i++){const 
 function canTick(dt){
   for(const k of cans){if(!k.active){k.t-=dt;if(k.t<=0){const [x,z]=canSpot();k.x=x;k.z=z;k.g.position.set(x,0,z);k.g.visible=true;k.active=true;}continue;}
     k.ph+=dt;k.hold.position.y=.75+Math.sin(k.ph*2.2)*.15;k.hold.rotation.y+=dt*1.6;
-    for(const c of cars){if(!c.alive||c.fuel>=.99||c.y>1.5)continue;const f=fw(c);let hit=false;
+    for(const c of cars){if(!c.alive||c.fuel>=.99&&!(c.spec.gun&&c.ammo<99)||c.y>1.5)continue;const f=fw(c);let hit=false;
       for(const o of c.cr)if(Math.hypot(c.x+f.x*o-k.x,c.z+f.z*o-k.z)<c.rad+.9){hit=true;break;}
-      if(hit){c.fuel=Math.min(1,c.fuel+.45);k.active=false;k.t=14;k.g.visible=false;
+      if(hit){c.fuel=Math.min(1,c.fuel+.45);if(c.spec.gun){c.ammo=Math.min(100,c.ammo+50);c.ammoWarn=0;if(c.ammo>=20)c.ammoLow=0;}k.active=false;k.t=14;k.g.visible=false;
         for(let i=0;i<14;i++)part('spark',k.x,.8,k.z,rnd(-2,2),rnd(1,4),rnd(-2,2),rnd(.3,.6),rnd(.06,.1));
-        if(c.isP){glug();toast('給油 +45%（'+Math.round(c.fuelCap*c.fuel)+' L）');c.lowWarn=c.fuel<.2?c.lowWarn:0;}break;}}}
+        if(c.isP){glug();toast('給油 +45%（'+Math.round(c.fuelCap*c.fuel)+' L）'+(c.spec.gun?' · 弾 +50%':''));c.lowWarn=c.fuel<.2?c.lowWarn:0;}break;}}}
   canMat.ring.opacity=.45+Math.sin(time*4)*.2;
   const p=player;if(p&&p.alive&&phase==='play'){if(p.fuel<=0&&p.lowWarn<2){p.lowWarn=2;feed('燃料切れ — ガソリン缶を拾ってください');}
     else if(p.fuel<.2&&p.fuel>0&&p.lowWarn<1){p.lowWarn=1;feed('燃料が少なくなっています');}}
@@ -1772,8 +1851,11 @@ function poolTick(dt){
 /* ---------- tank cannon ---------- */
 let shells=[];
 const shellGeo=new T.SphereGeometry(.16,10,8),shellMat=new T.MeshBasicMaterial({color:'#FFD08A',toneMapped:false});
+const ammoCost=g=>g.mg?.35:g.how?7:g.missile?5:3.5;
 function fireCannon(c,gun=c.spec.gun){
   const g=c.g,f=fw(c);if(gun===c.spec.gun)c.reload=gun.reload;
+  if(!(c.ammo>0)){if(c.isP&&!c.ammoWarn){c.ammoWarn=1;feed('弾切れ — 赤いガソリン缶を取ると弾も補給できる');}return;}
+  c.ammo=Math.max(0,c.ammo-ammoCost(gun));if(c.isP&&c.ammo<20&&!c.ammoLow){c.ammoLow=1;feed('弾が残り少ない');}
   if(gun.how){g.root.updateMatrixWorld(true);const mp=new T.Vector3(0,0,7.1);g.barrel.localToWorld(mp);const tgt=aimTgt(c);
     const ex=tgt?tgt.x:c.x+f.x*70,ez=tgt?tgt.z:c.z+f.z*70,dd=Math.hypot(ex-mp.x,ez-mp.z),ft=clamp(dd/28,1.4,3.6);
     const m=new T.Mesh(shellGeo,shellMat);m.scale.setScalar(1.8);m.position.copy(mp);scene.add(m);
@@ -1815,7 +1897,7 @@ function crewTick(c,dt){const cr=c.g.crew;if(!cr||!c.alive||phase!=='play')retur
   const tl=aimList(c),force=c.isP&&!foot&&keys.has('KeyF');
   cr.forEach((m,i)=>{const o=tl.length?tl[i%tl.length]:null;
     if(o){let d=Math.atan2(o.x-c.x,o.z-c.z)-c.a-m.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.g.rotation.y+=d*Math.min(1,dt*6);}
-    c.crewR[i]-=dt*(force?2:1);if(c.crewR[i]<=0&&o){c.crewR[i]=rnd(1.6,2.4);crewFire(c,m,o);}});}
+    c.crewR[i]-=dt*(force?2:1);if(c.crewR[i]<=0&&o&&c.ammo>0){c.crewR[i]=rnd(1.6,2.4);c.ammo=Math.max(0,c.ammo-1.2);crewFire(c,m,o);}});}
 function crewFire(c,m,o,ivx=c.vx,ivz=c.vz,dmg=c.spec.gun&&c.spec.gun.dmg){c.g.root.updateMatrixWorld(true);m.g.updateMatrixWorld(true);const mp=new T.Vector3(0,0,1);m.tb.localToWorld(mp);const dir=new T.Vector3(0,0,1).transformDirection(m.tb.matrixWorld);
   const g=new T.Group(),mb=new T.Mesh(misGeo.body,misMat.body),mn=new T.Mesh(misGeo.nose,misMat.nose);mn.position.z=.95;g.add(mb,mn);g.scale.setScalar(.65);g.position.copy(mp);scene.add(g);
   shells.push({m:g,x:mp.x,y:mp.y,z:mp.z,vx:dir.x*24+ivx,vy:dir.y*24+5,vz:dir.z*24+ivz,own:c,dmg,life:4,tgt:o,missile:1,age:0});
@@ -1975,13 +2057,13 @@ function think(c,dt){
   const ai=c.ai,f=fw(c),r=rt(c);
   ai.rt-=dt;
   if(!ai.tgt||!ai.tgt.alive||ai.rt<=0){let best=null,bd=1e9;
-    for(const o of cars){if(o===c||!o.alive)continue;let d=Math.hypot(o.x-c.x,o.z-c.z)*(o.isP?(EV.planes?1:.3):1)*(o.hp<35?.7:1)*rnd(.8,1.2);if(d<bd){bd=d;best=o;}}
-    if(best&&!best.isP&&player.alive&&player!==c&&Math.random()<(EV.planes?.05:.3))best=player;
+    for(const o of cars){if(o===c||!o.alive)continue;let d=Math.hypot(o.x-c.x,o.z-c.z)*(o.isP?(EV.planes||EV.ships?1:.3):1)*(o.hp<35?.7:1)*rnd(.8,1.2);if(d<bd){bd=d;best=o;}}
+    if(best&&!best.isP&&player.alive&&player!==c&&Math.random()<(EV.planes||EV.ships?.05:.3))best=player;
     ai.tgt=best;ai.rt=best&&best.isP?rnd(4,7):rnd(2,4);}
   let t=ai.tgt;
   if(c.isP&&foot&&foot.call)t={x:foot.x,z:foot.z,vx:0,vz:0};
   if(foot&&t===player&&c.id%2&&foot.down<=0)t={x:foot.x,z:foot.z,vx:0,vz:0};
-  if(c.fuel<.28){let bc=null,bd=1e9;for(const k of cans)if(k.active){const d=Math.hypot(k.x-c.x,k.z-c.z);if(d<bd){bd=d;bc=k;}}if(bc)t={x:bc.x,z:bc.z,vx:0,vz:0};}
+  if(c.fuel<.28||c.spec.gun&&c.ammo<12){let bc=null,bd=1e9;for(const k of cans)if(k.active){const d=Math.hypot(k.x-c.x,k.z-c.z);if(d<bd){bd=d;bc=k;}}if(bc)t={x:bc.x,z:bc.z,vx:0,vz:0};}
   if(!t){c.in={t:0,s:0,hb:false};return;}
   const dist=Math.hypot(t.x-c.x,t.z-c.z),lead=Math.min(1.2,dist/(Math.abs(c.vf)+6));
   const ax=t.x+t.vx*lead*ai.agg-c.x,az=t.z+t.vz*lead*ai.agg-c.z;
@@ -2026,7 +2108,7 @@ function step(dt){
       if(dr){c.drift+=dt;const lv=c.drift>1.8?2:c.drift>.8?1:0;if(lv){const wz=c.L*.31,wx=c.W/2;for(const sx of[-wx,wx])if(Math.random()<.7)part(lv===2?'spark':'blue',c.x+r.x*sx-f.x*wz,.15,c.z+r.z*sx-f.z*wz,rnd(-1.5,1.5),rnd(1,3),rnd(-1.5,1.5),rnd(.2,.4),rnd(.09,.16));}}
       else if(!c.in.hb){if(c.drift>.8){c.turboT=Math.max(c.turboT,c.drift>1.8?1.1:.6);toast(c.drift>1.8?'スーパードリフトターボ！':'ドリフトターボ！');}c.drift=0;}}
     if(c.y>.6)c.air=(c.air||0)+dt;else{if(c.isP&&c.air>.9&&c.alive&&phase==='play'){msg(c.air>1.6?'大ジャンプ！':'ジャンプ！',.8);cheerSnd(.5);}c.air=0;}
-    if(c.slip>4&&sp>3&&c.y<.05){const wx=c.W/2-.07,wz=c.L*.31;for(const sx of[-wx,wx]){skid(c.x+r.x*sx-f.x*wz,c.z+r.z*sx-f.z*wz,c.a);}
+    if(c.slip>4&&sp>3&&c.y<.05&&!c.g.ship){const wx=c.W/2-.07,wz=c.L*.31;for(const sx of[-wx,wx]){skid(c.x+r.x*sx-f.x*wz,c.z+r.z*sx-f.z*wz,c.a);}
       if(Math.random()<.5)part('dust',c.x-f.x*1.8+rnd(-.8,.8),.3,c.z-f.z*1.8,rnd(-1,1),rnd(.5,1.5),rnd(-1,1),rnd(1,2),rnd(1,2));}
     if(c.wl&&c.alive&&sp>3&&c.y<.1)for(const [lx,lz] of c.wl.pts)if(Math.random()<.7)part('spark',c.x+r.x*lx+f.x*lz,.12,c.z+r.z*lx+f.z*lz,-c.vx*.15+rnd(-2,2),rnd(.5,2.5),-c.vz*.15+rnd(-2,2),rnd(.2,.5),rnd(.05,.1));
     if(c.alive&&c.in.t>0&&Math.abs(c.vf)<8&&Math.random()<.25)part('dust',c.x-f.x*2+rnd(-.8,.8),.25,c.z-f.z*2,-f.x*2,rnd(.5,1.2),-f.z*2,rnd(.8,1.5),rnd(.8,1.6));
@@ -2059,6 +2141,7 @@ function step(dt){
 
 /* ================= render sync ================= */
 function syncCars(dt){
+  if(EV.ground==='sea'&&arena&&arena.userData.inner){const m=arena.userData.inner.material.map;if(m){m.offset.x=time*.025;m.offset.y=time*.012;}}
   for(const c of cars){const g=c.g;g.root.position.set(c.x,0,c.z);g.root.rotation.y=c.a;g.root.scale.setScalar(c.gs||1);
     if(c.starT>0){g.paint.emissive.setHSL((time*2.5)%1,1,.45);g.paint.emissiveIntensity=.9;g.starOn=1;}else if(g.starOn){g.starOn=0;g.paint.emissive.setRGB(0,0,0);}
     if(g.flip){g.flip.position.y=c.y+g.hc;g.flip.rotation.set(c.rx,0,c.rz);g.tilt.position.y=-g.hc;}else g.tilt.position.y=c.y;
@@ -2067,6 +2150,10 @@ function syncCars(dt){
     if(g.flash.length)g.flash.forEach((m,i)=>m.emissiveIntensity=c.alive?((Math.floor(time*6)+i)%2?3:.15):0);
     if(g.drum&&c.alive)g.drum.rotation.z+=dt*(c.spec.rail?6+Math.abs(c.vf)*.6:1.6);
     if(g.lever&&c.alive){g.lp=(g.lp||0)+dt*Math.min(9,Math.abs(c.vf)*1.3+Math.abs(c.in.t)*2);g.lever.rotation.x=Math.sin(g.lp)*.35;}
+    if(g.ship){g.tilt.position.y=c.y+Math.sin(time*1.4+c.id*1.7)*.1;g.tilt.rotation.x+=Math.sin(time*.9+c.id)*.012;g.tilt.rotation.z+=Math.sin(time*1.1+c.id*2.3)*.022;
+      if(g.turrets.length&&c.alive){const o=c.isP?(foot?null:aimTgt(c)):c.ai.tgt;for(const q of g.turrets){let want=q.userData.home;if(o&&o.alive)want=Math.atan2(o.x-c.x,o.z-c.z)-c.a;let d=want-q.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));q.rotation.y+=d*Math.min(1,dt*2.5);}}
+      if(c.alive&&Math.abs(c.vf)>3&&Math.random()<.7){const f=fw(c),k=c.vf>0?1:-1;part('dust',c.x-f.x*c.L*.5*k+rnd(-1,1),.2,c.z-f.z*c.L*.5*k+rnd(-1,1),rnd(-1,1),rnd(.3,1.2),rnd(-1,1),rnd(1.2,2.4),rnd(1,2));
+        if(Math.random()<.5)part('dust',c.x+f.x*c.L*.48*k,.5,c.z+f.z*c.L*.48*k,rnd(-3,3),rnd(1,3),rnd(-3,3),rnd(.5,1),rnd(.5,1.1));}}
     if(g.props)for(const q of g.props)q.rotation.z+=dt*(c.alive&&(c.fuel>0||c.flying)?20+Math.abs(c.vf)*1.5:0);
     if(g.prop)g.prop.rotation.z+=dt*(c.alive&&(c.fuel>0||c.flying)?18+Math.abs(c.vf)*1.5:0);
     if(g.burner)g.burner.emissiveIntensity=c.alive&&(c.fuel>0||c.flying)?.4+Math.max(0,c.in.t)*(2.5+Math.random()):0;
@@ -2103,7 +2190,7 @@ function placeCam(dt){
   else{camPos.x+=(tx-camPos.x)*k;camPos.y+=(ty-camPos.y)*k;camPos.z+=(tz-camPos.z)*k;}
   const pr=Math.hypot(camPos.x,camPos.z);if(camMode!==2&&pr>R_ARENA+12){camPos.x*=(R_ARENA+12)/pr;camPos.z*=(R_ARENA+12)/pr;}
   const s=shake*(camMode===2?.06:.35);camera.near=camMode===2?.04:.1;camera.position.set(camPos.x+rnd(-s,s),camPos.y+rnd(-s,s),camPos.z+rnd(-s,s));
-  look.set(lx,ly,lz);camera.lookAt(look);
+  look.set(lx,ly,lz);camera.lookAt(look);skyMesh.position.copy(camera.position);
   camera.fov+=((camMode===2?70:60)+(p.boosting?10:0)+Math.abs(p.vf)*(camMode===2?.15:.35)-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();
   sun.position.set(p.x+SUNPOS[0],SUNPOS[1],p.z+SUNPOS[2]);
   if(headL.intensity>0){headL.position.set(p.x+f.x*2.3,1.1+p.y,p.z+f.z*2.3);headL.target.position.set(p.x+f.x*26,0,p.z+f.z*26);headL.target.updateMatrixWorld();}sun.target.position.set(p.x,0,p.z);sun.target.updateMatrixWorld();
@@ -2144,6 +2231,7 @@ function hud(){
    $('iname').textContent=p.rollT>0?'……':it?KI[it].n+(p.itemN>1?' ×'+p.itemN:''):'「？」の箱を取ろう';$('idesc').textContent=it&&!(p.rollT>0)?KI_DESC[it]:'';}
   $('fuel').textContent=Math.round(p.fuel*p.fuelCap);$('fuelstate').textContent=p.fuel<=0?'L 燃料切れ':p.fuel<.2?'L 残りわずか':'L';$('fuelfill').style.width=(p.fuel*100)+'%';$('fuelfill').style.background=p.fuel<.2?'var(--hit)':'#7FB2D9';$('nitrofill').style.width=(p.nitro*100)+'%';$('nitrofill').style.background=p.boosting?'#FFD08A':'#E0533D';
   $('gun').textContent=foot?'徒歩中 · 体力 '+Math.round(foot.hp)+' · 車は仲間が運転中'+(foot.call?'（迎えに来ている）':'')+' · [F] ロケラン · [V] 乗る／迎えを呼ぶ':p.spec.gun&&p.gunLost&&!p.spec.gun.crew?'武器なし（衝撃で落ちた）':p.spec.gun&&p.spec.gun.crew?'車上'+p.g.crew.length+'人 · 歩兵'+walkers.filter(w=>w.own===p).length+'人が自動でロケラン発射中 · [F] で車上の連射2倍':p.spec.omni?(p.spec.invul?'超装甲 · '+(p.y>.5?'高度 '+Math.round(p.y)+' m · ':'')+'[F] 機関砲＋大砲＋ミサイル4連 同時発射':'万能砲 [F] 大砲＋ミサイル＋機関砲 同時発射'):p.spec.gun?(p.spec.fly&&p.y>.5?'高度 '+Math.round(p.y)+' m · ':'')+(p.spec.bigcannon?(p.reload>0?'砲弾 装填中 '+p.reload.toFixed(1)+'s':'大砲 準備完了 [F] 自動照準・必中'):p.spec.gun.how?(p.reload>0?'榴弾 装填中 '+p.reload.toFixed(1)+'s':'榴弾砲 準備完了 [F] 必中・広範囲爆発'):p.spec.gun.missile?(p.reload>0?'ミサイル装填中 '+p.reload.toFixed(1)+'s':'追尾ミサイル 準備完了 [F]'):p.spec.gun.aim?'銃 [F] 自動照準・命中率100%':p.spec.gun.mg?'機関銃 [F] 押しっぱなしで連射':p.reload>0?'装填中 '+p.reload.toFixed(1)+'s':'主砲 準備完了 [F]'):p.spec.fly?(p.y>.5?'高度 '+Math.round(p.y)+' m':'離陸 '+Math.round(p.spec.fly.v*3.6)+' km/h〜'):'';
+  if(!foot&&p.spec.gun)$('gun').textContent+=' · 弾 '+Math.ceil(p.ammo)+'%'+(p.ammo<=0?'（弾切れ — ガソリン缶で補給）':'');
   $('left').textContent=cars.filter(c=>c.alive).length;$('dealt').textContent=Math.round(p.dealt);$('kills').textContent=p.kills;$('bolts').textContent=p.bolts||0;
   for(const c of cars){const r=$('row-'+c.id);if(!r)continue;r.querySelector('i').style.width=(c.hp/(c.hpMax||100)*100)+'%';r.classList.toggle('dead',!c.alive);}
 }
