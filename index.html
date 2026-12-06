@@ -307,7 +307,7 @@ function hashStr(t){let h=2166136261;for(const ch of t)h=Math.imul(h^ch.charCode
 const SCALE=2.2;
 const oppOf=e=>Math.min(19,e.opp*2+3);
 function shapeOf(ev){const f=SHAPES[ev.shape[0]](...ev.shape.slice(1));return(x,z)=>f(x/SCALE,z/SCALE)*SCALE;}
-function boundOf(f){let b=10;for(let x=-280;x<=280;x+=3)for(let z=-280;z<=280;z+=3)if(f(x,z)<0)b=Math.max(b,Math.hypot(x,z));return b+2;}
+function boundOf(f){let b=10;const L=f(270,0)<0||f(0,270)<0?560:280;for(let x=-L;x<=L;x+=3)for(let z=-L;z<=L;z+=3)if(f(x,z)<0)b=Math.max(b,Math.hypot(x,z));return b+2;}
 let ARENA={f:SD.c(0,0,58),b:59};
 function sgrad(x,z){const h=.06,f=ARENA.f,gx=f(x+h,z)-f(x-h,z),gz=f(x,z+h)-f(x,z-h),l=Math.hypot(gx,gz)||1;return[gx/l,gz/l];}
 
@@ -338,7 +338,7 @@ function buildArena(ev){
   const f=shapeOf(ev);ARENA={f,b:boundOf(f)};R_ARENA=ARENA.b;const G=ARENA.b+6;
   // drivable ground
   const tex=groundTex(ev.ground,'i').clone();tex.repeat.set(1,1);tex.needsUpdate=true;
-  const gm=gridMesh(f,G,2,v=>v<0);
+  const gm=gridMesh(f,G,G>200?4:2,v=>v<0);
   const inner=new T.Mesh(gm.g,new T.MeshStandardMaterial({map:tex,roughness:GROUND[ev.ground].rough,metalness:ev.ground==='ice'?.1:0}));inner.position.y=.012;inner.receiveShadow=true;arena.add(inner);
   // enclosed holes -> raised concrete islands
   const N=gm.N,val=gm.val,outside=new Uint8Array(N*N),q=[];
@@ -477,6 +477,7 @@ const MORE=[
 const TIERK={skill:[.84,.9,.95,1,1.06],agg:[.75,.9,1,1.12,1.25],tough:[.9,1,1.15,1.3,1.5]};
 MORE.forEach((m,i)=>{const t=m[9];EVENTS.push({id:'x'+(i+1),name:m[0],sub:m[1],form:m[2],shape:m[3],sky:m[4],ground:m[5],opp:m[6],price:m[7],purse:m[8],tier:t,
   island:false,skill:TIERK.skill[t-1],agg:TIERK.agg[t-1],tough:TIERK.tough[t-1]});});
+EVENTS.push({id:'air1',name:'世界一広い飛行機戦場',sub:'直径880mの超巨大な飛行場。50種類の飛行機の中から選ばれた19機が空を埋めつくす。飛行機で空中戦をするか、地上から撃ち落とすか。',form:'超巨大円形',shape:['circle',200],sky:'noon',ground:'asphalt',opp:8,price:20000,purse:80000,tier:3,island:false,nst:12,planes:1,skill:.95,agg:1,tough:1});
 const SAVE_KEY='scrapArena.v1';
 let save={money:1000,owned:['e1'],last:'e1',best:{},cars:['sedan'],car:'sedan'};
 try{const sv=JSON.parse(localStorage.getItem(SAVE_KEY));if(sv&&typeof sv.money==='number')save=Object.assign(save,sv);}catch(e){}
@@ -509,7 +510,7 @@ function skid(x,z,a){dummy.position.set(x,.03,z);dummy.rotation.set(0,a,0);dummy
 const PAINT=['#D9A21B','#2F6DB5','#B8352B','#3D7A4A','#7A3E9A','#D2D0C8','#E06A1E','#1F2A44','#8C8C8C','#5A3E2B','#2E7D7A','#C2185B','#9E9D24','#455A64','#F4A261','#6D4C41','#00838F','#AD1457','#7CB342','#3949AB'];
 const NUMS=[7,21,3,88,13,42,5,66,11,23,34,47,55,61,72,77,81,90,95,99];
 const BRK=18;
-const CAT={car:'乗用車',sport:'スポーツ',truck:'四駆・トラック',work:'働く車',bus:'バス',bike:'二輪・三輪',rail:'鉄道',special:'特殊（戦車・飛行機）'};
+const CAT={car:'乗用車',sport:'スポーツ',truck:'四駆・トラック',work:'働く車',bus:'バス',bike:'二輪・三輪',rail:'鉄道',special:'特殊（戦車・飛行機）',plane:'飛行機'};
 const DEF={ride:.35,bh:.62,slope:.16,wr:.37,axles:[.31,-.31],cab:{l:.51,z:-.06,h:.58,tx:.86,fr:.6,rr:.82}};
 const mk=o=>Object.assign({},DEF,o,{cab:Object.assign({},DEF.cab,o.cab||{})});
 const CARS=[
@@ -692,6 +693,33 @@ CARS.push(
   rl('wg_cont','コンテナ車','色とりどりのコンテナを3つ積む長い貨車。',15000,20,2.7,18000,22,8,.45,'#5A5F66',{type:'wagon',cargo:'container'}),
   rl('mtt','マルチプルタイタンパー','線路を突き固める黄色い保線車両。',26000,15,2.9,20000,16,7.5,.42,'#E8B21C',{type:'hood',cabFront:1,mtt:1,stripe:[['#1A1A1A',.15,.06]]}),
 );
+
+// 飛行機（50種）
+const AIRV={
+  prop:{d:'単発プロペラ機',L:8,span:10,m:1100,vmax:36,eng:12,armor:1,fly:[16,6],gear:1.35,p0:8000,ps:1500,gun:{reload:.25,dmg:7,mg:1,aim:1}},
+  bi:{d:'複葉機',L:7.2,span:9,m:900,vmax:32,eng:11,armor:1.1,fly:[13,6],gear:1.3,p0:5000,ps:1300,gun:{reload:.3,dmg:7,mg:1,aim:1}},
+  twin:{d:'双発プロペラ機',L:11,span:15,m:4000,vmax:40,eng:13,armor:.7,fly:[18,8],gear:1.5,p0:25000,ps:2800,gun:{reload:.2,dmg:9,mg:1,aim:1}},
+  heavy:{d:'四発の大型機',L:17,span:24,m:16000,vmax:38,eng:12,armor:.35,fly:[18,11],gear:1.9,p0:60000,ps:9000,gun:{reload:2.6,dmg:60,how:1,aim:1}},
+  jet:{d:'ジェット戦闘機',L:12,span:9,m:3200,vmax:50,eng:16,armor:.65,fly:[24,9],gear:1.5,jet:1,p0:50000,ps:5000,gun:{reload:.7,dmg:30,aim:1}},
+  delta:{d:'三角翼ジェット',L:13,span:10,m:3600,vmax:54,eng:18,armor:.6,fly:[25,10],gear:1.55,jet:1,p0:80000,ps:9000,gun:{reload:1.8,dmg:55,aim:1,missile:1}}};
+const AIRL={
+  prop:[['赤とんぼ','#C8402E','赤い翼の小さな練習機。'],['白鷺','#EDEBE4','真っ白で優雅に飛ぶ。'],['つばめ','#1F2A44','小回りがきく紺色の機体。'],['ひばり','#B89A5A','すぐに空へ舞い上がる。'],['隼','#5E6B4A','緑の迷彩をまとった戦闘機。'],
+    ['かもめ','#D9DDE0','海辺の空を飛ぶ白い機体。'],['青空号','#3C7FC8','空と同じ色で見つけにくい。'],['朝日号','#E07A1E','オレンジの機体が目立つ。'],['練習機','#E8B21C','黄色い機体で初心者向け。'],['郵便機','#B8282E','手紙を運んでいた丈夫な機体。']],
+  bi:[['複葉機','#D2B48C','翼が上下2枚ある昔の飛行機。'],['赤い男爵機','#B0201E','真っ赤に塗られた伝説の複葉機。'],['曲芸複葉機','#E8C21E','宙返りが得意な曲芸機。'],['農薬散布機','#6E9E3A','畑の上を低く飛んでいた。'],
+    ['木製複葉機','#8A5A3A','木と布でできた軽い機体。'],['黄色い複葉機','#F2C230','遠くからでもよく見える。'],['複葉偵察機','#7A8060','敵を見張るための機体。'],['水色の複葉機','#8EC5E0','空にとけこむ水色。']],
+  twin:[['双発偵察機','#6A7A6A','エンジン2基で遠くまで飛ぶ。'],['夜間戦闘機','#1A1C22','夜空にまぎれる黒い機体。'],['双胴の悪魔','#4A5560','重武装の双発戦闘機。'],['雷電双発','#8C8C8C','銀色の速い双発機。'],
+    ['海燕','#3A5A7A','海の上を飛ぶ哨戒機。'],['双発輸送機','#C9C2B0','大きな胴体で頑丈。'],['疾風双発','#7A5A3A','茶色の迷彩をまとう。'],['銀河','#B8BCC0','流線形の美しい双発機。']],
+  heavy:[['重爆撃機','#6B7060','爆弾を山なりに落とす。'],['空飛ぶ要塞','#9AA0A6','とても硬い巨大な爆撃機。'],['大型輸送機','#D8D4CA','巨体で体当たりも強い。'],
+    ['四発哨戒機','#5A6A7A','長い時間飛び続けられる。'],['巨鯨','#3A4652','クジラのように大きい。'],['山嵐','#4E5A3C','爆弾の雨を降らせる。']],
+  jet:[['銀の矢','#C0C4C8','銀色に光る高速ジェット。'],['稲妻ジェット','#E8C21E','黄色い稲妻の模様。'],['鷲ジェット','#6A5A4A','鋭い動きで獲物を狙う。'],['練習ジェット','#E8E6E0','白と赤の練習用ジェット。'],
+    ['迎撃機','#5A6470','すぐに飛び上がって敵を追う。'],['艦上戦闘機','#3A5A80','空母から飛び立つ紺色の機体。'],['雷鳴ジェット','#2A2E34','轟音を立てて飛ぶ。'],['蒼天','#4A80C0','青い空の名を持つ機体。'],
+    ['黒豹','#141414','真っ黒で素早い。'],['疾風ジェット','#8A3A2A','赤茶色の高速機。']],
+  delta:[['デルタ迎撃機','#7A8088','三角の翼で高く飛ぶ。'],['三角翼の閃光','#D8D8D0','一瞬で駆け抜ける。'],['超音速機','#ECECEC','音より速いと言われる。'],['流星','#3A3A6A','追尾ミサイルを撃つ。'],
+    ['彗星','#5A7090','長い炎の尾を引いて飛ぶ。'],['マッハ号','#C82A2A','真っ赤な最速候補。'],['鋭角','#40464C','とがった機首が特徴。'],['紅蓮デルタ','#A0202A','燃えるような紅の機体。']]};
+const GUNTXT={mg:'F キーで機関銃を連射（自動照準）',cannon:'F キーで機関砲（自動照準・必中）',how:'F キーで爆弾を山なりに落とす（広範囲爆発）',missile:'F キーで追尾ミサイル'};
+for(const [pv,list] of Object.entries(AIRL))list.forEach(([name,paint,fl],i)=>{const V=AIRV[pv],j=i%5-2,sz=1+(i%4-1.5)*.06,gk=V.gun.how?'how':V.gun.missile?'missile':V.gun.mg?'mg':'cannon';
+  CARS.push(mk({id:'pl_'+pv+i,cat:'plane',name,sub:V.d+'。'+fl+' スピードを上げると離陸し、一度飛ぶと落ちない。'+GUNTXT[gk]+'。',price:V.p0+V.ps*i,L:+(V.L*sz).toFixed(1),W:+(V.L*sz*.2).toFixed(1),span:+(V.span*sz).toFixed(1),
+    m:Math.round(V.m*sz),vmax:V.vmax+j*1.4,eng:V.eng+j*.4,grip:.9,armor:+(V.armor*(1+((i%3)-1)*.15)).toFixed(2),paint,plane:1,jet:V.jet,pv,fly:{v:V.fly[0],alt:V.fly[1]+(i%3)},gear:V.gear,gun:{...V.gun}}));});
 CARS.forEach(k=>k.tier=k.price<3000?1:k.price<10000?2:k.price<25000?3:k.price<50000?4:5);
 const MAT={glass:new T.MeshStandardMaterial({color:'#1A242C',metalness:.2,roughness:.12}),
   rubber:new T.MeshStandardMaterial({color:'#141414',roughness:.92}),rim:new T.MeshStandardMaterial({color:'#B5B2AC',metalness:.3,roughness:.35}),
@@ -931,7 +959,7 @@ function buildPlane(spec,color,num){
   const S=spec,L=S.L,jet=!!S.jet,root=new T.Group(),tilt=new T.Group();root.add(tilt);
   const paint=new T.MeshStandardMaterial({color:S.paint||color,metalness:.35,roughness:.35}),glass=MAT.glass.clone();
   const add=(geo,mat,x,y,z,shadow=true,par=tilt)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=shadow;par.add(m);return m;};
-  const B=(w,h,d)=>new T.BoxGeometry(w,h,d),fy=S.gear,fr=jet?.72:.62,span=S.span;
+  const B=(w,h,d)=>new T.BoxGeometry(w,h,d),fy=S.gear,fr=(jet?.72:.62)*Math.max(1,L/11),span=S.span;
   // fuselage (radiusTop -> nose after rotation)
   const fg=new T.CylinderGeometry(fr,fr*.32,L*.78,18,12);fg.rotateX(Math.PI/2);
   const fus=add(fg,paint,0,fy,-L*.07);fus.receiveShadow=true;
@@ -939,18 +967,29 @@ function buildPlane(spec,color,num){
   const can=add(new T.SphereGeometry(.55,16,10),glass,0,fy+fr*.72,L*(jet?.2:.1),false);can.scale.set(1,.75,jet?2.6:2);
   // wings
   const wy=fy-fr*.3;
-  if(jet){for(const sx of[-1,1]){const w=add(B(span/2,.12,L*.26),paint,sx*span/4,wy,-L*.1);w.rotation.y=sx*.38;}
+  if(jet&&S.pv==='delta'){const sh=new T.Shape();sh.moveTo(0,L*.18);sh.lineTo(span/2,-L*.36);sh.lineTo(-span/2,-L*.36);sh.lineTo(0,L*.18);
+    const dg=new T.ExtrudeGeometry(sh,{depth:.12,bevelEnabled:false});dg.rotateX(Math.PI/2);add(dg,paint,0,wy+.06,0);
+    const fin=new T.Shape();fin.moveTo(0,0);fin.lineTo(-L*.22,0);fin.lineTo(-L*.34,1.9);fin.lineTo(-L*.27,1.9);fin.lineTo(0,0);const fgm=new T.ExtrudeGeometry(fin,{depth:.1,bevelEnabled:false});fgm.rotateY(-Math.PI/2);add(fgm,paint,-.05,fy+.3,-L*.2);
+    for(const sx of[-1,1])add(B(.5,.6,L*.22),MAT.steel,sx*(fr+.2),fy-.1,L*.05,false);}
+  else if(jet){for(const sx of[-1,1]){const w=add(B(span/2,.12,L*.26),paint,sx*span/4,wy,-L*.1);w.rotation.y=sx*.38;}
     for(const sx of[-1,1]){const f=add(B(.1,1.5,L*.12),paint,sx*.55,fy+1,-L*.42);f.rotation.z=sx*.28;
       add(B(1.9,.08,L*.09),paint,sx*1.1,fy+.05,-L*.42);
       add(B(.5,.6,L*.22),MAT.steel,sx*(fr+.2),fy-.1,L*.05,false);}}
   else{add(B(span,.14,L*.17),paint,0,wy,L*.04);add(B(span*.38,.08,L*.1),paint,0,fy+.1,-L*.42);add(B(.1,1.3,L*.13),paint,0,fy+.75,-L*.42);
-    for(const sx of[-1,1])add(B(.06,.04,L*.17),new T.MeshStandardMaterial({color:'#B8352B',roughness:.5}),sx*span*.35,wy+.08,L*.04,false);}
+    for(const sx of[-1,1])add(B(.06,.04,L*.17),new T.MeshStandardMaterial({color:'#B8352B',roughness:.5}),sx*span*.35,wy+.08,L*.04,false);
+    if(S.pv==='bi'){const ty=fy+fr+.75;add(B(span*.95,.12,L*.16),paint,0,ty,L*.07);for(const sx of[-1,1])for(const dz of[-.06,.12])add(B(.06,ty-wy,.06),MAT.steel,sx*span*.34,(ty+wy)/2,L*dz+L*.03,false);
+      add(B(.06,ty-fy,.06),MAT.steel,0,(ty+fy)/2+.2,L*.12,false);}}
   // wingtip lights
   add(new T.SphereGeometry(.09,8,6),new T.MeshStandardMaterial({color:'#FF2A1A',emissive:'#FF2A1A',emissiveIntensity:2}),-span*(jet?.42:.5),wy,jet?-L*.2:L*.04,false);
   add(new T.SphereGeometry(.09,8,6),new T.MeshStandardMaterial({color:'#1AFF5A',emissive:'#1AFF5A',emissiveIntensity:2}),span*(jet?.42:.5),wy,jet?-L*.2:L*.04,false);
   // propeller or jet exhaust
   let prop=null,burner=null;
-  if(!jet){prop=new T.Group();prop.position.set(0,fy,L*.32+nl+.05);tilt.add(prop);
+  const props=[],multi=S.pv==='twin'?[.2]:S.pv==='heavy'?[.17,.33]:null;
+  if(!jet&&multi){for(const e of multi)for(const sx of[-1,1]){const ex=sx*span*e,ez=L*.04+L*.085;add(new T.CylinderGeometry(.38,.3,L*.22,12).rotateX(Math.PI/2),paint,ex,wy,ez-L*.06);
+      const pg=new T.Group();pg.position.set(ex,wy,ez+L*.05+.15);tilt.add(pg);props.push(pg);add(new T.ConeGeometry(.2,.4,12).rotateX(Math.PI/2),MAT.chrome,0,0,.1,false,pg);
+      for(let i=0;i<3;i++){const b=add(B(.14,1,.05),MAT.plastic,0,0,0,false,pg);b.geometry.translate(0,.5,0);b.rotation.z=i*Math.PI*2/3;}}
+    const nw=add(new T.SphereGeometry(fr*.9,14,10),glass,0,fy,L*.32+nl*.4,false);nw.scale.z=1.3;}
+  else if(!jet){prop=new T.Group();prop.position.set(0,fy,L*.32+nl+.05);tilt.add(prop);
     add(new T.ConeGeometry(.24,.45,12).rotateX(Math.PI/2),MAT.chrome,0,0,.1,false,prop);
     for(let i=0;i<3;i++){const b=add(B(.16,1.15,.05),MAT.plastic,0,0,0,false,prop);b.geometry.translate(0,.58,0);b.rotation.z=i*Math.PI*2/3;}}
   else{burner=new T.MeshStandardMaterial({color:'#FF8A3A',emissive:'#FF7A2A',emissiveIntensity:.5});
@@ -982,7 +1021,7 @@ function buildPlane(spec,color,num){
   fixMats(root);
   const dummyB=new T.Mesh(B(.01,.01,.01),MAT.plastic);dummyB.visible=false;tilt.add(dummyB);
   return{root,tilt,paint,glass,body:fus,cabin:null,bumpF:dummyB,bumpR:dummyB,wheels,deform:[{m:fus,orig:Float32Array.from(fus.geometry.attributes.position.array)}],
-    hitY:fy,wr:.4,flash:[],prop,burner,plane:true,barrel:gunG,barZ:0,H:fy+1.9,cab:{y0:fy+.05,ch:.75,cl:1.8,cz:L*(jet?.2:.1)+.3,tx:.9,fr:1,open:true}};
+    hitY:fy,wr:.4,flash:[],prop,props,burner,plane:true,barrel:gunG,barZ:0,H:fy+1.9,cab:{y0:fy+.05,ch:.75,cl:1.8,cz:L*(jet?.2:.1)+.3,tx:.9,fr:1,open:true}};
 }
 function buildTank(spec,color,num){
   const S=spec,L=S.L,W=S.W,root=new T.Group(),tilt=new T.Group();root.add(tilt);
@@ -1242,7 +1281,7 @@ function newRace(id){
   const n=1+oppOf(EV);
   const SP=spawnPoints(n);
   for(let i=0;i<n;i++){const [x,z]=SP[i];
-    const spec=i===0?(CARS.find(k=>k.id===save.car)||CARS[0]):(()=>{const r=Math.random();if(r<.03)return CARS.find(k=>k.id==='missile');const pool=CARS.filter(k=>k.tier<=EV.tier&&k.cat!=='special'&&!k.noAI&&k.id!=='missile');return pool[Math.random()*pool.length|0];})();
+    const spec=i===0?(CARS.find(k=>k.id===save.car)||CARS[0]):EV.planes?(()=>{const pool=CARS.filter(k=>k.cat==='plane');return pool[Math.random()*pool.length|0];})():(()=>{const r=Math.random();if(r<.03)return CARS.find(k=>k.id==='missile');const pool=CARS.filter(k=>k.tier<=EV.tier&&k.cat!=='special'&&k.cat!=='plane'&&!k.noAI&&k.id!=='missile');return pool[Math.random()*pool.length|0];})();
     const c={...carPhys(spec),id:i,isP:i===0,color:spec.paint||PAINT[i],num:NUMS[i],x,z,vx:0,vz:0,a:Math.atan2(-x,-z),w:0,y:0,vy:0,pitch:0,roll:0,steer:0,hp:100,alive:true,
       fuel:i===0?1:rnd(.55,.95),fuelCap:spec.bike?14:Math.round(Math.min(220,20+spec.m*.022)),lowWarn:0,dealt:0,kills:0,zone:{front:0,rear:0},in:{t:0,s:0,hb:false},slip:0,vf:0,lastVf:0,smokeT:0,wreckT:0,reload:0,nitro:.4,shield:0,streak:0,lastKill:-99,bonus:0,item:null,itemN:0,bolts:0,boltCash:0,boltGot:0,drift:0,rollT:0,aiUseT:0,spinT:0,spinDir:1,turboT:0,megaT:0,starT:0,zapT:0,gs:1,
       ai:{tgt:null,rt:0,stuck:0,rev:0,skill:rnd(1.33,1.45)*EV.skill,agg:rnd(1.8,2.2)*EV.agg},g:buildCar(spec,PAINT[i],NUMS[i])};c.g.loose=looseList(c.g);Object.assign(c,{m0:c.m,I0:c.I,rad0:c.rad,cr0:c.cr.slice(),L0:c.L,W0:c.W});
@@ -1929,8 +1968,8 @@ function think(c,dt){
   const ai=c.ai,f=fw(c),r=rt(c);
   ai.rt-=dt;
   if(!ai.tgt||!ai.tgt.alive||ai.rt<=0){let best=null,bd=1e9;
-    for(const o of cars){if(o===c||!o.alive)continue;let d=Math.hypot(o.x-c.x,o.z-c.z)*(o.isP?.3:1)*(o.hp<35?.7:1)*rnd(.8,1.2);if(d<bd){bd=d;best=o;}}
-    if(best&&!best.isP&&player.alive&&player!==c&&Math.random()<.3)best=player;
+    for(const o of cars){if(o===c||!o.alive)continue;let d=Math.hypot(o.x-c.x,o.z-c.z)*(o.isP?(EV.planes?1:.3):1)*(o.hp<35?.7:1)*rnd(.8,1.2);if(d<bd){bd=d;best=o;}}
+    if(best&&!best.isP&&player.alive&&player!==c&&Math.random()<(EV.planes?.05:.3))best=player;
     ai.tgt=best;ai.rt=best&&best.isP?rnd(4,7):rnd(2,4);}
   let t=ai.tgt;
   if(c.isP&&foot&&foot.call)t={x:foot.x,z:foot.z,vx:0,vz:0};
@@ -2021,6 +2060,7 @@ function syncCars(dt){
     if(g.flash.length)g.flash.forEach((m,i)=>m.emissiveIntensity=c.alive?((Math.floor(time*6)+i)%2?3:.15):0);
     if(g.drum&&c.alive)g.drum.rotation.z+=dt*(c.spec.rail?6+Math.abs(c.vf)*.6:1.6);
     if(g.lever&&c.alive){g.lp=(g.lp||0)+dt*Math.min(9,Math.abs(c.vf)*1.3+Math.abs(c.in.t)*2);g.lever.rotation.x=Math.sin(g.lp)*.35;}
+    if(g.props)for(const q of g.props)q.rotation.z+=dt*(c.alive&&(c.fuel>0||c.flying)?20+Math.abs(c.vf)*1.5:0);
     if(g.prop)g.prop.rotation.z+=dt*(c.alive&&(c.fuel>0||c.flying)?18+Math.abs(c.vf)*1.5:0);
     if(g.burner)g.burner.emissiveIntensity=c.alive&&(c.fuel>0||c.flying)?.4+Math.max(0,c.in.t)*(2.5+Math.random()):0;
     if(g.rider)g.rider.visible=!(c.isP&&camMode===2);
