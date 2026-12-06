@@ -1518,8 +1518,8 @@ function looseList(g){return g.tilt.children.filter(o=>{if(!o.isMesh||o===g.body
   if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();o.geometry.boundingBox.getSize(_bv);return Math.max(_bv.x,_bv.y,_bv.z)<2.6;});}
 // pieces near the impact point break off and tumble away
 function partsOff(c,lx,lz,dirx,dirz,sp){
-  const g=c.g;if(!g.loose||c.spec.invul||debris.length>230)return;
-  let n=Math.min(4,Math.floor((sp-5)/3.5)+(Math.random()<.5?1:0));
+  const g=c.g;if(!g.loose||debris.length>230||c.spec.invul&&(Math.random()>.3||sp<8))return;
+  let n=c.spec.invul?1:Math.min(4,Math.floor((sp-5)/3.5)+(Math.random()<.5?1:0));
   while(n-->0&&g.loose.length){let bi=-1,bd=1e9;
     for(let i=0;i<g.loose.length;i++){const m=g.loose[i],d=Math.hypot(m.position.x-lx,m.position.z-lz)+rnd(0,1.2);if(d<bd){bd=d;bi=i;}}
     if(bi<0||bd>3.2)break;const m=g.loose.splice(bi,1)[0];
