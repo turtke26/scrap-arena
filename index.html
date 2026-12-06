@@ -1924,8 +1924,10 @@ function walkTick(dt){
     else if(phase==='play'){let o=null,bd=60;for(const c of cars){if(c===w.own||!c.alive)continue;const d=Math.hypot(c.x-w.x,c.z-w.z);if(d<bd){bd=d;o=c;}}
       const tx=o?o.x:w.own.x,tz=o?o.z:w.own.z,dx=tx-w.x,dz=tz-w.z,d=Math.hypot(dx,dz)||.1,walk=o?d>16:d>8;
       let da=Math.atan2(dx,dz)-g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));g.rotation.y+=da*Math.min(1,dt*5);
-      if(walk){const sp=3.6;w.x+=Math.sin(g.rotation.y)*sp*dt;w.z+=Math.cos(g.rotation.y)*sp*dt;w.step+=dt*9;}else w.step*=.8;
-      const sw=Math.sin(w.step)*.6*(walk?1:0);g.children[0].rotation.x=sw;g.children[1].rotation.x=-sw;g.position.y=walk?Math.abs(Math.cos(w.step))*.06:0;
+      if(EV.ground==='sea'){w.sink=(w.sink||0)+dt*.08;if(Math.random()<.2)part('dust',w.x,.2,w.z,rnd(-.3,.3),rnd(.4,1),rnd(-.3,.3),rnd(.4,.8),rnd(.2,.4));
+        if(w.sink>1.5){walkers.splice(i,1);scene.remove(g);for(let k=0;k<10;k++)part('dust',w.x,.3,w.z,rnd(-1,1),rnd(.5,2),rnd(-1,1),rnd(.5,1),rnd(.3,.6));if(w.own.isP)feed(`歩いていた仲間が海に沈んだ（歩兵 残り${walkers.filter(v=>v.own===w.own).length}人）`);continue;}}
+      if(walk){const sp=3.6*(w.sink?Math.max(.25,1-w.sink/1.8):1);w.x+=Math.sin(g.rotation.y)*sp*dt;w.z+=Math.cos(g.rotation.y)*sp*dt;w.step+=dt*9;}else w.step*=.8;
+      const sw=Math.sin(w.step)*.6*(walk?1:0);g.children[0].rotation.x=sw;g.children[1].rotation.x=-sw;g.position.y=(walk?Math.abs(Math.cos(w.step))*.06:0)-(w.sink||0);
       const sd=ARENA.f(w.x,w.z);if(sd>-.5){const gr=sgrad(w.x,w.z);w.x-=gr[0]*(sd+.5);w.z-=gr[1]*(sd+.5);}
       for(const ob of OBST){const ex=w.x-ob.x,ez=w.z-ob.z,e=Math.hypot(ex,ez)||.1;if(e<ob.r+.4){w.x=ob.x+ex/e*(ob.r+.4);w.z=ob.z+ez/e*(ob.r+.4);}}
       w.rl-=dt;if(o&&bd<45&&w.rl<=0&&Math.abs(da)<.4){w.rl=rnd(2.4,3.4);crewFire(w.own,w,o,0,0);}
@@ -1954,18 +1956,21 @@ function footTick(dt){const w=foot;if(!w)return;const g=w.g,k=a=>a.some(x=>keys.
   if(w.down>0){w.down-=dt;w.x+=(w.kx||0)*dt;w.z+=(w.kz||0)*dt;w.kx*=.95;w.kz*=.95;g.rotation.set(-PI/2*Math.min(1,w.down*2),w.a,0,'YXZ');}
   else if(phase==='play'||phase==='count'){g.rotation.set(0,w.a,0,'YXZ');
     const tr=(k(['KeyA','ArrowLeft'])?1:0)-(k(['KeyD','ArrowRight'])?1:0),mv=(k(['KeyW','ArrowUp'])?1:0)-(k(['KeyS','ArrowDown'])?.6:0),run=keys.has('ShiftLeft')||keys.has('ShiftRight');
-    w.a+=tr*2.8*dt;const sp=mv*(run?8:4.5);if(phase==='play'){w.x+=Math.sin(w.a)*sp*dt;w.z+=Math.cos(w.a)*sp*dt;}
+    w.a+=tr*2.8*dt;const sp=mv*(run?8:4.5)*(w.sink?Math.max(.25,1-w.sink/1.8):1);if(phase==='play'){w.x+=Math.sin(w.a)*sp*dt;w.z+=Math.cos(w.a)*sp*dt;}
     if(keys.has('Space')&&w.y<=0)w.vy=5.5;
     w.step+=mv?dt*(run?13:9):0;const sw=Math.sin(w.step)*.7*(mv?1:0);g.children[0].rotation.x=sw;g.children[1].rotation.x=-sw;
     w.rl-=dt;if(keys.has('KeyF')&&w.rl<=0&&phase==='play'){w.rl=1.1;let o=null,bs=1e9;const f={x:Math.sin(w.a),z:Math.cos(w.a)};
       for(const c of cars){if(c===player||!c.alive)continue;const dx=c.x-w.x,dz=c.z-w.z,d=Math.hypot(dx,dz)||.1;if(d>70||(dx*f.x+dz*f.z)/d<.5)continue;if(d<bs){bs=d;o=c;}}
       crewFire(player,w,o,0,0,40);}}
   w.vy-=14*dt;w.y=Math.max(0,w.y+w.vy*dt);if(w.y===0)w.vy=Math.max(0,w.vy);
+  if(EV.ground==='sea'&&phase==='play'&&foot===w){w.sink=(w.sink||0)+dt*.08;if(Math.random()<.3)part('dust',w.x+rnd(-.3,.3),.2,w.z+rnd(-.3,.3),rnd(-.3,.3),rnd(.4,1),rnd(-.3,.3),rnd(.4,.8),rnd(.2,.4));
+    if(!w.sinkWarn&&w.sink>.1){w.sinkWarn=1;feed('海に沈んでいく！ 早く車に戻ろう [V]');}
+    if(w.sink>1.5&&player.alive){w.hp=0;feed('あなたは海に沈んだ…');wreck(player,null);return;}}
   const sd=ARENA.f(w.x,w.z);if(sd>-.5){const gr=sgrad(w.x,w.z);w.x-=gr[0]*(sd+.5);w.z-=gr[1]*(sd+.5);}
   for(const ob of OBST){const ex=w.x-ob.x,ez=w.z-ob.z,e=Math.hypot(ex,ez)||.1;if(e<ob.r+.4){w.x=ob.x+ex/e*(ob.r+.4);w.z=ob.z+ez/e*(ob.r+.4);}}
   for(const c of cars){if(c===player)continue;const v=Math.hypot(c.vx,c.vz);if(v<3||Math.abs(c.y-w.y)>1.8)continue;const f=fw(c);
     if(c.cr.some(q=>Math.hypot(c.x+f.x*q-w.x,c.z+f.z*q-w.z)<c.rad+.35)){footHurt(Math.min(70,10+v*2),c.vx*.8,c.vz*.8,c,'ひかれた');break;}}
-  g.position.set(w.x,w.y,w.z);}
+  g.position.set(w.x,w.y-(w.sink||0),w.z);}
 function misSnd(vol){if(!AC||vol<.03)return;const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseB;f.type='bandpass';f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(2400,t+.6);f.Q.value=1.5;
   g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.5*vol,t+.08);g.gain.exponentialRampToValueAtTime(.001,t+1.2);s.connect(f).connect(g).connect(master);s.start(t,Math.random(),1.3);}
 function mgSnd(vol){if(!AC||vol<.03)return;const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseB;f.type='bandpass';f.frequency.value=1300;f.Q.value=.8;
