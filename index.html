@@ -720,6 +720,7 @@ const GUNTXT={mg:'F キーで機関銃を連射（自動照準）',cannon:'F キ
 for(const [pv,list] of Object.entries(AIRL))list.forEach(([name,paint,fl],i)=>{const V=AIRV[pv],j=i%5-2,sz=1+(i%4-1.5)*.06,gk=V.gun.how?'how':V.gun.missile?'missile':V.gun.mg?'mg':'cannon';
   CARS.push(mk({id:'pl_'+pv+i,cat:'plane',name,sub:V.d+'。'+fl+' スピードを上げると離陸し、一度飛ぶと落ちない。'+GUNTXT[gk]+'。',price:V.p0+V.ps*i,L:+(V.L*sz).toFixed(1),W:+(V.L*sz*.2).toFixed(1),span:+(V.span*sz).toFixed(1),
     m:Math.round(V.m*sz),vmax:V.vmax+j*1.4,eng:V.eng+j*.4,grip:.9,armor:+(V.armor*(1+((i%3)-1)*.15)).toFixed(2),paint,plane:1,jet:V.jet,pv,fly:{v:V.fly[0],alt:V.fly[1]+(i%3)},gear:V.gear,gun:{...V.gun}}));});
+CARS.push(mk({id:'b29',cat:'plane',name:'B-29',sub:'4発エンジンの巨大な戦略爆撃機。銀色に輝く長い胴体、ガラス張りの丸い機首、高い垂直尾翼が特徴。F キーで爆弾を山なりに落とし（広範囲爆発）、同時に胴体の銃塔から機関銃を自動で連射する。巨体で硬く、体当たりも強い。',price:150000,L:20,W:4,span:30,m:30000,vmax:42,eng:13,grip:.9,armor:.3,paint:'#C9CDD2',plane:1,pv:'heavy',b29:1,fly:{v:18,alt:14},gear:2.2,gun:{reload:1.6,dmg:75,how:1,aim:1},guns:[{reload:.12,dmg:6,mg:1,aim:1}]}));
 CARS.forEach(k=>k.tier=k.price<3000?1:k.price<10000?2:k.price<25000?3:k.price<50000?4:5);
 const MAT={glass:new T.MeshStandardMaterial({color:'#1A242C',metalness:.2,roughness:.12}),
   rubber:new T.MeshStandardMaterial({color:'#141414',roughness:.92}),rim:new T.MeshStandardMaterial({color:'#B5B2AC',metalness:.3,roughness:.35}),
@@ -1011,6 +1012,12 @@ function buildPlane(spec,color,num){
       add(B(.04,.14,L*.6),gold,sx*(fr*.97),fy+.25,-L*.05,false);}
     const tur=add(new T.SphereGeometry(.45,14,10),MAT.steel,0,fy+fr*.85,-L*.1);tur.scale.y=.6;
     add(new T.CylinderGeometry(.08,.08,1.4,8).rotateX(Math.PI/2),MAT.steel,0,fy+fr*.95,-L*.1+.8,false);}
+  if(S.b29){paint.metalness=.85;paint.roughness=.22;
+    add(B(.16,fr*3.2,L*.15),paint,0,fy+fr*1.6,-L*.41);add(B(span*.42,.1,L*.1),paint,0,fy+.15,-L*.42);
+    for(const [z,top] of[[L*.2,1],[-L*.12,1],[L*.08,0],[-L*.2,0]]){const d=add(new T.SphereGeometry(.42,12,8,0,Math.PI*2,0,Math.PI/2),glass,0,fy+(top?fr*.95:-fr*.95),z,false);if(!top)d.rotation.x=Math.PI;
+      for(const sx of[-1,1])add(new T.CylinderGeometry(.04,.04,1.1,6).rotateX(Math.PI/2),MAT.steel,sx*.12,fy+(top?fr*.95+.2:-fr*.95-.2),z+.6,false);}
+    add(new T.CylinderGeometry(.25,.25,.5,10),glass,0,fy,-L*.47,false).rotation.x=Math.PI/2;
+    const red=new T.MeshStandardMaterial({color:'#B8282E',roughness:.5});for(const sx of[-1,1])add(B(1.2,.02,.5),red,sx*span*.42,fy-fr*.3+.08,L*.04,false);}
   // landing gear (tricycle)
   const wheels=[];
   for(const [x,z,r,front] of[[0,L*.27,.3,true],[-1.3,-L*.03,.4,false],[1.3,-L*.03,.4,false]]){
