@@ -1435,11 +1435,16 @@ function drive(c,dt){
   const f=fw(c),r=rt(c),inp=c.alive&&phase==='play'&&!(c.spinT>0)?c.in:{t:0,s:0,hb:!c.alive||c.spinT>0};
   let vf=c.vx*f.x+c.vz*f.z,vr=c.vx*r.x+c.vz*r.z;
   const wl=c.wl,wn=wl?wl.n:0;
-  const top=c.vmax*(c.isP?1:c.ai.skill)*(0.6+0.4*Math.min(1,c.hp/100))*(wn?Math.max(.4,1-wn*.2):1)*(c.starT>0?1.2:1)*(c.zapT>0?.65:1)*(1+(c.bolts||0)*.012);
+  const top=c.vmax*(c.isP?1:c.ai.skill)*(0.6+0.4*Math.min(1,c.hp/100))*(wn?Math.max(.4,1-wn*.2):1)*(c.starT>0?1.2:1)*(c.zapT>0?.65:1)*(1+(c.bolts||0)*.012)*(c.sink?Math.max(.25,1-c.sink/(c.g.H||1.6)):1);
   let acc=0;
   const gas=c.fuel>0,sput=c.fuel<.07&&Math.random()<.35;
   if(c.alive&&phase==='play')c.fuel=Math.max(0,c.fuel-dt*(.0011+Math.abs(inp.t)*.0085*(.7+.5*Math.min(1,Math.abs(vf)/c.vmax)))*(c.hp<30?1.5:1)*(c.y>1?1.8:1));
   if(c.spec.invul){c.spinT=0;c.zapT=0;}
+  if(EV.ground==='sea'&&!c.spec.ship&&(phase==='play'||!c.alive)){const H=c.g.H||1.6;
+    if(c.y>1&&c.alive)c.sink=Math.max(0,(c.sink||0)-dt*.6);
+    else if((c.sink||0)<H+.5){c.sink=(c.sink||0)+dt*(c.alive?.08:.25);if(Math.random()<.5)part('dust',c.x+rnd(-c.W/2,c.W/2),.3,c.z+rnd(-c.L/2,c.L/2),rnd(-.5,.5),rnd(.5,1.5),rnd(-.5,.5),rnd(.5,1),rnd(.3,.7));
+      if(c.alive&&c.isP&&!c.sinkWarn&&c.sink>.15){c.sinkWarn=1;feed('車が海に沈んでいく！');}
+      if(c.alive&&c.sink>H*.85){c.hp=0;feed(c.isP?'あなたの車は海に沈んだ…':`#${c.num} が海に沈んだ`);wreck(c,c.lastHit&&c.lastHit!==c?c.lastHit:null);}}}
   if(inp.t>0){acc=vf<-.5?BRK:(gas&&!sput?c.eng*inp.t*(1-clamp(vf/top,0,1)):-Math.sign(vf)*Math.min(Math.abs(vf)/dt,1.5));}
   else if(inp.t<0){acc=vf>.5?-BRK:(gas&&vf>-9?-6:0);}
   else acc=-Math.sign(vf)*Math.min(Math.abs(vf)/dt,2.2);
@@ -2147,6 +2152,7 @@ function syncCars(dt){
   for(const c of cars){const g=c.g;g.root.position.set(c.x,0,c.z);g.root.rotation.y=c.a;g.root.scale.setScalar(c.gs||1);
     if(c.starT>0){g.paint.emissive.setHSL((time*2.5)%1,1,.45);g.paint.emissiveIntensity=.9;g.starOn=1;}else if(g.starOn){g.starOn=0;g.paint.emissive.setRGB(0,0,0);}
     if(g.flip){g.flip.position.y=c.y+g.hc;g.flip.rotation.set(c.rx,0,c.rz);g.tilt.position.y=-g.hc;}else g.tilt.position.y=c.y;
+    if(c.sink)g.tilt.position.y-=c.sink;
     g.tilt.rotation.set(c.pitch,0,c.roll);
     for(const w of g.wheels){if(w.front)w.piv.rotation.y=c.steer*.5;w.spin.rotation.x+=c.vf*dt/(w.r||g.wr);}
     if(g.flash.length)g.flash.forEach((m,i)=>m.emissiveIntensity=c.alive?((Math.floor(time*6)+i)%2?3:.15):0);
