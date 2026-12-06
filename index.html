@@ -1513,7 +1513,7 @@ function drive(c,dt){
     if(!c.isP&&c.alive&&phase==='play'){c.aiDiveT=(c.aiDiveT??rnd(2,6))-dt;if(c.aiDiveT<=0){c.diveT=c.diveT?0:1;c.aiDiveT=c.diveT?rnd(3,6):rnd(5,10);}}}
   if((EV.ground==='sea'||EV.under)&&!c.spec.ship&&!c.spec.amphib&&(phase==='play'||!c.alive)){const H=c.g.H||1.6;
     if(c.y>1&&c.alive)c.sink=Math.max(0,(c.sink||0)-dt*.6);
-    else if((c.sink||0)<H+.5){c.sink=(c.sink||0)+dt*(c.alive?.08:.25);if(Math.random()<.5)part('dust',c.x+rnd(-c.W/2,c.W/2),.3,c.z+rnd(-c.L/2,c.L/2),rnd(-.5,.5),rnd(.5,1.5),rnd(-.5,.5),rnd(.5,1),rnd(.3,.7));
+    else if((c.sink||0)<H+.5){c.sink=(c.sink||0)+dt*(c.alive?.04:.25);if(Math.random()<.5)part('dust',c.x+rnd(-c.W/2,c.W/2),.3,c.z+rnd(-c.L/2,c.L/2),rnd(-.5,.5),rnd(.5,1.5),rnd(-.5,.5),rnd(.5,1),rnd(.3,.7));
       if(c.alive&&c.isP&&!c.sinkWarn&&c.sink>.15){c.sinkWarn=1;feed('車が海に沈んでいく！');}
       if(c.alive&&c.sink>H*.85){c.hp=0;feed(c.isP?'あなたの車は海に沈んだ…':`#${c.num} が海に沈んだ`);wreck(c,c.lastHit&&c.lastHit!==c?c.lastHit:null);}}}
   if(inp.t>0){acc=vf<-.5?BRK:(gas&&!sput?c.eng*inp.t*(1-clamp(vf/top,0,1)):-Math.sign(vf)*Math.min(Math.abs(vf)/dt,1.5));}
