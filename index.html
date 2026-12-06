@@ -749,6 +749,7 @@ for(const [k,list] of Object.entries(SHIPL))list.forEach(([name,paint],i)=>{cons
   if(k==='bb'&&i%3===2)K.tu=[...K.tu,[-.19,1,1]];if(k==='bb'&&i===11){K.nb=4;K.sc=1.15;}if((k==='ca'||k==='dd')&&i%2)K.nb=K.nb+1;if(k==='dd'&&i%3===0)K.tu=[...K.tu,[-.2,1,1]];if(k==='ca'&&i%3===1)K.vls=[-.18];
   CARS.push(mk({id:'sh_'+k+i,cat:'ship',name,sub:V.d+'。'+SHIPTXT[k]+'海の上をすべるように走る。',price:V.p0+V.ps*i,L:+(V.L*sz*(k==='bb'&&i===11?1.15:1)).toFixed(1),W:+(V.W*sz).toFixed(1),m:Math.round(V.m*sz),
     vmax:V.vmax+j*1.2,eng:V.eng+j*.3,grip:1,armor:+(V.armor*(1+((i%3)-1)*.15)).toFixed(2),paint,ship:K,gun:{...V.gun},...(V.guns?{guns:V.guns.map(g=>({...g}))}:{})}));});
+CARS.push(mk({id:'sh_king',cat:'ship',name:'最強戦艦 天下無双',sub:'全長40mの世界最大・最強の戦艦。3連装の巨大主砲を5基、追尾ミサイルの発射機、機関砲を積み、F キーで全部を同時に撃つ（ミサイルは近くの敵4隻を別々に狙う）。装甲はとても厚く、巨体なのに速い。弾の減りも普通の半分以下。',price:800000,L:40,W:7,m:150000,vmax:34,eng:11,grip:1,armor:.06,paint:'#4A5058',noAI:1,mega:1,ammoK:.4,ship:{t:'war',fb:2,tu:[[.37,0,0],[.26,0,1],[.16,0,2],[-.27,1,1],[-.37,1,0]],nb:3,sc:1.35,bz:.03,lv:6,fu:1,vls:[-.17],gold:1},gun:{reload:.8,dmg:95,aim:1,cannon:1},guns:[{reload:.08,dmg:7,mg:1,aim:1},{reload:1.1,dmg:80,aim:1,missile:1}]}));
 CARS.forEach(k=>k.tier=k.price<3000?1:k.price<10000?2:k.price<25000?3:k.price<50000?4:5);
 const MAT={glass:new T.MeshStandardMaterial({color:'#1A242C',metalness:.2,roughness:.12}),
   rubber:new T.MeshStandardMaterial({color:'#141414',roughness:.92}),rim:new T.MeshStandardMaterial({color:'#B5B2AC',metalness:.3,roughness:.35}),
@@ -1022,7 +1023,8 @@ function buildShip(spec,color,num){
     for(const sx of[-1,1])for(let i=0;i<6;i++)add(new T.CylinderGeometry(.1,.12,.9,8).rotateZ(Math.PI/2),dark,sx*(hw+.2),fb*.62,-L*.25+i*L*.09,false);
     const fl=add(B(.04,.9,1.4),new T.MeshStandardMaterial({color:'#B8282E',roughness:.7,side:T.DoubleSide}),0,H+.4,-.7,false);
     barrel=launcher(fb+1.2,L*.4,0);cannon=barrel;cy=fb+1.6;cz=-L*.3;}
-  else{for(const [f,back,r] of K.tu)turret(L*f,K.nb,K.sc,back,r?K.sc*.9:0);
+  else{for(const [f,back,r] of K.tu)turret(L*f,K.nb,K.sc,back,r?K.sc*.9*r:0);
+    if(K.gold){const gm=new T.MeshStandardMaterial({color:'#D4A537',metalness:.8,roughness:.3});for(const sx of[-1,1])add(B(.06,.18,L*.5),gm,sx*(hw+.02),fb-.12,-L*.1,false);}
     const bz=L*K.bz;let y=fb;for(let i=0;i<K.lv;i++){const ww=W*(.62-i*.08),h=1.05,d=L*(.13-i*.018);add(B(ww,h,d),paint,0,y+h/2,bz);add(B(ww*1.02,.22,d*1.02),MAT.glass,0,y+h*.72,bz,false);y+=h;}
     cy=y-.3;cz=bz+L*.05;mast(bz-L*.02,y,K.lv>2?4:2.5);
     for(let i=0;i<K.fu;i++){const z=bz-L*(.1+i*.08),r=W*.12;add(new T.CylinderGeometry(r*.95,r,3,14),paint,0,fb+1.5,z);add(new T.CylinderGeometry(r*.97,r*.97,.4,14),dark,0,fb+3.1,z,false);H=Math.max(H,fb+3.3);}
@@ -1367,7 +1369,7 @@ function newRace(id){
   const n=1+oppOf(EV);
   const SP=spawnPoints(n);
   for(let i=0;i<n;i++){const [x,z]=SP[i];
-    const spec=i===0?(CARS.find(k=>k.id===save.car)||CARS[0]):EV.planes||EV.ships?(()=>{const pool=CARS.filter(k=>k.cat===(EV.ships?'ship':'plane'));return pool[Math.random()*pool.length|0];})():(()=>{const r=Math.random();if(r<.03)return CARS.find(k=>k.id==='missile');const pool=CARS.filter(k=>k.tier<=EV.tier&&k.cat!=='special'&&k.cat!=='plane'&&k.cat!=='ship'&&!k.noAI&&k.id!=='missile');return pool[Math.random()*pool.length|0];})();
+    const spec=i===0?(CARS.find(k=>k.id===save.car)||CARS[0]):EV.planes||EV.ships?(()=>{const pool=CARS.filter(k=>k.cat===(EV.ships?'ship':'plane')&&!k.noAI);return pool[Math.random()*pool.length|0];})():(()=>{const r=Math.random();if(r<.03)return CARS.find(k=>k.id==='missile');const pool=CARS.filter(k=>k.tier<=EV.tier&&k.cat!=='special'&&k.cat!=='plane'&&k.cat!=='ship'&&!k.noAI&&k.id!=='missile');return pool[Math.random()*pool.length|0];})();
     const c={...carPhys(spec),id:i,isP:i===0,color:spec.paint||PAINT[i],num:NUMS[i],x,z,vx:0,vz:0,a:Math.atan2(-x,-z),w:0,y:0,vy:0,pitch:0,roll:0,steer:0,hp:100,alive:true,
       fuel:i===0?1:rnd(.55,.95),fuelCap:spec.bike?14:Math.round(Math.min(220,20+spec.m*.022)),lowWarn:0,dealt:0,kills:0,zone:{front:0,rear:0},in:{t:0,s:0,hb:false},slip:0,vf:0,lastVf:0,smokeT:0,wreckT:0,reload:0,nitro:.4,shield:0,streak:0,lastKill:-99,bonus:0,item:null,itemN:0,bolts:0,boltCash:0,boltGot:0,ammo:100,drift:0,rollT:0,aiUseT:0,spinT:0,spinDir:1,turboT:0,megaT:0,starT:0,zapT:0,gs:1,
       ai:{tgt:null,rt:0,stuck:0,rev:0,skill:rnd(1.33,1.45)*EV.skill,agg:rnd(1.8,2.2)*EV.agg},g:buildCar(spec,PAINT[i],NUMS[i])};c.g.loose=looseList(c.g);Object.assign(c,{m0:c.m,I0:c.I,rad0:c.rad,cr0:c.cr.slice(),L0:c.L,W0:c.W});
@@ -1855,7 +1857,7 @@ const ammoCost=g=>g.mg?.35:g.how?7:g.missile?5:3.5;
 function fireCannon(c,gun=c.spec.gun){
   const g=c.g,f=fw(c);if(gun===c.spec.gun)c.reload=gun.reload;
   if(!(c.ammo>0)){if(c.isP&&!c.ammoWarn){c.ammoWarn=1;feed('弾切れ — 赤いガソリン缶を取ると弾も補給できる');}return;}
-  c.ammo=Math.max(0,c.ammo-ammoCost(gun));if(c.isP&&c.ammo<20&&!c.ammoLow){c.ammoLow=1;feed('弾が残り少ない');}
+  c.ammo=Math.max(0,c.ammo-ammoCost(gun)*(c.spec.ammoK||1));if(c.isP&&c.ammo<20&&!c.ammoLow){c.ammoLow=1;feed('弾が残り少ない');}
   if(gun.how){g.root.updateMatrixWorld(true);const mp=new T.Vector3(0,0,7.1);g.barrel.localToWorld(mp);const tgt=aimTgt(c);
     const ex=tgt?tgt.x:c.x+f.x*70,ez=tgt?tgt.z:c.z+f.z*70,dd=Math.hypot(ex-mp.x,ez-mp.z),ft=clamp(dd/28,1.4,3.6);
     const m=new T.Mesh(shellGeo,shellMat);m.scale.setScalar(1.8);m.position.copy(mp);scene.add(m);
