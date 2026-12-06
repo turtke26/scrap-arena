@@ -589,6 +589,7 @@ const CARS=[
   mk({id:'prop',cat:'special',name:'プロペラ機',sub:'スピードを上げると離陸する。給油は着陸してから。',price:60000,L:8,W:2,span:10,m:1100,vmax:36,eng:11,grip:.9,armor:1.1,paint:'#D8D2BE',plane:1,fly:{v:17,alt:5},gear:1.35}),
   mk({id:'jet',cat:'special',name:'ジェット戦闘機',sub:'圧倒的な最高速で高く飛ぶ。燃料の減りが速い。',price:220000,L:12,W:2.4,span:8.5,m:3000,vmax:50,eng:16,grip:.85,armor:.7,paint:'#7D8790',plane:1,jet:1,fly:{v:24,alt:8},gear:1.5}),
   mk({id:'stealth',cat:'special',name:'ステルス制空戦闘機',sub:'最強の戦闘機。最速・最硬で、機関砲を連射できる（F キー）。上空から撃つと弾は地上へ降り注ぐ。',price:400000,L:14,W:2.8,span:11,m:4200,vmax:56,eng:21,grip:.95,armor:.15,paint:'#3A3F45',plane:1,jet:1,fly:{v:22,alt:10},gear:1.6,gun:{reload:.6,dmg:40}}),
+  mk({id:'skyking',cat:'special',name:'巨大無敵戦争万能戦闘機',sub:'アリーナ最大・最強の巨大戦闘機。どんな攻撃を受けても壊れない完全無敵で、燃料も減らない。低い速度でも離陸でき、F キーで機関砲・大砲・追尾ミサイル4連発を同時に撃つ。すべて自動照準で必ず当たる。体当たりも強烈。',price:900000,L:22,W:5,span:24,m:30000,vmax:62,eng:30,grip:1.3,armor:0,invul:1,mega:1,big:2,paint:'#2B2F36',plane:1,jet:1,fly:{v:12,alt:16},gear:1.6,omni:1,gun:{reload:.06,dmg:10,mg:1,aim:1},guns:[{reload:.9,dmg:90,aim:1,cannon:1},{reload:1.2,dmg:80,aim:1,missile:1}]}),
   // 追加の30台
   mk({id:'microcar',cat:'car',name:'マイクロカー',sub:'1人乗りの超小型車。軽すぎて押し負ける。',price:600,L:2.5,W:1.4,m:450,vmax:21,eng:10,grip:1.05,armor:1.9,paint:'#8FC1B5',ride:.25,bh:.55,slope:.3,wr:.25,axles:[.32,-.32],cab:{l:.7,z:-.05,h:.75,tx:.9,fr:.6,rr:.95}}),
   mk({id:'compact',cat:'car',name:'コンパクトカー',sub:'街乗りの小型車。安くて素直。',price:1000,L:3.9,W:1.7,m:1050,vmax:26,eng:11.5,grip:1.05,armor:1.15,paint:'#C9C3B5',ride:.33,bh:.6,slope:.2,wr:.33,cab:{l:.58,z:-.08,h:.65,tx:.88,fr:.58,rr:.95}}),
@@ -926,6 +927,7 @@ function buildBike(spec,color,num){
     hitY:.8,wr,flash,rider,bars,bike:true,H:1.9,eyeY:S.chopper?1.62:S.fairing?1.42:1.66,cab:{y0:1,ch:.6,cl:.8,cz:-L*.1,tx:1,fr:1,open:true}};
 }
 function buildPlane(spec,color,num){
+  if(spec.big){const k=spec.big,g=buildPlane({...spec,L:spec.L/k,span:spec.span/k,gear:spec.gear/k,big:0},color,num);g.tilt.scale.setScalar(k);g.hitY*=k;g.H*=k;g.cannon=g.barrel;return g;}
   const S=spec,L=S.L,jet=!!S.jet,root=new T.Group(),tilt=new T.Group();root.add(tilt);
   const paint=new T.MeshStandardMaterial({color:S.paint||color,metalness:.35,roughness:.35}),glass=MAT.glass.clone();
   const add=(geo,mat,x,y,z,shadow=true,par=tilt)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=shadow;par.add(m);return m;};
@@ -963,6 +965,13 @@ function buildPlane(spec,color,num){
   let gunG=null;if(S.gun){gunG=new T.Group();gunG.position.set(0,fy-.15,0);tilt.add(gunG);
     for(const sx of[-1,1])add(new T.CylinderGeometry(.07,.07,1.6,8).rotateX(Math.PI/2),MAT.steel,sx*(fr+.08),0,L*.3,false,gunG);
     for(const sx of[-1,1])add(new T.CylinderGeometry(.13,.13,1.8,10).rotateX(Math.PI/2),MAT.steel,sx*span*.3,wy-.2-fy+.15,-L*.1,false,gunG);}
+  if(S.mega){const gold=new T.MeshStandardMaterial({color:'#D4A537',metalness:.8,roughness:.3}),wm=new T.MeshStandardMaterial({color:'#E8E6E0',roughness:.4,metalness:.3}),rm=new T.MeshStandardMaterial({color:'#B8282E',roughness:.5});
+    for(const sx of[-1,1]){const ex=sx*span*.2;add(new T.CylinderGeometry(.42,.36,L*.3,14).rotateX(Math.PI/2),MAT.steel,ex,wy-.42,-L*.06);
+      add(new T.CircleGeometry(.34,14).rotateY(Math.PI),burner,ex,wy-.42,-L*.21-.01,false);
+      for(let i=0;i<3;i++){const mx=sx*span*(.27+i*.06);add(new T.CylinderGeometry(.11,.11,1.5,8).rotateX(Math.PI/2),wm,mx,wy-.24,-L*.08,false);add(new T.ConeGeometry(.11,.35,8).rotateX(Math.PI/2),rm,mx,wy-.24,-L*.08+.92,false);}
+      add(B(.04,.14,L*.6),gold,sx*(fr*.97),fy+.25,-L*.05,false);}
+    const tur=add(new T.SphereGeometry(.45,14,10),MAT.steel,0,fy+fr*.85,-L*.1);tur.scale.y=.6;
+    add(new T.CylinderGeometry(.08,.08,1.4,8).rotateX(Math.PI/2),MAT.steel,0,fy+fr*.95,-L*.1+.8,false);}
   // landing gear (tricycle)
   const wheels=[];
   for(const [x,z,r,front] of[[0,L*.27,.3,true],[-1.3,-L*.03,.4,false],[1.3,-L*.03,.4,false]]){
@@ -1303,6 +1312,7 @@ function drive(c,dt){
   let acc=0;
   const gas=c.fuel>0,sput=c.fuel<.07&&Math.random()<.35;
   if(c.alive&&phase==='play')c.fuel=Math.max(0,c.fuel-dt*(.0011+Math.abs(inp.t)*.0085*(.7+.5*Math.min(1,Math.abs(vf)/c.vmax)))*(c.hp<30?1.5:1)*(c.y>1?1.8:1));
+  if(c.spec.invul){c.fuel=1;c.spinT=0;c.zapT=0;}
   if(inp.t>0){acc=vf<-.5?BRK:(gas&&!sput?c.eng*inp.t*(1-clamp(vf/top,0,1)):-Math.sign(vf)*Math.min(Math.abs(vf)/dt,1.5));}
   else if(inp.t<0){acc=vf>.5?-BRK:(gas&&vf>-9?-6:0);}
   else acc=-Math.sign(vf)*Math.min(Math.abs(vf)/dt,2.2);
@@ -1438,7 +1448,7 @@ function hitFx(c,other,px,pz,dirx,dirz,sp,k){
   return dmg;
 }
 function dent(c,lx,lz,dx,dz,amt){
-  if(amt<.01)return;
+  if(amt<.01||c.spec.invul)return;
   for(const d of c.g.deform){const g=d.m.geometry,p=g.attributes.position,a=p.array,mp=d.m.position;
     const px=lx-mp.x,py=c.g.hitY-mp.y,pz=lz-mp.z,rad=1.05+amt;let any=false;
     for(let i=0;i<a.length;i+=3){const vx=a[i]-px,vy=(a[i+1]-py)*.7,vz=a[i+2]-pz,dd=Math.sqrt(vx*vx+vy*vy+vz*vz);
@@ -1462,7 +1472,7 @@ function looseList(g){return g.tilt.children.filter(o=>{if(!o.isMesh||o===g.body
   if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();o.geometry.boundingBox.getSize(_bv);return Math.max(_bv.x,_bv.y,_bv.z)<2.6;});}
 // pieces near the impact point break off and tumble away
 function partsOff(c,lx,lz,dirx,dirz,sp){
-  const g=c.g;if(!g.loose||debris.length>230)return;
+  const g=c.g;if(!g.loose||c.spec.invul||debris.length>230)return;
   let n=Math.min(4,Math.floor((sp-5)/3.5)+(Math.random()<.5?1:0));
   while(n-->0&&g.loose.length){let bi=-1,bd=1e9;
     for(let i=0;i<g.loose.length;i++){const m=g.loose[i],d=Math.hypot(m.position.x-lx,m.position.z-lz)+rnd(0,1.2);if(d<bd){bd=d;bi=i;}}
@@ -1479,7 +1489,7 @@ function partsOff(c,lx,lz,dirx,dirz,sp){
 }
 // a hard knock rips the weapon (gun, cannon, missile rack...) off the vehicle; it can no longer fire
 function weaponOff(c,dirx,dirz,sp){
-  const g=c.g;if(c.spec.gun&&c.spec.gun.crew){crewOff(c,dirx,dirz,sp);return;}if(!c.spec.gun||c.gunLost||debris.length>240)return;c.gunLost=true;
+  const g=c.g;if(c.spec.invul)return;if(c.spec.gun&&c.spec.gun.crew){crewOff(c,dirx,dirz,sp);return;}if(!c.spec.gun||c.gunLost||debris.length>240)return;c.gunLost=true;
   const objs=[g.barrel,g.cannon].filter(o=>o&&o.parent);
   if(!objs.length){const m=new T.Mesh(new T.BoxGeometry(.12,.18,.7),MAT.steel);m.castShadow=true;m.position.set(c.x,c.y+(g.H||1.6)*.8,c.z);scene.add(m);objs.push(m);}
   for(const o of objs){if(o.parent!==scene)scene.attach(o);
@@ -1727,7 +1737,7 @@ function fireCannon(c,gun=c.spec.gun){
     for(let i=0;i<30;i++)part('smoke',mp.x,mp.y,mp.z,rnd(-3,3),rnd(0,3),rnd(-3,3),rnd(1.5,3),rnd(1.2,2.2));
     for(let i=0;i<20;i++)part('dust',c.x+rnd(-4,4),.3,c.z+rnd(-4,4),rnd(-3,3),rnd(.5,2),rnd(-3,3),rnd(1,2),rnd(1,2));
     const d=Math.hypot(c.x-player.x,c.z-player.z);boomSnd(.7*(1-Math.min(.9,d/90)));if(c.isP)shake=Math.max(shake,.8);return;}
-  if(gun.missile){g.root.updateMatrixWorld(true);const tgt=aimTgt(c),r=rt(c),salvo=c.isP&&c.spec.id==='missile',tl=salvo?aimList(c):[tgt];
+  if(gun.missile){g.root.updateMatrixWorld(true);const tgt=aimTgt(c),r=rt(c),salvo=c.isP&&(c.spec.id==='missile'||c.spec.mega),tl=salvo?aimList(c):[tgt];
     const tubes=salvo?[[-.38,.36],[.38,.36],[-.38,-.36],[.38,-.36]]:[[0,0]];let mp;
     tubes.forEach(([tx,ty],ti)=>{const tgt=tl.length?tl[ti%tl.length]:null;mp=new T.Vector3(tx,ty,1.7);g.barrel.localToWorld(mp);
     const m=new T.Group(),mb=new T.Mesh(misGeo.body,misMat.body),mn=new T.Mesh(misGeo.nose,misMat.nose);mn.position.z=.95;m.add(mb,mn);
@@ -2086,7 +2096,7 @@ function hud(){
   {const it=p.rollT>0?KI_KEYS[(performance.now()/70|0)%KI_KEYS.length]:p.item;$('iicon').textContent=it?KI[it].ic:'？';$('iicon').classList.toggle('empty',!it);
    $('iname').textContent=p.rollT>0?'……':it?KI[it].n+(p.itemN>1?' ×'+p.itemN:''):'「？」の箱を取ろう';$('idesc').textContent=it&&!(p.rollT>0)?KI_DESC[it]:'';}
   $('fuel').textContent=Math.round(p.fuel*p.fuelCap);$('fuelstate').textContent=p.fuel<=0?'L 燃料切れ':p.fuel<.2?'L 残りわずか':'L';$('fuelfill').style.width=(p.fuel*100)+'%';$('fuelfill').style.background=p.fuel<.2?'var(--hit)':'#7FB2D9';$('nitrofill').style.width=(p.nitro*100)+'%';$('nitrofill').style.background=p.boosting?'#FFD08A':'#E0533D';
-  $('gun').textContent=foot?'徒歩中 · 体力 '+Math.round(foot.hp)+' · 車は仲間が運転中'+(foot.call?'（迎えに来ている）':'')+' · [F] ロケラン · [V] 乗る／迎えを呼ぶ':p.spec.gun&&p.gunLost&&!p.spec.gun.crew?'武器なし（衝撃で落ちた）':p.spec.gun&&p.spec.gun.crew?'車上'+p.g.crew.length+'人 · 歩兵'+walkers.filter(w=>w.own===p).length+'人が自動でロケラン発射中 · [F] で車上の連射2倍':p.spec.omni?'万能砲 [F] 大砲＋ミサイル＋機関砲 同時発射':p.spec.gun?(p.spec.fly&&p.y>.5?'高度 '+Math.round(p.y)+' m · ':'')+(p.spec.bigcannon?(p.reload>0?'砲弾 装填中 '+p.reload.toFixed(1)+'s':'大砲 準備完了 [F] 自動照準・必中'):p.spec.gun.how?(p.reload>0?'榴弾 装填中 '+p.reload.toFixed(1)+'s':'榴弾砲 準備完了 [F] 必中・広範囲爆発'):p.spec.gun.missile?(p.reload>0?'ミサイル装填中 '+p.reload.toFixed(1)+'s':'追尾ミサイル 準備完了 [F]'):p.spec.gun.aim?'銃 [F] 自動照準・命中率100%':p.spec.gun.mg?'機関銃 [F] 押しっぱなしで連射':p.reload>0?'装填中 '+p.reload.toFixed(1)+'s':'主砲 準備完了 [F]'):p.spec.fly?(p.y>.5?'高度 '+Math.round(p.y)+' m':'離陸 '+Math.round(p.spec.fly.v*3.6)+' km/h〜'):'';
+  $('gun').textContent=foot?'徒歩中 · 体力 '+Math.round(foot.hp)+' · 車は仲間が運転中'+(foot.call?'（迎えに来ている）':'')+' · [F] ロケラン · [V] 乗る／迎えを呼ぶ':p.spec.gun&&p.gunLost&&!p.spec.gun.crew?'武器なし（衝撃で落ちた）':p.spec.gun&&p.spec.gun.crew?'車上'+p.g.crew.length+'人 · 歩兵'+walkers.filter(w=>w.own===p).length+'人が自動でロケラン発射中 · [F] で車上の連射2倍':p.spec.omni?(p.spec.invul?'完全無敵 · '+(p.y>.5?'高度 '+Math.round(p.y)+' m · ':'')+'[F] 機関砲＋大砲＋ミサイル4連 同時発射':'万能砲 [F] 大砲＋ミサイル＋機関砲 同時発射'):p.spec.gun?(p.spec.fly&&p.y>.5?'高度 '+Math.round(p.y)+' m · ':'')+(p.spec.bigcannon?(p.reload>0?'砲弾 装填中 '+p.reload.toFixed(1)+'s':'大砲 準備完了 [F] 自動照準・必中'):p.spec.gun.how?(p.reload>0?'榴弾 装填中 '+p.reload.toFixed(1)+'s':'榴弾砲 準備完了 [F] 必中・広範囲爆発'):p.spec.gun.missile?(p.reload>0?'ミサイル装填中 '+p.reload.toFixed(1)+'s':'追尾ミサイル 準備完了 [F]'):p.spec.gun.aim?'銃 [F] 自動照準・命中率100%':p.spec.gun.mg?'機関銃 [F] 押しっぱなしで連射':p.reload>0?'装填中 '+p.reload.toFixed(1)+'s':'主砲 準備完了 [F]'):p.spec.fly?(p.y>.5?'高度 '+Math.round(p.y)+' m':'離陸 '+Math.round(p.spec.fly.v*3.6)+' km/h〜'):'';
   $('left').textContent=cars.filter(c=>c.alive).length;$('dealt').textContent=Math.round(p.dealt);$('kills').textContent=p.kills;$('bolts').textContent=p.bolts||0;
   for(const c of cars){const r=$('row-'+c.id);if(!r)continue;r.querySelector('i').style.width=(c.hp/(c.hpMax||100)*100)+'%';r.classList.toggle('dead',!c.alive);}
 }
