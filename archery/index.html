@@ -33,6 +33,7 @@ canvas{display:block;width:100%;height:100%}
 #vig{position:absolute;inset:0;box-shadow:inset 0 0 160px 40px rgba(200,20,10,.85);opacity:0;transition:opacity .25s}
 #dmg{position:absolute;left:50%;top:50%}
 #dmg i{position:absolute;left:-60px;top:-160px;width:120px;height:26px;border-top:6px solid rgba(230,40,20,.9);border-radius:50%;transform-origin:60px 160px;transition:opacity .9s}
+#hint{position:absolute;left:50%;top:64%;transform:translateX(-50%);font-size:16px;font-weight:700;text-shadow:0 1px 4px #000}
 #pick{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:15px;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .3s}
 .ov[hidden]{display:none}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,12,8,.75);z-index:5;padding:12px}
@@ -71,16 +72,17 @@ canvas{display:block;width:100%;height:100%}
   <div id="hit"></div>
   <div class="panel" id="tl"><div id="mapn">草原・昼</div><div>残り <span class="big" id="left">10</span> 人</div></div>
   <div class="panel" id="tr"><div>スコア <span class="big" id="score">0</span></div><div><span>風</span> <span id="warrow">↑</span> <b id="wspd">0 m/s</b></div></div>
-  <div class="panel" id="bl"><div>体力 <b id="hp">100</b></div><div id="hpbar"><div id="hpfill"></div></div></div>
+  <div class="panel" id="bl"><div>体力 <b id="hp">100</b></div><div id="hpbar"><div id="hpfill"></div></div><div id="vhp" style="margin-top:4px;color:#E8C21E"></div></div>
   <div class="panel" id="br"><div id="bown">木の短弓</div><div>矢 <span class="big" id="arrows">20</span></div></div>
-  <div id="feed"></div><div id="msg"></div><div id="sub"></div><div id="pick"></div>
+  <div id="feed"></div><div id="msg"></div><div id="sub"></div><div id="pick"></div><div id="hint"></div>
 </div>
 <div class="ov" id="menu">
   <div class="card">
     <h1>弓矢バトル3D</h1>
-    <p>あなたと10人の射手が全員で撃ち合うバトルロイヤル。相手同士も戦います。最後の1人になれば優勝です。矢は重力で落ち、風で流されます。</p>
+    <p>あなたと10人の射手が全員で撃ち合うバトルロイヤル。馬や車に乗って戦えます。相手同士も戦います。最後の1人になれば優勝です。矢は重力で落ち、風で流されます。</p>
     <div class="keys">
       <b>↑ ↓ ← →</b><span>移動（W A S D でも動ける）　<b>Shift</b> 走る　<b>Space</b> ジャンプ　<b>C</b> しゃがむ　<b>Esc</b> 一時停止</span>
+      <b>E</b><span>近くの<b>馬</b>や<b>車</b>に乗る・降りる。乗ったら ↑ 進む ↓ 止まる・バック ← → 曲がる。乗ったまま弓を撃てる。車で相手をはねる・馬でけとばすこともできる</span>
       <b>マウス</b><span>見回す・狙う ／ <b>左クリック長押し</b> 弓を引く → 離して発射（クロスボウはクリックで発射）／ <b>右クリック</b> ズーム</span>
     </div>
     <h2>場所を選ぶ（50種）</h2>
@@ -200,7 +202,7 @@ function buildWorld(mi){const M=MAPS[mi],B=BIOME[M.b],P0=PAL[M.pal];curMap=mi;BI
   skyU.top.value.set(P0.top).convertSRGBToLinear();skyU.hor.value.set(P0.hor).convertSRGBToLinear();SUN.set(...P0.dir).normalize();skyU.sun.value.copy(SUN);skyU.sc.value.set(P0.sun);
   const fc=new T.Color(P0.hor);scene.background=fc;scene.fog.color.copy(fc);const fk=(B.fogK||1)*(M.fogX||1);scene.fog.near=P0.near*fk;scene.fog.far=P0.far*fk;
   sun.color.set(P0.sun);sun.intensity=P0.si;hemi.color.set(P0.hs);hemi.groundColor.set(P0.hg);hemi.intensity=P0.hi;R.toneMappingExposure=P0.exp;
-  const IM=(geo,mat,n,shadow=true)=>{const m=new T.InstancedMesh(geo,mat,Math.max(1,n));m.count=0;m.castShadow=shadow;m.receiveShadow=true;m.frustumCulled=false;world.add(m);return m;};
+  const IM=(geo,mat,n,shadow=true)=>{const m=new T.InstancedMesh(geo,mat,Math.max(1,n));m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(Math.max(1,n)*3).fill(1),3);m.count=0;m.castShadow=shadow;m.receiveShadow=true;m.frustumCulled=false;world.add(m);return m;};
   const put=(im,x,y,z,ry,sx=1,sy=1,sz=1,rx=0,rz=0)=>{if(im.count>=im.instanceMatrix.count)return;dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();im.setMatrixAt(im.count++,dummy.matrix);};
   const free=(minC,clear)=>{for(let t=0;t<80;t++){const a=rr(0,PI*2),d=Math.sqrt(RNG())*(RAD-8),x=Math.sin(a)*d,z=Math.cos(a)*d;if(Math.hypot(x,z)<minC)continue;
     if(WATER!=null&&H(x,z)<WATER+.2)continue;if(COL.every(o=>Math.hypot(o.x-x,o.z-z)>(o.r||Math.max(o.hw,o.hd))+clear))return[x,z];}return null;};
@@ -222,7 +224,7 @@ function buildWorld(mi){const M=MAPS[mi],B=BIOME[M.b],P0=PAL[M.pal];curMap=mi;BI
     blob=IM(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:'#ffffff',roughness:.9,flatShading:true}),B.trees*2),
     cac=B.cactus?IM(new T.CylinderGeometry(.3,.34,1,8).translate(0,.5,0),new T.MeshStandardMaterial({color:'#4A7A3A',roughness:.8}),B.trees*5):null,
     br=B.dead?IM(new T.CylinderGeometry(.05,.1,1,5).translate(0,.5,0),new T.MeshStandardMaterial({color:'#4A4038',roughness:1}),B.trees*4):null;
-    const lc=(B.leaf||['#4E7A34']).map(c=>new T.Color(c));
+    const lc=(B.leaf||['#4E7A34']).map(c=>new T.Color(c).convertSRGBToLinear());
     for(let i=0;i<B.trees;i++){const p=free(14,2.5);if(!p)break;const [x,z]=p,y=H(x,z)-.2;
       if(B.cactus){const h=rr(2,4.5);put(cac,x,y,z,0,1,h,1);for(let k=0;k<2;k++){const s=k?1:-1,ah=rr(.8,1.6),ay=y+rr(.9,h*.7);put(cac,x+s*.55,ay,z,0,.6,ah,.6);put(cac,x+s*.3,ay,z,0,.5,.5,.5,0,s*PI/2);}COL.push({k:'tree',x,z,r:.4,y0:y,h});continue;}
       const h=rr(3.5,7.5);put(trunk,x,y,z,rr(0,7),1,h,1);
@@ -299,6 +301,63 @@ function makeArcher(tunic,bow){const root=new T.Group(),M=(c,r=.85)=>new T.MeshS
   return{root,up,legs,armL,armR,str,tip,back};}
 function poseArcher(a,draw,walk){a.armL.rotation.set(0,.25,0);a.armR.rotation.set(0,-.35-draw*.5,0);a.armR.position.z=-draw*.18;
   const p=a.str.geometry.attributes.position;p.setXYZ(1,0,0,a.back-draw*.42);p.needsUpdate=true;a.legs[0].rotation.x=Math.sin(walk)*.55;a.legs[1].rotation.x=-Math.sin(walk)*.55;}
+
+/* ================= vehicles (horse / car) ================= */
+const VS={horse:{n:'馬',max:13,rev:2,acc:6,turn:2.3,hp:160,r:.8,seat:.62,sz:-.15,box:[.32,.42,.9,1.2]},
+  car:{n:'車',max:22,rev:7,acc:8,turn:1.5,hp:320,r:1.3,seat:-.3,sz:-.25,box:[.95,.5,1.9,.65]}};
+let vehicles=[];
+const HCOL=['#6A4428','#3A2618','#C8A070','#E8E4DC','#1E1A18','#8A5A30'],CCOL=['#5A6A3A','#8A2A22','#2A4A7A','#C8A030','#4A4A4A','#E8E4DC'];
+function makeHorse(col){const g=new T.Group(),M=(c,r=.8)=>new T.MeshStandardMaterial({color:c,roughness:r}),skin=M(col),dark=M('#1E1610'),sad=M('#5A2E1A',.6);
+  const add=(geo,mat,x,y,z,par=g,rx=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.x=rx;m.castShadow=true;par.add(m);return m;};
+  add(new T.BoxGeometry(.52,.56,1.5),skin,0,1.22,0);const head=[add(new T.BoxGeometry(.3,.75,.36),skin,0,1.62,.78,g,-.6),add(new T.BoxGeometry(.24,.26,.58),skin,0,1.92,1.08,g,.55),
+  add(new T.BoxGeometry(.06,.55,.3),dark,0,1.75,.72,g,-.6)];add(new T.BoxGeometry(.12,.65,.12),dark,0,1.05,-.82,g,.45);
+  add(new T.BoxGeometry(.56,.1,.55),sad,0,1.53,-.12);add(new T.BoxGeometry(.6,.3,.06),sad,0,1.38,-.12);
+  const legs=[];for(const [x,z] of [[-.17,.58],[.17,.58],[-.17,-.56],[.17,-.56]]){const l=new T.Group();l.position.set(x,1.0,z);g.add(l);add(new T.BoxGeometry(.13,.98,.14).translate(0,-.49,0),skin,0,0,0,l);add(new T.BoxGeometry(.15,.1,.17),dark,0,-.96,0,l);legs.push(l);}
+  return{g,legs,head,mats:[skin]};}
+function makeCar(col){const g=new T.Group(),M=(c,r=.6,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),body=M(col,.55,.2),dark=M('#1A1A1A',.9),steel=M('#8A8E92',.4,.6);
+  const add=(geo,mat,x,y,z,par=g)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;par.add(m);return m;};
+  add(new T.BoxGeometry(1.8,.5,3.6),body,0,.68,0);add(new T.BoxGeometry(1.7,.16,1.2),body,0,1.0,1.15);add(new T.BoxGeometry(1.84,.12,.5),steel,0,.62,1.86);
+  add(new T.BoxGeometry(1.7,.06,.06),steel,0,1.58,.5);for(const x of[-.83,.83])add(new T.BoxGeometry(.06,.6,.06),steel,x,1.28,.5);
+  const gl=new T.Mesh(new T.PlaneGeometry(1.6,.5),new T.MeshStandardMaterial({color:'#9AC8E0',transparent:true,opacity:.35,side:T.DoubleSide,roughness:.1}));gl.position.set(0,1.28,.5);g.add(gl);
+  add(new T.BoxGeometry(.6,.5,.12),dark,0,1.12,-.55);add(new T.BoxGeometry(.6,.12,.55),dark,0,.95,-.3);
+  for(const x of[-.85,.85]){add(new T.BoxGeometry(.05,.75,.05),steel,x,1.35,-1.25);}add(new T.BoxGeometry(1.75,.05,.05),steel,0,1.72,-1.25);
+  add(new T.CylinderGeometry(.18,.18,.04,14).rotateX(1.2),dark,0,1.3,-.05);
+  for(const s of[-1,1]){const l=new T.Mesh(new T.CircleGeometry(.1,10),new T.MeshBasicMaterial({color:'#FFF4C8'}));l.position.set(s*.6,.78,1.81);g.add(l);}
+  const wheels=[];for(const [x,z] of [[-.92,1.2],[.92,1.2],[-.92,-1.2],[.92,-1.2]]){const w=new T.Group();w.position.set(x,.4,z);g.add(w);add(new T.CylinderGeometry(.4,.4,.3,16).rotateZ(PI/2),dark,0,0,0,w);add(new T.BoxGeometry(.32,.12,.5),steel,0,0,0,w);wheels.push(w);}
+  return{g,wheels,mats:[body]};}
+function addVehicle(kind,x,z,yaw){const S=VS[kind],m=kind==='horse'?makeHorse(HCOL[Math.random()*HCOL.length|0]):makeCar(CCOL[Math.random()*CCOL.length|0]);scene.add(m.g);
+  const vh={kind,S,...m,p:V(x,groundY(x,z),z),yaw,spd:0,vel:V(),hp:S.hp,rider:null,dead:0,ph:0,hitCD:new Map()};vehicles.push(vh);syncVeh(vh);return vh;}
+function syncVeh(vh){vh.g.position.copy(vh.p);const L=vh.kind==='car'?1.6:.8,fx=Math.sin(vh.yaw),fz=Math.cos(vh.yaw);
+  const tilt=Math.atan2(groundY(vh.p.x+fx*L,vh.p.z+fz*L)-groundY(vh.p.x-fx*L,vh.p.z-fz*L),2*L);vh.g.rotation.set(-tilt*.8,vh.yaw,vh.dead&&vh.kind==='horse'?Math.min(PI/2,vh.dead*3):0,'YXZ');}
+function driveVeh(vh,th,st,dt){const S=vh.S;if(vh.dead)th=st=0;const inW=WATER!=null&&H(vh.p.x,vh.p.z)<WATER;
+  const tgt=th>=0?th*S.max*(inW?.4:1):th*S.rev,d=tgt-vh.spd;vh.spd+=clamp(d,-S.acc*1.8*dt,S.acc*dt);if(!th&&Math.abs(vh.spd)<.2)vh.spd=0;
+  const tf=vh.kind==='car'?clamp(vh.spd/5,-1,1):.55+.45*Math.min(1,Math.abs(vh.spd)/4);vh.yaw-=st*S.turn*tf*dt;
+  const old=vh.p.clone();vh.p.x+=Math.sin(vh.yaw)*vh.spd*dt;vh.p.z+=Math.cos(vh.yaw)*vh.spd*dt;pushOut(vh.p,S.r,vh.p.y+.3);
+  for(const o of vehicles){if(o===vh)continue;const dx=vh.p.x-o.p.x,dz=vh.p.z-o.p.z,dd=Math.hypot(dx,dz),rr2=(S.r+o.S.r)*.9;if(dd<rr2&&dd>1e-3){vh.p.x=o.p.x+dx/dd*rr2;vh.p.z=o.p.z+dz/dd*rr2;}}
+  const moved=Math.hypot(vh.p.x-old.x,vh.p.z-old.z);if(Math.abs(vh.spd)>3&&moved<Math.abs(vh.spd)*dt*.4){if(vh.kind==='car'&&Math.abs(vh.spd)>9){SND.thunk(clamp(1-P.p.distanceTo(vh.p)/60,.1,1));hurtVeh(vh,Math.abs(vh.spd)*1.5,null);}vh.spd*=.3;}
+  vh.p.y=groundY(vh.p.x,vh.p.z);vh.vel.set((vh.p.x-old.x)/dt,0,(vh.p.z-old.z)/dt);
+  vh.ph+=dt*vh.spd*(vh.kind==='car'?1/.4:1.25);
+  if(vh.wheels)for(const w of vh.wheels)w.rotation.x=vh.ph;
+  if(vh.legs){const a=Math.min(.75,Math.abs(vh.spd)*.07);vh.legs.forEach((l,i)=>l.rotation.x=Math.sin(vh.ph+[0,.6,PI,PI+.6][i])*a);}
+  syncVeh(vh);
+  // run over / trample
+  if(Math.abs(vh.spd)>5&&!vh.dead&&state==='play')for(const c of fighters()){if(c===vh.rider||!alive(c)||c.mount)continue;const dx=c.p.x-vh.p.x,dz=c.p.z-vh.p.z,dd=Math.hypot(dx,dz);
+    if(dd>S.r+.45||Math.abs(c.p.y-vh.p.y)>2)continue;if((vh.hitCD.get(c)||0)>time)continue;vh.hitCD.set(c,time+1);
+    const dmg=Math.abs(vh.spd)*(vh.kind==='car'?3.6:1.8),kv=c.v;kv.x+=dx/dd*8+vh.vel.x*.5;kv.z+=dz/dd*8+vh.vel.z*.5;if(c.isP)P.v.y=4;
+    SND.flesh(clamp(1-P.p.distanceTo(c.p)/60,.1,1));const r=hurt(c,dmg,vh.rider,vh.kind==='car'?'車にひかれた！':'馬にけられた！',vh.p);if(r==='kill')playerKill(c,'body');else if(vh.rider&&vh.rider.isP&&!c.isP&&alive(c)){feed(`${c.name} を${vh.kind==='car'?'はねた':'けとばした'}`);hitMark(false);}}}
+function mount(c,vh){vh.rider=c;c.mount=vh;if(c.isP&&vh.head)vh.head.forEach(m=>m.visible=false);c.draw=c.isP?c.draw:0;if(c.isP){P.crouch=false;P.ch=1;}SND.step();}
+function dismount(c){const vh=c.mount;if(!vh)return;vh.rider=null;if(vh.head)vh.head.forEach(m=>m.visible=true);c.mount=null;const s=Math.random()<.5?1:-1,rx=-Math.cos(vh.yaw)*s,rz=Math.sin(vh.yaw)*s;
+  c.p.set(vh.p.x+rx*(vh.S.r+.7),0,vh.p.z+rz*(vh.S.r+.7));pushOut(c.p,.38,c.p.y);c.p.y=groundY(c.p.x,c.p.z);c.v.set(0,0,0);if(!c.isP){c.a.legs.forEach(l=>l.rotation.set(0,0,0));}}
+function riderSync(c){const vh=c.mount;c.p.set(vh.p.x+Math.sin(vh.yaw)*vh.S.sz,vh.p.y+vh.S.seat,vh.p.z+Math.cos(vh.yaw)*vh.S.sz);c.v.copy(vh.vel);}
+function hurtVeh(vh,amt,by){if(vh.dead||state!=='play')return;vh.hp-=amt;if(vh.hp>0)return;vh.dead=.001;vh.spd=0;const c=vh.rider,who=c?c.isP?'あなたの':c.name+'の':'';
+  if(vh.kind==='car'){vh.mats[0].color.set('#2A2622');SND.boom(clamp(1-P.p.distanceTo(vh.p)/90,.1,1));puff(vh.p.clone().setY(vh.p.y+1),'#FF8A2A',24,4,.7,2.2);}
+  feed(`${who}${vh.S.n}が${vh.kind==='car'?'こわれた':'倒れた'}`);if(by&&by.isP){score+=50;updHud();}
+  if(c){dismount(c);const r=hurt(c,vh.kind==='car'?25:10,by,`${vh.S.n}から投げ出された！`,vh.p);if(r==='kill')playerKill(c,'body');}}
+function nearVeh(p,r){let b=null,bd=r;for(const vh of vehicles){if(vh.dead||vh.rider)continue;const d=Math.hypot(vh.p.x-p.x,vh.p.z-p.z);if(d<bd){bd=d;b=vh;}}return b;}
+function spawnVehicles(){addVehicle('horse',3.5,7,PI*.9);addVehicle('car',-4.5,8,PI*1.1);
+  for(let i=0;i<9;i++){for(let t=0;t<60;t++){const a=rnd(0,PI*2),d=rnd(20,125),x=Math.sin(a)*d,z=Math.cos(a)*d,y=H(x,z);
+    if(WATER!=null&&y<WATER+.2)continue;if(hitStatic(V(x,y+1,z))||hitStatic(V(x,y+1,z+1.5))||vehicles.some(v=>v.p.distanceTo(V(x,y,z))<4))continue;addVehicle(i<5?'horse':'car',x,z,rnd(0,7));break;}}
+  enemies.forEach((e,i)=>{if(i<5){const vh=addVehicle(i%2?'car':'horse',e.p.x,e.p.z,rnd(0,7));mount(e,vh);riderSync(e);}});}
 
 /* ================= player & view model ================= */
 const P={isP:true,name:'あなた',p:V(0,0,4),v:V(),yaw:PI,pitch:0,hp:100,arrows:20,draw:0,drawing:false,nockT:0,hold:0,ground:true,crouch:false,ch:1,zoom:false,hurtT:0,step:0,alive:true,sway:V(),burn:0,slow:0,kick:0};
@@ -387,13 +446,21 @@ function updHud(){$('left').textContent=enemies.filter(e=>!e.dead).length;$('sco
 const ZN={head:'頭',body:'胴体',legs:'足'};
 function hurt(c,amt,by,why,from){if(!alive(c)||state!=='play')return null;
   if(c.isP){P.hp-=amt;P.hurtT=.5;$('vig').style.opacity=.85;if(from)dmgDir(from);SND.hurt();feed(`${why} -${Math.round(amt)}`);if(by&&!by.isP)P.rev=by;
-    if(P.hp<=0){P.hp=0;P.alive=false;feed(by&&!by.isP?`${by.name} にやられた`:'倒れた');endMatch(false);}updHud();return null;}
+    if(P.hp<=0){P.hp=0;P.alive=false;if(P.mount)dismount(P);feed(by&&!by.isP?`${by.name} にやられた`:'倒れた');endMatch(false);}updHud();return null;}
   c.hp-=amt;c.stag=.35;if(by&&by!==c){c.rev=by;if(!c.tgt||Math.random()<.6)c.tgt=alive(by)?by:c.tgt;}
-  if(c.hp<=0){c.dead=.001;c.tgt=null;const qv=new T.Mesh(new T.CylinderGeometry(.09,.08,.5,8),new T.MeshStandardMaterial({color:'#5A3E28',emissive:'#6A4A10',emissiveIntensity:.6}));qv.position.set(c.p.x,c.p.y+.3,c.p.z);qv.rotation.z=1.2;scene.add(qv);pickups.push({m:qv,p:c.p.clone(),n:4});
+  if(c.hp<=0){c.dead=.001;c.tgt=null;if(c.mount)dismount(c);const qv=new T.Mesh(new T.CylinderGeometry(.09,.08,.5,8),new T.MeshStandardMaterial({color:'#5A3E28',emissive:'#6A4A10',emissiveIntensity:.6}));qv.position.set(c.p.x,c.p.y+.3,c.p.z);qv.rotation.z=1.2;scene.add(qv);pickups.push({m:qv,p:c.p.clone(),n:4});
     updHud();if(by&&by.isP)return'kill';feed(by&&!by.isP&&by!==c?`${by.name} が ${c.name} を倒した`:`${c.name} が倒れた`);}
   return null;}
 function explode(q,own,dmg){SND.boom(clamp(1-P.p.distanceTo(q)/80,.1,1));puff(q,'#FF8A2A',26,5,.7,2.2);puff(q,'#3A3A3A',16,3,1.2,2.5);
-  for(const c of fighters()){if(!alive(c))continue;const cp=c.p.clone();cp.y+=1;const d=cp.distanceTo(q);if(d<4.5){const r=hurt(c,70*dmg*(1-d/4.5)*(c===own?.5:1),own,'爆発に巻き込まれた',q);if(r==='kill')playerKill(c,'body');}}}
+  for(const c of fighters()){if(!alive(c))continue;const cp=c.p.clone();cp.y+=1;const d=cp.distanceTo(q);if(d<4.5){const r=hurt(c,70*dmg*(1-d/4.5)*(c===own?.5:1),own,'爆発に巻き込まれた',q);if(r==='kill')playerKill(c,'body');}}
+  for(const vh of vehicles){const d=vh.p.distanceTo(q);if(d<5)hurtVeh(vh,140*dmg*(1-d/5),own);}}
+function vehHit(vh,q){const S=vh.S,dx=q.x-vh.p.x,dz=q.z-vh.p.z;if(Math.abs(dx)>2.5||Math.abs(dz)>2.5)return false;const s=Math.sin(vh.yaw),c=Math.cos(vh.yaw),lx=dx*c-dz*s,lz=dx*s+dz*c;
+  return Math.abs(lx)<S.box[0]&&Math.abs(lz)<S.box[2]&&Math.abs(q.y-vh.p.y-S.box[3])<S.box[1];}
+function onHitVeh(ar,vh,q){const dir=ar.v.clone().normalize();ar.hitSet.add(vh);if(ar.own.isP){hits++;hitMark(false);}
+  if(!(ar.pierce>0)){ar.fly=false;const local=vh.g.worldToLocal(q.clone().addScaledVector(dir,.15));vh.g.add(ar.g);ar.g.position.copy(local);ar.g.quaternion.premultiply(vh.g.quaternion.clone().invert());}else ar.pierce--;
+  if(vh.kind==='horse'){SND.flesh(clamp(1-P.p.distanceTo(q)/80,.1,1));puff(q,'#9A2A22',6,1.2);}else{SND.thunk(clamp(1-P.p.distanceTo(q)/80,.1,1));puff(q,'#C8C0B0',5,1.2,.4);}
+  if(vh.rider&&!vh.rider.isP&&ar.own!==vh.rider&&!vh.rider.tgt)vh.rider.tgt=ar.own;
+  hurtVeh(vh,40*ar.dmg,ar.own);if(ar.sp==='boom'){ar.fly=false;if(ar.g.parent===scene)scene.remove(ar.g);explode(q,ar.own,ar.dmg);}}
 function playerKill(e,z){kills++;let pts=100;const dist=Math.round(e.p.distanceTo(P.p));if(z==='head'){heads++;pts+=100;SND.head();}if(dist>35)pts+=dist;score+=pts;longest=Math.max(longest,dist);
   feed(`${z==='head'?'ヘッドショット！ ':''}${e.name} を撃破 ${dist}m  +${pts}`);hitMark(true);updHud();}
 function onHitChar(ar,c,z,q){const dir=ar.v.clone().normalize(),own=ar.own,base=c.isP?{head:55,body:30,legs:18}:{head:120,body:55,legs:34},dmg=base[z]*ar.dmg*(own.isP||c.isP?1:.85);
@@ -425,6 +492,8 @@ function step(dt){time+=dt;
     const b=a.clone().addScaledVector(ar.v,dt),n=Math.max(1,Math.ceil(a.distanceTo(b)/.2)),q=V();let done=false;
     for(let i=1;i<=n&&ar.fly;i++){q.lerpVectors(a,b,i/n);
       for(const c of F){if(c===ar.own||!alive(c)||ar.hitSet.has(c))continue;if(Math.abs(c.p.x-q.x)>1||Math.abs(c.p.z-q.z)>1)continue;const z=zoneOf(c.p,q,c.isP?P.ch:1);if(z){onHitChar(ar,c,z,q.clone());break;}}
+      if(!ar.fly){done=true;break;}
+      for(const vh of vehicles){if(vh.dead||vh.rider===ar.own||ar.hitSet.has(vh))continue;if(vehHit(vh,q)){onHitVeh(ar,vh,q.clone());break;}}
       if(!ar.fly){done=true;break;}const res=hitStatic(q);if(res){onHitStatic(ar,res,q.clone());done=true;break;}}
     if(done||!ar.fly)continue;
     ar.p.copy(b);ar.g.position.copy(b);ar.g.lookAt(b.clone().add(ar.v));
@@ -433,6 +502,10 @@ function step(dt){time+=dt;
     if(ar.t>12||b.y<-50){ar.fly=false;scene.remove(ar.g);}}
   arrows=arrows.filter(a=>a.fly||a.g.parent);
   for(const e of enemies)enemyStep(e,dt);
+  for(const vh of vehicles){if(!vh.rider||!alive(vh.rider)||state!=='play')driveVeh(vh,0,0,dt);if(vh.dead){vh.dead+=dt;if(vh.kind==='car'&&Math.random()<dt*6)puff(V(vh.p.x+rnd(-.5,.5),vh.p.y+1.2,vh.p.z+rnd(-.8,.8)),'#3A3836',1,.4,1.6,4);}}
+  for(const c of F){if(!alive(c)||c.mount)continue;for(const vh of vehicles){const dx=c.p.x-vh.p.x,dz=c.p.z-vh.p.z,dd=Math.hypot(dx,dz),r=vh.S.r*.85+.35;if(dd<r&&dd>1e-3&&Math.abs(c.p.y-vh.p.y)<1.6){c.p.x=vh.p.x+dx/dd*r;c.p.z=vh.p.z+dz/dd*r;}}}
+  if(state==='play'&&P.alive){const nv=P.mount?null:nearVeh(P.p,3.2);$('hint').textContent=P.mount?`E: ${P.mount.S.n}から降りる`:nv?`E: ${nv.S.n}に乗る`:'';
+    $('vhp').textContent=P.mount?`${P.mount.S.n}の体力 ${Math.max(0,Math.ceil(P.mount.hp))} ・ 速さ ${Math.round(Math.abs(P.mount.spd)*3.6)} km/h`:'';}else $('hint').textContent=$('vhp').textContent='';
   for(const c of F){if(!alive(c))continue;if(c.slow>0)c.slow-=dt;if(c.burn>0){c.burn-=dt;if(Math.random()<.5)puff(V(c.p.x+rnd(-.2,.2),c.p.y+rnd(.4,1.6),c.p.z+rnd(-.2,.2)),'#FF7A2A',1,.4,.5,1.5);
     c.btick=(c.btick||0)-dt;if(c.btick<=0){c.btick=.5;const r=hurt(c,4,c.rev||null,'燃えている！',null);if(r==='kill')playerKill(c,'body');}}}
   if(state==='play'&&P.alive&&!result&&!enemies.some(e=>!e.dead))endMatch(true);
@@ -448,12 +521,15 @@ function step(dt){time+=dt;
   const ring=BOW.cross?(P.nockT>0?1-P.nockT/(BOW.rep||BOW.reload):1):P.draw;$('ringv').setAttribute('stroke-dashoffset',(163.4*(1-ring)).toFixed(1));$('ringv').setAttribute('stroke',ring>=1?'#E8C21E':'#fff');}
 function playerStep(dt){const k=c=>keys.has(c),fwd=(k('ArrowUp')||k('KeyW')?1:0)-(k('ArrowDown')||k('KeyS')?1:0),side=(k('ArrowRight')||k('KeyD')?1:0)-(k('ArrowLeft')||k('KeyA')?1:0);
   P.ch+=((P.crouch?.62:1)-P.ch)*Math.min(1,dt*10);
+  let moving;
+  if(P.mount){const vh=P.mount,y0=vh.yaw;driveVeh(vh,fwd,side,dt);P.yaw+=vh.yaw-y0;riderSync(P);P.ground=true;moving=Math.abs(vh.spd)*(vh.kind==='horse'?1:.3);}
+  else{
   const run=(k('ShiftLeft')||k('ShiftRight'))&&!P.drawing&&!P.crouch,inW=WATER!=null&&P.p.y<WATER+.1,sp=(P.crouch?2:run?7.5:4.4)*(P.drawing&&!BOW.cross?.55:1)*(P.slow>0?.45:1)*(inW?.6:1);
   const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),wx=fx*fwd-fz*side,wz=fz*fwd+fx*side,l=Math.hypot(wx,wz)||1,mv=fwd||side?1:0;
   const acc=P.ground?12:2.5;P.v.x+=(wx/l*sp*mv-P.v.x)*Math.min(1,dt*acc);P.v.z+=(wz/l*sp*mv-P.v.z)*Math.min(1,dt*acc);
   P.v.y-=20*dt;P.p.addScaledVector(P.v,dt);const gy=groundY(P.p.x,P.p.z);if(P.p.y<=gy){P.p.y=gy;P.v.y=0;P.ground=true;}else if(P.p.y>gy+.3)P.ground=false;
   pushOut(P.p,.38,P.p.y);
-  const moving=Math.hypot(P.v.x,P.v.z);if(P.ground&&moving>.5){P.step+=dt*moving*1.6;if(P.step>PI){P.step-=PI;SND.step();}}
+  moving=Math.hypot(P.v.x,P.v.z);if(P.ground&&moving>.5){P.step+=dt*moving*1.6;if(P.step>PI){P.step-=PI;SND.step();}}}
   P.nockT-=dt;P.kick*=Math.pow(.001,dt);
   if(BOW.cross){if(P.drawing&&P.nockT<=0&&P.arrows>0){shoot();if(!BOW.rep)P.drawing=false;}P.draw=0;}
   else if(P.drawing&&P.arrows>0&&P.nockT<=0){if(P.draw===0)SND.creak();P.draw=Math.min(1,P.draw+dt/BOW.draw);P.hold+=dt;}else if(!P.drawing){P.draw=Math.max(0,P.draw-dt*4);P.hold=0;}
@@ -476,14 +552,21 @@ function enemyStep(e,dt){const a=e.a;
   else{e.st='move';if(t&&e.see&&e.cool<=0&&dist<95&&dist>4){e.st='aim';e.aimT=(e.bow.cross?e.bow.reload*.8:e.bow.draw*1.3)+rnd(.4,1.1)-e.skill*.4;}
     let goal=e.goal;if(goal&&goal.distanceTo(e.p)<1.5){e.goal=goal=null;}
     if(!goal&&t){if(!e.see||dist>70)goal=t.p;else if(dist<18)goal=e.p.clone().addScaledVector(e.p.clone().sub(t.p).normalize(),8);}
+    if(e.mount&&e.mount.kind==='car'&&t&&!t.mount&&e.see&&dist<45)goal=t.p;
+    if(!e.mount&&!e.goal){const nv=nearVeh(e.p,25);if(nv&&(!e.see||dist>50)){if(nv.p.distanceTo(e.p)<2.6){mount(e,nv);}else goal=nv.p;}}
     if(!goal&&!t&&Math.random()<dt*.3)e.goal=goal=V(rnd(-100,100),0,rnd(-100,100));
     if(goal){mv.set(goal.x-e.p.x,0,goal.z-e.p.z);if(mv.length()>.5)mv.normalize().multiplyScalar((e.stag>0?.8:3.3)*(e.slow>0?.4:1));else mv.set(0,0,0);}}
-  e.v.x+=(mv.x-e.v.x)*Math.min(1,dt*5);e.v.z+=(mv.z-e.v.z)*Math.min(1,dt*5);const old=e.p.clone();e.p.addScaledVector(e.v,dt);pushOut(e.p,.35,e.p.y);
+  const old=e.p.clone();let sp;
+  if(e.mount){const vh=e.mount;let th=0,st=0;if(mv.lengthSq()>0){let df=Math.atan2(mv.x,mv.z)-vh.yaw;df=Math.atan2(Math.sin(df),Math.cos(df));st=clamp(-df*2,-1,1);th=Math.abs(df)>2.4&&vh.kind==='car'?-.6:Math.abs(df)>1?.5:1;}
+    driveVeh(vh,th,st,dt);riderSync(e);sp=0;
+    if(Math.hypot(e.p.x-old.x,e.p.z-old.z)<dt*.6&&th>0){e.stuck=(e.stuck||0)+dt;if(e.stuck>1.2){e.stuck=0;e.goal=e.p.clone().add(V(rnd(-15,15),0,rnd(-15,15)));}}else e.stuck=0;}
+  else{e.v.x+=(mv.x-e.v.x)*Math.min(1,dt*5);e.v.z+=(mv.z-e.v.z)*Math.min(1,dt*5);e.p.addScaledVector(e.v,dt);pushOut(e.p,.35,e.p.y);
   if(e.p.distanceTo(old)<dt*.6&&mv.length()>0)e.goal=e.p.clone().add(V(rnd(-8,8),0,rnd(-8,8)));
-  e.p.y=groundY(e.p.x,e.p.z);const sp=Math.hypot(e.v.x,e.v.z);e.walk+=dt*sp*2.6;
+  e.p.y=groundY(e.p.x,e.p.z);sp=Math.hypot(e.v.x,e.v.z);e.walk+=dt*sp*2.6;}
   const face=t&&(e.st==='aim'||(e.see&&dist<60))?Math.atan2(t.p.x-e.p.x,t.p.z-e.p.z):sp>.3?Math.atan2(e.v.x,e.v.z):e.yaw;let d=face-e.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));e.yaw+=d*Math.min(1,dt*6);
   a.root.position.copy(e.p);a.root.rotation.set(0,e.yaw,0);
-  a.up.rotation.x=(e.st==='aim'&&t?-Math.atan2(t.p.y-e.p.y,Math.max(5,dist))-dist*.004:0)+(e.stag>0?.3:0);poseArcher(a,e.draw,sp>.3?e.walk:0);}
+  a.up.rotation.x=(e.st==='aim'&&t?-Math.atan2(t.p.y-e.p.y,Math.max(5,dist))-dist*.004:0)+(e.stag>0?.3:0);poseArcher(a,e.draw,sp>.3?e.walk:0);
+  if(e.mount){if(e.mount.kind==='horse'){a.legs[0].rotation.set(-.5,0,-.55);a.legs[1].rotation.set(-.5,0,.55);}else{a.legs[0].rotation.set(-1.4,0,0);a.legs[1].rotation.set(-1.4,0,0);}}}
 
 /* ================= camera & loop ================= */
 function placeCam(){const bob=P.ground?Math.sin(P.step*2)*.035*Math.min(1,Math.hypot(P.v.x,P.v.z)/5):0;
@@ -514,10 +597,10 @@ $('bows').onclick=e=>{const b=e.target.closest('button');if(b){selBow=+b.dataset
 menuMaps();menuBows();
 
 /* ================= game flow ================= */
-function reset(){for(const e of enemies)scene.remove(e.a.root);for(const a of arrows)a.g.parent&&a.g.parent.remove(a.g);for(const k of pickups)scene.remove(k.m);
-  enemies=[];arrows=[];pickups=[];score=0;kills=0;heads=0;shots=0;hits=0;longest=0;result=null;
+function reset(){for(const e of enemies)scene.remove(e.a.root);for(const a of arrows)a.g.parent&&a.g.parent.remove(a.g);for(const k of pickups)scene.remove(k.m);for(const vh of vehicles)scene.remove(vh.g);
+  vehicles=[];P.mount=null;enemies=[];arrows=[];pickups=[];score=0;kills=0;heads=0;shots=0;hits=0;longest=0;result=null;
   Object.assign(P,{hp:100,arrows:BOW.multi>1?30:20,draw:0,drawing:false,nockT:0,hold:0,alive:true,crouch:false,ch:1,zoom:false,yaw:PI,pitch:0,burn:0,slow:0,rev:null});P.p.set(0,groundY(0,4),4);P.v.set(0,0,0);
-  spawnEnemies();updHud();banner(MAPS[curMap].name,'10人の射手とのバトルロイヤル — 最後の1人になれ！');}
+  spawnEnemies();spawnVehicles();updHud();banner(MAPS[curMap].name,'10人の射手とのバトルロイヤル — 最後の1人になれ！');}
 function begin(mi,bi){BOW=BOWS[bi];buildVM(BOW);if(mi!==curMap)buildWorld(mi);reset();state='play';}
 function start(){initAudio();if(AC&&AC.state==='suspended')AC.resume();$('menu').hidden=true;$('over').hidden=true;
   if(state==='paused'&&selMap===curMap&&BOWS[selBow]===BOW)state='play';else begin(selMap,selBow);try{R.domElement.requestPointerLock();}catch(e){}}
@@ -538,11 +621,12 @@ addEventListener('mousedown',e=>{if(state!=='play'||document.pointerLockElement!
 addEventListener('mouseup',e=>{if(e.button===0){if(P.drawing&&state==='play'&&!BOW.cross)shoot();P.drawing=false;}if(e.button===2)P.zoom=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{keys.add(e.code);if(state==='play'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(state!=='play')return;
-  if(e.code==='Space'&&P.ground){P.v.y=6.2;P.ground=false;}if(e.code==='KeyC')P.crouch=!P.crouch;});
+  if(e.code==='KeyE'&&P.alive){if(P.mount)dismount(P);else{const nv=nearVeh(P.p,3.2);if(nv){mount(P,nv);riderSync(P);}}}
+  if(P.mount)return;if(e.code==='Space'&&P.ground){P.v.y=6.2;P.ground=false;}if(e.code==='KeyC')P.crouch=!P.crouch;});
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
 buildWorld(selMap);buildVM(BOWS[selBow]);requestAnimationFrame(loop);
-window.G={begin,step,P,keys,get enemies(){return enemies;},get arrows(){return arrows;},shoot,get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},BOWS,MAPS,R,scene,cam,buildWorld,H};
+window.G={begin,step,P,keys,get enemies(){return enemies;},get vehicles(){return vehicles;},mount,dismount,riderSync,nearVeh,get arrows(){return arrows;},shoot,get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},BOWS,MAPS,R,scene,cam,buildWorld,H};
 })();
 </script>
 </body>
