@@ -34,6 +34,11 @@ canvas{display:block;width:100%;height:100%}
 #dmg{position:absolute;left:50%;top:50%}
 #dmg i{position:absolute;left:-60px;top:-160px;width:120px;height:26px;border-top:6px solid rgba(230,40,20,.9);border-radius:50%;transform-origin:60px 160px;transition:opacity .9s}
 #hint{position:absolute;left:50%;top:64%;transform:translateX(-50%);font-size:16px;font-weight:700;text-shadow:0 1px 4px #000}
+#wbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:4px}
+#wbar div{background:var(--bg);border:1px solid transparent;border-radius:5px;padding:4px 8px;font-size:12px;color:var(--dim);white-space:nowrap}
+#wbar div b{color:var(--ink);margin-right:4px}
+#wbar div.on{border-color:var(--gold);color:var(--ink)}
+@media (max-width:900px){#wbar div span{display:none}}
 #pick{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:15px;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .3s}
 .ov[hidden]{display:none}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,12,8,.75);z-index:5;padding:12px}
@@ -74,14 +79,15 @@ canvas{display:block;width:100%;height:100%}
   <div class="panel" id="tr"><div>スコア <span class="big" id="score">0</span></div><div><span>風</span> <span id="warrow">↑</span> <b id="wspd">0 m/s</b></div></div>
   <div class="panel" id="bl"><div>体力 <b id="hp">100</b></div><div id="hpbar"><div id="hpfill"></div></div><div id="vhp" style="margin-top:4px;color:#E8C21E"></div></div>
   <div class="panel" id="br"><div id="bown">木の短弓</div><div>矢 <span class="big" id="arrows">20</span></div></div>
-  <div id="feed"></div><div id="msg"></div><div id="sub"></div><div id="pick"></div><div id="hint"></div>
+  <div id="feed"></div><div id="msg"></div><div id="sub"></div><div id="pick"></div><div id="hint"></div><div id="wbar"></div>
 </div>
 <div class="ov" id="menu">
   <div class="card">
     <h1>弓矢バトル3D</h1>
-    <p>あなたと10人の射手が全員で撃ち合うバトルロイヤル。馬や車に乗って戦えます。相手同士も戦います。最後の1人になれば優勝です。矢は重力で落ち、風で流されます。</p>
+    <p>あなたと10人の射手が全員で撃ち合うバトルロイヤル。馬や車に乗って、弓・銃・剣・投げ爆弾で戦えます。相手同士も戦います。最後の1人になれば優勝です。矢は重力で落ち、風で流されます。</p>
     <div class="keys">
       <b>↑ ↓ ← →</b><span>移動（W A S D でも動ける）　<b>Shift</b> 走る　<b>Space</b> ジャンプ　<b>C</b> しゃがむ　<b>Esc</b> 一時停止</span>
+      <b>1〜7・ホイール</b><span>武器を切り替える：<b>1</b> 弓　<b>2</b> 拳銃　<b>3</b> ライフル（右クリックでスコープ）　<b>4</b> 散弾銃　<b>5</b> 機関銃（押しっぱなしで連射）　<b>6</b> 剣（クリックで斬る）　<b>7</b> 投げ爆弾（長押しで強く投げる・2.6秒で爆発）</span>
       <b>E</b><span>近くの<b>馬</b>や<b>車</b>に乗る・降りる。乗ったら ↑ 進む ↓ 止まる・バック ← → 曲がる。乗ったまま弓を撃てる。車で相手をはねる・馬でけとばすこともできる</span>
       <b>マウス</b><span>見回す・狙う ／ <b>左クリック長押し</b> 弓を引く → 離して発射（クロスボウはクリックで発射）／ <b>右クリック</b> ズーム</span>
     </div>
@@ -286,7 +292,7 @@ let arrows=[];
 const NAMES=['赤','青','緑','黄','紫','橙','白','黒','桃','茶'],NCOL=['#B8302A','#2E5AA8','#3A7A3A','#D8B030','#6A3A8A','#D8701E','#E8E6E0','#26262A','#E07A9A','#7A5236'];
 function nameTag(text,col){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='700 34px sans-serif';x.textAlign='center';x.fillStyle='rgba(0,0,0,.55)';x.fillRect(28,10,200,44);x.fillStyle=col;x.fillText(text,128,45);
   const t=new T.CanvasTexture(c);const s=new T.Sprite(new T.SpriteMaterial({map:t,depthWrite:false,transparent:true}));s.scale.set(1.6,.4,1);s.position.y=2.25;return s;}
-function makeArcher(tunic,bow){const root=new T.Group(),M=(c,r=.85)=>new T.MeshStandardMaterial({color:c,roughness:r});
+function makeArcher(tunic,bow,gun){const root=new T.Group(),M=(c,r=.85)=>new T.MeshStandardMaterial({color:c,roughness:r});
   const cloth=M(tunic),pants=M('#4A4236'),skin=M('#D9B38C',.6),leather=M('#5A3E28');
   const add=(geo,mat,x,y,z,par)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;par.add(m);return m;};
   const legs=[];for(const sx of[-1,1]){const l=new T.Group();l.position.set(sx*.11,.86,0);root.add(l);add(new T.BoxGeometry(.15,.86,.17).translate(0,-.43,0),pants,0,0,0,l);add(new T.BoxGeometry(.16,.12,.26),leather,0,-.8,.04,l);legs.push(l);}
@@ -298,13 +304,16 @@ function makeArcher(tunic,bow){const root=new T.Group(),M=(c,r=.85)=>new T.MeshS
   const Rb=Math.min(.75,bow.len*.9),ar=PI*bow.arc,bw=new T.Mesh(new T.TorusGeometry(Rb,.016,5,20,ar).rotateZ(-ar/2).rotateY(-PI/2),M(bow.color,.5));bw.position.z=.68-Rb;bw.castShadow=true;armL.add(bw);
   const armR=new T.Group();armR.position.set(.27,.55,0);up.add(armR);add(new T.BoxGeometry(.1,.1,.55).translate(0,0,.27),cloth,0,0,0,armR);
   const tip=Rb*Math.sin(ar/2),back=.68-Rb*(1-Math.cos(ar/2));const str=new T.Line(new T.BufferGeometry().setFromPoints([V(0,tip,back),V(0,0,back),V(0,-tip,back)]),new T.LineBasicMaterial({color:'#EEE'}));armL.add(str);
-  return{root,up,legs,armL,armR,str,tip,back};}
+  if(gun){bw.visible=false;str.visible=false;const gm=new T.Mesh(new T.BoxGeometry(.06,.09,gun==='rifle'||gun==='mg'?.85:gun==='shotgun'?.75:.3),M('#2A2C30',.4));gm.position.set(0,0,.55);gm.castShadow=true;armR.add(gm);}
+  const sw=new T.Mesh(new T.BoxGeometry(.03,.05,.8),M('#D8DCE0',.3));sw.position.set(0,0,.85);sw.visible=false;armR.add(sw);
+  add(new T.BoxGeometry(.03,.6,.05),M('#8A8E92',.4),-.24,-.05,.05,up).rotation.x=.3;
+  return{root,up,legs,armL,armR,str,tip,back,sw};}
 function poseArcher(a,draw,walk){a.armL.rotation.set(0,.25,0);a.armR.rotation.set(0,-.35-draw*.5,0);a.armR.position.z=-draw*.18;
   const p=a.str.geometry.attributes.position;p.setXYZ(1,0,0,a.back-draw*.42);p.needsUpdate=true;a.legs[0].rotation.x=Math.sin(walk)*.55;a.legs[1].rotation.x=-Math.sin(walk)*.55;}
 
 /* ================= vehicles (horse / car) ================= */
 const VS={horse:{n:'馬',max:13,rev:2,acc:6,turn:2.3,hp:160,r:.8,seat:.62,sz:-.15,box:[.32,.42,.9,1.2]},
-  car:{n:'車',max:22,rev:7,acc:8,turn:1.5,hp:320,r:1.3,seat:-.3,sz:-.25,box:[.95,.5,1.9,.65]}};
+  car:{n:'車',max:22,rev:7,acc:8,turn:1.5,hp:320,r:1.3,seat:-.15,sz:-.25,box:[.95,.5,1.9,.65]}};
 let vehicles=[];
 const HCOL=['#6A4428','#3A2618','#C8A070','#E8E4DC','#1E1A18','#8A5A30'],CCOL=['#5A6A3A','#8A2A22','#2A4A7A','#C8A030','#4A4A4A','#E8E4DC'];
 function makeHorse(col){const g=new T.Group(),M=(c,r=.8)=>new T.MeshStandardMaterial({color:c,roughness:r}),skin=M(col),dark=M('#1E1610'),sad=M('#5A2E1A',.6);
@@ -317,14 +326,14 @@ function makeHorse(col){const g=new T.Group(),M=(c,r=.8)=>new T.MeshStandardMate
 function makeCar(col){const g=new T.Group(),M=(c,r=.6,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),body=M(col,.55,.2),dark=M('#1A1A1A',.9),steel=M('#8A8E92',.4,.6);
   const add=(geo,mat,x,y,z,par=g)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;par.add(m);return m;};
   add(new T.BoxGeometry(1.8,.5,3.6),body,0,.68,0);add(new T.BoxGeometry(1.7,.16,1.2),body,0,1.0,1.15);add(new T.BoxGeometry(1.84,.12,.5),steel,0,.62,1.86);
-  add(new T.BoxGeometry(1.7,.06,.06),steel,0,1.58,.5);for(const x of[-.83,.83])add(new T.BoxGeometry(.06,.6,.06),steel,x,1.28,.5);
-  const gl=new T.Mesh(new T.PlaneGeometry(1.6,.5),new T.MeshStandardMaterial({color:'#9AC8E0',transparent:true,opacity:.35,side:T.DoubleSide,roughness:.1}));gl.position.set(0,1.28,.5);g.add(gl);
+  const head=[add(new T.BoxGeometry(1.7,.06,.06),steel,0,1.58,.5)];for(const x of[-.83,.83])head.push(add(new T.BoxGeometry(.06,.6,.06),steel,x,1.28,.5));
+  const gl=new T.Mesh(new T.PlaneGeometry(1.6,.5),new T.MeshStandardMaterial({color:'#9AC8E0',transparent:true,opacity:.35,side:T.DoubleSide,roughness:.1}));gl.position.set(0,1.28,.5);g.add(gl);head.push(gl);
   add(new T.BoxGeometry(.6,.5,.12),dark,0,1.12,-.55);add(new T.BoxGeometry(.6,.12,.55),dark,0,.95,-.3);
   for(const x of[-.85,.85]){add(new T.BoxGeometry(.05,.75,.05),steel,x,1.35,-1.25);}add(new T.BoxGeometry(1.75,.05,.05),steel,0,1.72,-1.25);
-  add(new T.CylinderGeometry(.18,.18,.04,14).rotateX(1.2),dark,0,1.3,-.05);
+  head.push(add(new T.CylinderGeometry(.18,.18,.04,14).rotateX(1.2),dark,0,1.12,.15));
   for(const s of[-1,1]){const l=new T.Mesh(new T.CircleGeometry(.1,10),new T.MeshBasicMaterial({color:'#FFF4C8'}));l.position.set(s*.6,.78,1.81);g.add(l);}
   const wheels=[];for(const [x,z] of [[-.92,1.2],[.92,1.2],[-.92,-1.2],[.92,-1.2]]){const w=new T.Group();w.position.set(x,.4,z);g.add(w);add(new T.CylinderGeometry(.4,.4,.3,16).rotateZ(PI/2),dark,0,0,0,w);add(new T.BoxGeometry(.32,.12,.5),steel,0,0,0,w);wheels.push(w);}
-  return{g,wheels,mats:[body]};}
+  return{g,wheels,head,mats:[body]};}
 function addVehicle(kind,x,z,yaw){const S=VS[kind],m=kind==='horse'?makeHorse(HCOL[Math.random()*HCOL.length|0]):makeCar(CCOL[Math.random()*CCOL.length|0]);scene.add(m.g);
   const vh={kind,S,...m,p:V(x,groundY(x,z),z),yaw,spd:0,vel:V(),hp:S.hp,rider:null,dead:0,ph:0,hitCD:new Map()};vehicles.push(vh);syncVeh(vh);return vh;}
 function syncVeh(vh){vh.g.position.copy(vh.p);const L=vh.kind==='car'?1.6:.8,fx=Math.sin(vh.yaw),fz=Math.cos(vh.yaw);
@@ -360,10 +369,35 @@ function spawnVehicles(){addVehicle('horse',3.5,7,PI*.9);addVehicle('car',-4.5,8
   enemies.forEach((e,i)=>{if(i<5){const vh=addVehicle(i%2?'car':'horse',e.p.x,e.p.z,rnd(0,7));mount(e,vh);riderSync(e);}});}
 
 /* ================= player & view model ================= */
-const P={isP:true,name:'あなた',p:V(0,0,4),v:V(),yaw:PI,pitch:0,hp:100,arrows:20,draw:0,drawing:false,nockT:0,hold:0,ground:true,crouch:false,ch:1,zoom:false,hurtT:0,step:0,alive:true,sway:V(),burn:0,slow:0,kick:0};
+const P={isP:true,name:'あなた',p:V(0,0,4),v:V(),yaw:PI,pitch:0,hp:100,arrows:20,draw:0,drawing:false,nockT:0,hold:0,ground:true,crouch:false,ch:1,zoom:false,hurtT:0,step:0,alive:true,sway:V(),burn:0,slow:0,kick:0,ammo:{},swing:0,flash:0};
 let BOW=BOWS[0];
+const GUNS={pistol:{n:'拳銃',rate:.28,dmg:34,spread:.01,range:100,pel:1,auto:0,max:60,add:12,kick:.035,vol:.7,aim:.5,er:70},
+  rifle:{n:'ライフル',rate:1.1,dmg:90,spread:.0015,range:220,pel:1,auto:0,max:30,add:5,kick:.09,vol:1,zoom:20,aim:1.1,er:150},
+  shotgun:{n:'散弾銃',rate:.9,dmg:15,spread:.055,range:45,pel:9,auto:0,max:30,add:6,kick:.12,vol:1,aim:.6,er:28},
+  mg:{n:'機関銃',rate:.085,dmg:19,spread:.022,range:130,pel:1,auto:1,max:300,add:50,kick:.025,vol:.8,aim:.7,er:90}};
+const WEP=[{k:'bow'},{k:'gun',g:'pistol'},{k:'gun',g:'rifle'},{k:'gun',g:'shotgun'},{k:'gun',g:'mg'},{k:'sword',n:'剣'},{k:'bomb',n:'投げ爆弾'}];
+let WI=0;const WK=()=>WEP[WI];const eyePos=()=>V(P.p.x,P.p.y+1.62*P.ch,P.p.z);
+const wname=w=>w.k==='bow'?BOW.name:w.k==='gun'?GUNS[w.g].n:w.n;
+const wammo=w=>w.k==='bow'?P.arrows:w.k==='gun'?P.ammo[w.g]:w.k==='bomb'?P.ammo.bomb:'∞';
+function setWeapon(i){WI=clamp(i,0,WEP.length-1);P.draw=0;P.drawing=false;P.hold=0;P.swing=0;P.nockT=Math.max(P.nockT,.2);if(WK().k==='bow')buildVM(BOW);else buildOtherVM(WK());updHud();SND.step();}
+function buildOtherVM(w){while(vm.children.length)vm.remove(vm.children[0]);const M=(c,r=.5,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),metal=M('#2A2C30',.35,.7),wood=M('#6A4628',.7),skin=M('#C9A07A',.6);
+  const add=(geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);vm.add(m);return m;};vm.rotation.set(0,0,0);let mz=-.5;
+  if(w.k==='gun'){vm.position.set(.16,-.17,-.42);
+    if(w.g==='pistol'){add(new T.BoxGeometry(.04,.06,.24),metal,0,.02,-.06);add(new T.BoxGeometry(.035,.12,.06),metal,0,-.06,.03).rotation.x=.25;mz=-.18;}
+    if(w.g==='rifle'){add(new T.BoxGeometry(.045,.07,.5),wood,0,0,.05);add(new T.CylinderGeometry(.012,.012,.55,8).rotateX(PI/2),metal,0,.02,-.45);add(new T.CylinderGeometry(.025,.025,.22,10).rotateX(PI/2),metal,0,.075,-.05);mz=-.72;}
+    if(w.g==='shotgun'){add(new T.BoxGeometry(.05,.07,.45),wood,0,-.01,.08);add(new T.CylinderGeometry(.02,.02,.55,10).rotateX(PI/2),metal,0,.03,-.35);add(new T.BoxGeometry(.055,.045,.18),wood,0,-.02,-.3);mz=-.62;}
+    if(w.g==='mg'){add(new T.BoxGeometry(.08,.1,.42),metal,0,0,0);add(new T.CylinderGeometry(.016,.016,.5,8).rotateX(PI/2),metal,0,.02,-.45);add(new T.CylinderGeometry(.07,.07,.06,16).rotateZ(PI/2),metal,0,-.09,.02);add(new T.BoxGeometry(.05,.05,.25),wood,0,-.03,.3);mz=-.7;}
+    add(new T.BoxGeometry(.06,.08,.09),skin,0,-.07,.08);
+    const fl=new T.Mesh(new T.IcosahedronGeometry(.05,0),new T.MeshBasicMaterial({color:'#FFD27A'}));fl.position.set(0,.02,mz);fl.visible=false;vm.add(fl);VMS={k:'gun',fl};}
+  else if(w.k==='sword'){vm.position.set(.22,-.22,-.45);const sg=new T.Group();vm.add(sg);
+    const bl=new T.Mesh(new T.BoxGeometry(.012,.06,.85),M('#D8DCE0',.2,.9));bl.position.z=-.5;sg.add(bl);
+    const gd=new T.Mesh(new T.BoxGeometry(.03,.2,.04),M('#C8A030',.4,.7));gd.position.z=-.06;sg.add(gd);
+    const gp=new T.Mesh(new T.BoxGeometry(.03,.04,.16),wood);gp.position.z=.04;sg.add(gp);const hd=new T.Mesh(new T.BoxGeometry(.07,.09,.1),skin);hd.position.z=.04;sg.add(hd);VMS={k:'sword',s:sg};}
+  else{vm.position.set(.2,-.2,-.42);const b=new T.Mesh(new T.SphereGeometry(.06,12,10),M('#2E3A2A',.6));vm.add(b);const cap=new T.Mesh(new T.CylinderGeometry(.015,.015,.05,8),metal);cap.position.y=.07;vm.add(cap);
+    const hd=new T.Mesh(new T.BoxGeometry(.08,.07,.1),skin);hd.position.set(0,-.05,.03);vm.add(hd);VMS={k:'bomb',b,cap};}
+  vm.userData.z=vm.position.z;vm.userData.y=vm.position.y;}
 const vm=new T.Group();cam.add(vm);let VMS=null;
-function buildVM(b){while(vm.children.length)vm.remove(vm.children[0]);const col=new T.MeshStandardMaterial({color:b.color,roughness:.45,metalness:b.metal||0}),Rv=b.len,ar=PI*b.arc;
+function buildVM(b){while(vm.children.length)vm.remove(vm.children[0]);vm.userData.y=null;const col=new T.MeshStandardMaterial({color:b.color,roughness:.45,metalness:b.metal||0}),Rv=b.len,ar=PI*b.arc;
   const ws=new T.LineBasicMaterial({color:'#F0EDE4'}),hand=new T.Mesh(new T.BoxGeometry(.07,.09,.1),new T.MeshStandardMaterial({color:'#C9A07A',roughness:.6}));
   if(b.cross){vm.position.set(.1,-.2,-.72);vm.rotation.set(.02,0,0);
     const prod=new T.Mesh(new T.TorusGeometry(Rv,.014,6,24,ar).rotateZ(-ar/2).rotateY(PI/2).rotateZ(PI/2),col);prod.position.z=Rv-.38;vm.add(prod);
@@ -379,7 +413,13 @@ function buildVM(b){while(vm.children.length)vm.remove(vm.children[0]);const col
     const VT=Rv*Math.sin(ar/2),VB=Rv*(1-Math.cos(ar/2));const str=new T.Line(new T.BufferGeometry().setFromPoints([V(0,VT,VB),V(0,0,VB),V(0,-VT,VB)]),ws);vm.add(str);
     const ar1=makeArrow(b.sp?SPC[b.sp]:'#E8E2D0',b.sp);ar1.rotation.y=PI;vm.add(ar1);VMS={cross:0,str,bolt:ar1,VT,VB,hand};}
   vm.add(hand);vm.userData.z=vm.position.z;}
-function updateViewModel(){if(!VMS)return;const p=VMS.str.geometry.attributes.position;
+function updateViewModel(){if(!VMS)return;
+  if(VMS.k){vm.position.z=vm.userData.z+P.kick;
+    if(VMS.k==='gun')VMS.fl.visible=P.flash>0;
+    if(VMS.k==='sword'){const sw=P.swing>0?1-P.swing/.35:0,sn=Math.sin(sw*PI);VMS.s.rotation.set(.5-sn*1.4,-.15+sw*1.1-.6*sn,-sn*.8);}
+    if(VMS.k==='bomb'){const has=P.ammo.bomb>0&&P.nockT<=0;VMS.b.visible=VMS.cap.visible=has;vm.position.z=vm.userData.z+P.draw*.15;vm.position.y=vm.userData.y-P.draw*.06;}
+    return;}
+  const p=VMS.str.geometry.attributes.position;
   if(VMS.cross){const loaded=P.nockT<=0&&P.arrows>0,nz=loaded?VMS.VB+.3:VMS.VB;p.setXYZ(1,0,0,nz);VMS.bolt.visible=loaded&&P.alive;VMS.bolt.position.set(0,.045,nz-.22);VMS.hand.position.set(0,-.12,.25);VMS.hand.visible=true;}
   else{const pull=.42*P.draw;p.setXYZ(1,0,0,VMS.VB+pull);VMS.bolt.visible=P.arrows>0&&P.nockT<=0&&P.alive;VMS.bolt.position.set(0,0,VMS.VB+pull-.39);VMS.hand.position.set(.03,-.02,VMS.VB+pull+.03);VMS.hand.visible=P.draw>.02;}
   p.needsUpdate=true;vm.position.z=vm.userData.z+P.kick;}
@@ -388,13 +428,14 @@ function updateViewModel(){if(!VMS)return;const p=VMS.str.geometry.attributes.po
 let enemies=[],score=0,kills=0,heads=0,shots=0,hits=0,longest=0,pickups=[],time=0,state='menu',wind=V(),windT=0,result=null;
 const ENEMY_BOWS=BOWS.filter(b=>b.fam<=7);
 function spawnEnemies(){for(let i=0;i<10;i++){let x=0,z=0;for(let t=0;t<80;t++){const a=i/10*PI*2+rnd(-.3,.3),d=rnd(40,130);x=Math.sin(a)*d;z=Math.cos(a)*d;const y=H(x,z);if((WATER==null||y>WATER+.2)&&!hitStatic(V(x,y+1,z)))break;}
-  const bow=ENEMY_BOWS[Math.random()*ENEMY_BOWS.length|0],a=makeArcher(NCOL[i],bow);a.root.add(nameTag(NAMES[i]+'の射手',NCOL[i]==='#26262A'?'#AAAAAA':NCOL[i]));scene.add(a.root);
+  const r0=Math.random(),gun=r0<.5?null:r0<.65?'pistol':r0<.78?'rifle':r0<.89?'mg':'shotgun',bow=ENEMY_BOWS[Math.random()*ENEMY_BOWS.length|0],a=makeArcher(NCOL[i],bow,gun);a.root.add(nameTag(NAMES[i]+'の射手',NCOL[i]==='#26262A'?'#AAAAAA':NCOL[i]));scene.add(a.root);
   enemies.push({isP:false,name:NAMES[i]+'の射手',col:NCOL[i],a,bow,p:V(x,groundY(x,z),z),v:V(),yaw:rnd(0,7),hp:100,st:'move',draw:0,aimT:0,cool:rnd(1,3),seeT:rnd(0,.3),see:false,walk:0,goal:null,tgt:null,tgtT:0,
-    skill:rnd(.45,.85),dead:0,stag:0,ch:1,burn:0,slow:0,rev:null});}}
+    skill:rnd(.45,.85),dead:0,stag:0,ch:1,burn:0,slow:0,rev:null,gun,range:gun?GUNS[gun].er:95,bombs:2,melee:0,swing:0,burst:0,burstT:0});}}
 const alive=c=>c.isP?P.alive:!c.dead;
 const fighters=()=>[P,...enemies];
 function pickTarget(e){let best=null,bs=1e9;for(const c of fighters()){if(c===e||!alive(c))continue;const d=c.p.distanceTo(e.p);if(d>140)continue;const s=d*(c===e.rev?.45:1)*rnd(.85,1.15);if(s<bs){bs=s;best=c;}}e.tgt=best;e.tgtT=rnd(2,4);}
 function enemyShoot(e){const t=e.tgt;if(!t)return;const from=e.p.clone();from.y+=1.45;const tgt=t.p.clone();tgt.y+=(t.isP?P.ch:1)*1.15;
+  if(e.gun){const d=from.distanceTo(tgt);tgt.addScaledVector(t.v,d/500*e.skill);const dir=tgt.sub(from).normalize(),err=(.028-.02*e.skill)*(1+d/90);dir.x+=randn()*err;dir.y+=randn()*err*.7;dir.z+=randn()*err;fireGun(from,dir.normalize(),GUNS[e.gun],e);return;}
   const v=e.bow.speed*.95;let tf=from.distanceTo(tgt)/v;const aim=tgt.clone();
   for(let k=0;k<3;k++){aim.copy(tgt).addScaledVector(t.v,tf*(.4+.5*e.skill));aim.addScaledVector(wind,-.5*.35*tf*tf*(.5+.5*e.skill));
     const dx=aim.x-from.x,dz=aim.z-from.z,d=Math.hypot(dx,dz),h=aim.y-from.y,g=9.8,v2=v*v,disc=v2*v2-g*(g*d*d+2*h*v2);if(disc<0)return;
@@ -404,6 +445,44 @@ function fire(from,vel,own,bow){const g=makeArrow(own.isP?(bow.sp?SPC[bow.sp]:'#
   arrows.push({g,p:from.clone(),v:vel,own,fly:true,t:0,start:from.clone(),near:false,dmg:bow.dmg,sp:bow.sp,wf:bow.wf??1,gf:bow.gf??1,pierce:bow.sp==='pierce'?2:0,hitSet:new Set()});
   const d=own.isP?0:own.p.distanceTo(P.p);SND.twang(clamp(1-d/90,.05,1));
   if(arrows.length>240){const i=arrows.findIndex(a=>!a.fly);if(i>=0){arrows[i].g.parent&&arrows[i].g.parent.remove(arrows[i].g);arrows.splice(i,1);}}}
+
+/* ================= guns / sword / bombs ================= */
+function tracer(a,b){const l=new T.Line(new T.BufferGeometry().setFromPoints([a,b]),new T.LineBasicMaterial({color:'#FFE8A0',transparent:true,opacity:.75}));scene.add(l);bolts.push({l,t:.06});}
+function bulletHit(c,z,q,G,own,from){const dmg=G.dmg*{head:2.2,body:1,legs:.6}[z]*(c.isP?.5:own.isP?1:.85);if(own.isP)hits++;
+  SND.flesh(c.isP?1:clamp(1-c.p.distanceTo(P.p)/80,.1,1));puff(q,'#9A2A22',6,1.5);const r=hurt(c,dmg,own,`${ZN[z]}を撃たれた！`,from);
+  if(own.isP&&!c.isP){if(r==='kill')playerKill(c,z);else if(alive(c))hitMark(false);}}
+function traceShot(from,dir,G,own){const q=V(),L=.3,n=Math.ceil(G.range/L),F=fighters();let end=from.clone().addScaledVector(dir,G.range);
+  outer:for(let i=2;i<=n;i++){q.copy(from).addScaledVector(dir,i*L);
+    for(const c of F){if(c===own||!alive(c))continue;if(Math.abs(c.p.x-q.x)>1||Math.abs(c.p.z-q.z)>1)continue;const z=zoneOf(c.p,q,c.isP?P.ch:1);if(z){bulletHit(c,z,q.clone(),G,own,from);end=q.clone();break outer;}}
+    for(const vh of vehicles){if(vh.dead||vh.rider===own)continue;if(vehHit(vh,q)){hurtVeh(vh,G.dmg*.5,own);puff(q,vh.kind==='horse'?'#9A2A22':'#FFD27A',4,1.2,.3);if(own.isP){hits++;hitMark(false);}if(vh.rider&&!vh.rider.isP&&!vh.rider.tgt)vh.rider.tgt=own;end=q.clone();break outer;}}
+    const res=hitStatic(q);if(res){end=q.clone();puff(q,res.k==='water'?'#9AB8B0':res.k==='ground'?'#6E5A3E':'#B8B0A0',5,1.2,.4);
+      if(res.k==='target'&&own.isP){const r=Math.hypot(res.lx,res.ly),ring=Math.max(1,10-Math.floor(r/.06));score+=ring*2;hits++;feed(`的に命中 ${ring}点 +${ring*2}`);updHud();}break;}}
+  return end;}
+function fireGun(from,dir0,G,own){for(let i=0;i<G.pel;i++){const dir=dir0.clone();dir.x+=randn()*G.spread;dir.y+=randn()*G.spread;dir.z+=randn()*G.spread;dir.normalize();
+    const end=traceShot(from,dir,G,own);if(Math.random()<(G.pel>1?.35:1)){const ts=from.clone().addScaledVector(dir,own.isP?1.2:.7);if(own.isP)ts.y-=.12;tracer(ts,end);}}
+  if(!own.isP)puff(from.clone().addScaledVector(dir0,.8),'#FFD27A',2,.4,.08,1.5);
+  SND.gun(G.vol*(own.isP?1:clamp(1-own.p.distanceTo(P.p)/150,.05,1)),own.isP);}
+function shootGun(id){const G=GUNS[id],dir=V(0,0,-1).applyEuler(new T.Euler(P.pitch+P.sway.y,P.yaw+PI+P.sway.x,0,'YXZ'));
+  const sp=G.spread*(P.zoom&&G.zoom?.25:1)*(Math.hypot(P.v.x,P.v.z)>3&&!P.mount?1.8:1)*(P.crouch?.7:1);fireGun(eyePos(),dir,Object.assign({},G,{spread:sp}),P);
+  P.ammo[id]--;shots++;P.nockT=G.rate;P.kick=G.kick*1.5;P.flash=.05;P.pitch=clamp(P.pitch+G.kick*.25,-1.45,1.45);updHud();}
+function swingSword(c){const isP=c.isP;if(isP){P.swing=.35;P.nockT=.5;}else{c.swing=.35;c.melee=rnd(.8,1.2);}SND.slash(isP?1:clamp(1-c.p.distanceTo(P.p)/50,.05,1));
+  const yaw=c.yaw,fx=Math.sin(yaw),fz=Math.cos(yaw);if(isP)shots++;
+  for(const o of fighters()){if(o===c||!alive(o))continue;const dx=o.p.x-c.p.x,dz=o.p.z-c.p.z,d=Math.hypot(dx,dz)||.01;if(d>2.7||Math.abs(o.p.y-c.p.y)>1.7||(dx*fx+dz*fz)/d<.35)continue;
+    const q=o.p.clone();q.y+=1.2;puff(q,'#9A2A22',10,1.8);SND.flesh(clamp(1-o.p.distanceTo(P.p)/60,.1,1));o.v.x+=dx/d*4;o.v.z+=dz/d*4;
+    const r=hurt(o,o.isP?26:isP?60:40,c,'剣で斬られた！',c.p);if(isP){hits++;if(r==='kill')playerKill(o,'body');else if(alive(o)){hitMark(false);feed(`${o.name} を斬った`);}}}
+  for(const vh of vehicles){if(vh.dead||vh.rider===c)continue;const dx=vh.p.x-c.p.x,dz=vh.p.z-c.p.z,d=Math.hypot(dx,dz)||.01;if(d<vh.S.r+2.2&&(dx*fx+dz*fz)/d>.2)hurtVeh(vh,45,c);}}
+let bombs=[];const BG=new T.SphereGeometry(.09,10,8),BM=new T.MeshStandardMaterial({color:'#2E3A2A',roughness:.6}),BLM=new T.MeshBasicMaterial({color:'#FF3020'});
+function throwBomb(c,from,vel){const m=new T.Mesh(BG,BM);m.castShadow=true;const l=new T.Mesh(new T.SphereGeometry(.035,6,5),BLM);l.position.y=.09;m.add(l);m.position.copy(from);scene.add(m);
+  bombs.push({m,l,p:from.clone(),v:vel,t:2.6,own:c});SND.whoosh(c.isP?.5:clamp(1-c.p.distanceTo(P.p)/60,.05,.6));}
+function playerThrow(){if(P.ammo.bomb<=0||P.draw<.05||P.nockT>0){P.draw=0;return;}const dir=V(0,0,-1).applyEuler(new T.Euler(P.pitch+.15,P.yaw+PI,0,'YXZ'));const from=eyePos().addScaledVector(dir,.5);from.y-=.1;
+  throwBomb(P,from,dir.multiplyScalar(7+17*P.draw).add(V(P.v.x,0,P.v.z)));P.ammo.bomb--;shots++;P.draw=0;P.nockT=.7;updHud();}
+function enemyBomb(e,t){const from=e.p.clone();from.y+=1.7;const aim=t.p.clone().addScaledVector(t.v,1.2);const er=(1-e.skill)*2.5+1;aim.x+=randn()*er;aim.z+=randn()*er;
+  const dx=aim.x-from.x,dz=aim.z-from.z,d=Math.hypot(dx,dz),th=.75,v=Math.min(24,Math.sqrt(9.8*d/Math.sin(2*th)));
+  throwBomb(e,from,V(dx/d*v*Math.cos(th),v*Math.sin(th),dz/d*v*Math.cos(th)));e.bombs--;e.swing=.35;e.cool=1.2;}
+function bombStep(dt){for(let i=bombs.length-1;i>=0;i--){const b=bombs[i];b.t-=dt;b.v.y-=9.8*dt;const old=b.p.clone();b.p.addScaledVector(b.v,dt);const res=hitStatic(b.p);
+    if(res){if(res.k==='water')b.v.multiplyScalar(.2);else{b.p.copy(old);if(res.k==='ground'){b.v.y=Math.abs(b.v.y)*.3;b.v.x*=.6;b.v.z*=.6;if(b.v.y<1){b.v.y=0;b.p.y=Math.max(b.p.y,H(b.p.x,b.p.z)+.09);}}else{b.v.x*=-.4;b.v.z*=-.4;if(b.v.y>0)b.v.y*=.5;}}}
+    b.m.position.copy(b.p);b.m.rotation.x+=dt*b.v.length()*3;b.l.visible=(b.t*(b.t<1?8:3))%1<.5;
+    if(b.t<=0){scene.remove(b.m);bombs.splice(i,1);explode(b.p.clone().setY(b.p.y+.3),b.own,1.7,6);}}}
 
 /* ================= particles & fx ================= */
 const PG=new T.BoxGeometry(.05,.05,.05),parts=[];
@@ -432,6 +511,8 @@ const SND={twang(v=1){if(!AC)return;const t=AC.currentTime;tn(t,'triangle',190,7
   step(){if(!AC)return;nz(AC.currentTime,.07,'lowpass',520,.7,.07);},
   hurt(){if(!AC)return;const t=AC.currentTime;tn(t,'sawtooth',210,100,.22,.12);nz(t,.18,'lowpass',420,.7,.35);},
   creak(){if(!AC)return;nz(AC.currentTime,.5,'bandpass',300,6,.05,700);},
+  gun(v=1,near){if(!AC)return;const t=AC.currentTime;nz(t,.16,'lowpass',near?2600:1300,.7,.8*v,180);tn(t,'square',150,40,.12,.22*v);nz(t,.04,'highpass',3200,.7,.45*v);},
+  slash(v=1){if(!AC)return;nz(AC.currentTime,.22,'bandpass',2400,2,.35*v,500);},
   win(){if(!AC)return;const t=AC.currentTime;[523,659,784,1046].forEach((f,i)=>tn(t+i*.14,'triangle',f,f,.6,.14));}};
 
 /* ================= HUD ================= */
@@ -440,7 +521,7 @@ function feed(t){const d=document.createElement('div');d.textContent=t;$('feed')
 let hitT=0;function hitMark(kill){$('hit').className=kill?'kill':'';$('hit').style.opacity=1;hitT=.25;}
 let pickT=0;function pickMsg(t){$('pick').textContent=t;$('pick').style.opacity=1;pickT=1.2;}
 function dmgDir(from){const i=document.createElement('i');const a=Math.atan2(from.x-P.p.x,from.z-P.p.z)-P.yaw;i.style.transform=`rotate(${-a*180/PI+180}deg)`;$('dmg').appendChild(i);setTimeout(()=>i.style.opacity=0,300);setTimeout(()=>i.remove(),1300);}
-function updHud(){$('left').textContent=enemies.filter(e=>!e.dead).length;$('score').textContent=score;$('arrows').textContent=P.arrows;$('hp').textContent=Math.ceil(P.hp);$('hpfill').style.width=P.hp+'%';$('bown').textContent=BOW.name;}
+function updHud(){$('left').textContent=enemies.filter(e=>!e.dead).length;$('score').textContent=score;$('arrows').textContent=wammo(WK());$('hp').textContent=Math.ceil(P.hp);$('hpfill').style.width=P.hp+'%';$('bown').textContent=wname(WK());$('wbar').innerHTML=WEP.map((w,i)=>`<div class="${i===WI?'on':''}"><b>${i+1}</b><span>${w.k==='bow'?'弓':wname(w)} ${wammo(w)}</span></div>`).join('');}
 
 /* ================= damage ================= */
 const ZN={head:'頭',body:'胴体',legs:'足'};
@@ -451,9 +532,9 @@ function hurt(c,amt,by,why,from){if(!alive(c)||state!=='play')return null;
   if(c.hp<=0){c.dead=.001;c.tgt=null;if(c.mount)dismount(c);const qv=new T.Mesh(new T.CylinderGeometry(.09,.08,.5,8),new T.MeshStandardMaterial({color:'#5A3E28',emissive:'#6A4A10',emissiveIntensity:.6}));qv.position.set(c.p.x,c.p.y+.3,c.p.z);qv.rotation.z=1.2;scene.add(qv);pickups.push({m:qv,p:c.p.clone(),n:4});
     updHud();if(by&&by.isP)return'kill';feed(by&&!by.isP&&by!==c?`${by.name} が ${c.name} を倒した`:`${c.name} が倒れた`);}
   return null;}
-function explode(q,own,dmg){SND.boom(clamp(1-P.p.distanceTo(q)/80,.1,1));puff(q,'#FF8A2A',26,5,.7,2.2);puff(q,'#3A3A3A',16,3,1.2,2.5);
-  for(const c of fighters()){if(!alive(c))continue;const cp=c.p.clone();cp.y+=1;const d=cp.distanceTo(q);if(d<4.5){const r=hurt(c,70*dmg*(1-d/4.5)*(c===own?.5:1),own,'爆発に巻き込まれた',q);if(r==='kill')playerKill(c,'body');}}
-  for(const vh of vehicles){const d=vh.p.distanceTo(q);if(d<5)hurtVeh(vh,140*dmg*(1-d/5),own);}}
+function explode(q,own,dmg,rad=4.5){SND.boom(clamp(1-P.p.distanceTo(q)/80,.1,1));puff(q,'#FF8A2A',26,5,.7,2.2);puff(q,'#3A3A3A',16,3,1.2,2.5);
+  for(const c of fighters()){if(!alive(c))continue;const cp=c.p.clone();cp.y+=1;const d=cp.distanceTo(q);if(d<rad){const r=hurt(c,70*dmg*(1-d/rad)*(c===own?.5:1),own,'爆発に巻き込まれた',q);if(r==='kill')playerKill(c,'body');}}
+  for(const vh of vehicles){const d=vh.p.distanceTo(q);if(d<rad+.5)hurtVeh(vh,140*dmg*(1-d/(rad+.5)),own);}}
 function vehHit(vh,q){const S=vh.S,dx=q.x-vh.p.x,dz=q.z-vh.p.z;if(Math.abs(dx)>2.5||Math.abs(dz)>2.5)return false;const s=Math.sin(vh.yaw),c=Math.cos(vh.yaw),lx=dx*c-dz*s,lz=dx*s+dz*c;
   return Math.abs(lx)<S.box[0]&&Math.abs(lz)<S.box[2]&&Math.abs(q.y-vh.p.y-S.box[3])<S.box[1];}
 function onHitVeh(ar,vh,q){const dir=ar.v.clone().normalize();ar.hitSet.add(vh);if(ar.own.isP){hits++;hitMark(false);}
@@ -502,6 +583,7 @@ function step(dt){time+=dt;
     if(ar.t>12||b.y<-50){ar.fly=false;scene.remove(ar.g);}}
   arrows=arrows.filter(a=>a.fly||a.g.parent);
   for(const e of enemies)enemyStep(e,dt);
+  bombStep(dt);
   for(const vh of vehicles){if(!vh.rider||!alive(vh.rider)||state!=='play')driveVeh(vh,0,0,dt);if(vh.dead){vh.dead+=dt;if(vh.kind==='car'&&Math.random()<dt*6)puff(V(vh.p.x+rnd(-.5,.5),vh.p.y+1.2,vh.p.z+rnd(-.8,.8)),'#3A3836',1,.4,1.6,4);}}
   for(const c of F){if(!alive(c)||c.mount)continue;for(const vh of vehicles){const dx=c.p.x-vh.p.x,dz=c.p.z-vh.p.z,dd=Math.hypot(dx,dz),r=vh.S.r*.85+.35;if(dd<r&&dd>1e-3&&Math.abs(c.p.y-vh.p.y)<1.6){c.p.x=vh.p.x+dx/dd*r;c.p.z=vh.p.z+dz/dd*r;}}}
   if(state==='play'&&P.alive){const nv=P.mount?null:nearVeh(P.p,3.2);$('hint').textContent=P.mount?`E: ${P.mount.S.n}から降りる`:nv?`E: ${nv.S.n}に乗る`:'';
@@ -518,28 +600,32 @@ function step(dt){time+=dt;
   if(pickT>0){pickT-=dt;if(pickT<=0)$('pick').style.opacity=0;}
   if(P.hurtT>0){P.hurtT-=dt;if(P.hurtT<=0)$('vig').style.opacity=0;}
   const wa=Math.atan2(wind.x,wind.z)-P.yaw;$('warrow').style.transform=`rotate(${-wa*180/PI+180}deg)`;$('wspd').textContent=Math.hypot(wind.x,wind.z).toFixed(1)+' m/s';
-  const ring=BOW.cross?(P.nockT>0?1-P.nockT/(BOW.rep||BOW.reload):1):P.draw;$('ringv').setAttribute('stroke-dashoffset',(163.4*(1-ring)).toFixed(1));$('ringv').setAttribute('stroke',ring>=1?'#E8C21E':'#fff');}
-function playerStep(dt){const k=c=>keys.has(c),fwd=(k('ArrowUp')||k('KeyW')?1:0)-(k('ArrowDown')||k('KeyS')?1:0),side=(k('ArrowRight')||k('KeyD')?1:0)-(k('ArrowLeft')||k('KeyA')?1:0);
+  const W0=WK(),ring=W0.k==='bow'?(BOW.cross?(P.nockT>0?1-P.nockT/(BOW.rep||BOW.reload):1):P.draw):W0.k==='bomb'?P.draw:W0.k==='gun'?(P.nockT>0?clamp(1-P.nockT/GUNS[W0.g].rate,0,1):1):(P.nockT>0?clamp(1-P.nockT/.5,0,1):1);$('ringv').setAttribute('stroke-dashoffset',(163.4*(1-ring)).toFixed(1));$('ringv').setAttribute('stroke',ring>=1?'#E8C21E':'#fff');}
+function playerStep(dt){const W=WK(),k=c=>keys.has(c),fwd=(k('ArrowUp')||k('KeyW')?1:0)-(k('ArrowDown')||k('KeyS')?1:0),side=(k('ArrowRight')||k('KeyD')?1:0)-(k('ArrowLeft')||k('KeyA')?1:0);
   P.ch+=((P.crouch?.62:1)-P.ch)*Math.min(1,dt*10);
   let moving;
   if(P.mount){const vh=P.mount,y0=vh.yaw;driveVeh(vh,fwd,side,dt);P.yaw+=vh.yaw-y0;riderSync(P);P.ground=true;moving=Math.abs(vh.spd)*(vh.kind==='horse'?1:.3);}
   else{
-  const run=(k('ShiftLeft')||k('ShiftRight'))&&!P.drawing&&!P.crouch,inW=WATER!=null&&P.p.y<WATER+.1,sp=(P.crouch?2:run?7.5:4.4)*(P.drawing&&!BOW.cross?.55:1)*(P.slow>0?.45:1)*(inW?.6:1);
+  const run=(k('ShiftLeft')||k('ShiftRight'))&&!P.drawing&&!P.crouch,inW=WATER!=null&&P.p.y<WATER+.1,sp=(P.crouch?2:run?7.5:4.4)*(P.drawing&&W.k==='bow'&&!BOW.cross?.55:1)*(P.slow>0?.45:1)*(inW?.6:1);
   const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),wx=fx*fwd-fz*side,wz=fz*fwd+fx*side,l=Math.hypot(wx,wz)||1,mv=fwd||side?1:0;
   const acc=P.ground?12:2.5;P.v.x+=(wx/l*sp*mv-P.v.x)*Math.min(1,dt*acc);P.v.z+=(wz/l*sp*mv-P.v.z)*Math.min(1,dt*acc);
   P.v.y-=20*dt;P.p.addScaledVector(P.v,dt);const gy=groundY(P.p.x,P.p.z);if(P.p.y<=gy){P.p.y=gy;P.v.y=0;P.ground=true;}else if(P.p.y>gy+.3)P.ground=false;
   pushOut(P.p,.38,P.p.y);
   moving=Math.hypot(P.v.x,P.v.z);if(P.ground&&moving>.5){P.step+=dt*moving*1.6;if(P.step>PI){P.step-=PI;SND.step();}}}
-  P.nockT-=dt;P.kick*=Math.pow(.001,dt);
+  P.nockT-=dt;P.kick*=Math.pow(.001,dt);P.flash-=dt;if(P.swing>0)P.swing-=dt;
+  if(W.k==='bow'){
   if(BOW.cross){if(P.drawing&&P.nockT<=0&&P.arrows>0){shoot();if(!BOW.rep)P.drawing=false;}P.draw=0;}
-  else if(P.drawing&&P.arrows>0&&P.nockT<=0){if(P.draw===0)SND.creak();P.draw=Math.min(1,P.draw+dt/BOW.draw);P.hold+=dt;}else if(!P.drawing){P.draw=Math.max(0,P.draw-dt*4);P.hold=0;}
-  const shake=Math.max(0,P.hold-BOW.stab)*.012+(moving>5?.006:0);P.sway.set(Math.sin(time*7.3)*shake+Math.sin(time*1.3)*.002,Math.cos(time*6.1)*shake+Math.sin(time*1.7)*.002,0);
-  const fov=P.zoom?(BOW.fam>=4&&BOW.fam<=7?34:42):P.draw>.2?62:70;cam.fov+=(fov-cam.fov)*Math.min(1,dt*8);cam.updateProjectionMatrix();
+  else if(P.drawing&&P.arrows>0&&P.nockT<=0){if(P.draw===0)SND.creak();P.draw=Math.min(1,P.draw+dt/BOW.draw);P.hold+=dt;}else if(!P.drawing){P.draw=Math.max(0,P.draw-dt*4);P.hold=0;}}
+  else if(W.k==='gun'){P.draw=0;P.hold=0;if(P.drawing&&P.nockT<=0){if(P.ammo[W.g]>0){shootGun(W.g);if(!GUNS[W.g].auto)P.drawing=false;}else{P.drawing=false;pickMsg('弾がない！');}}}
+  else if(W.k==='sword'){P.draw=0;if(P.drawing&&P.nockT<=0){swingSword(P);P.drawing=false;}}
+  else{if(P.drawing&&P.ammo.bomb>0&&P.nockT<=0)P.draw=Math.min(1,P.draw+dt/.9);else if(!P.drawing)P.draw=0;}
+  const shake=Math.max(0,P.hold-(W.k==='bow'?BOW.stab:99))*.012+(moving>5?.006:0);P.sway.set(Math.sin(time*7.3)*shake+Math.sin(time*1.3)*.002,Math.cos(time*6.1)*shake+Math.sin(time*1.7)*.002,0);
+  const fov=P.zoom?(W.k==='gun'?(GUNS[W.g].zoom||50):W.k==='bow'?(BOW.fam>=4&&BOW.fam<=7?34:42):60):P.draw>.2&&W.k==='bow'?62:70;cam.fov+=(fov-cam.fov)*Math.min(1,dt*8);cam.updateProjectionMatrix();
   for(const ar of arrows){if(ar.fly||ar.g.parent!==scene||P.arrows>=40)continue;if(Math.abs(ar.p.x-P.p.x)<1.4&&Math.abs(ar.p.z-P.p.z)<1.4&&Math.abs(ar.p.y-P.p.y-.5)<2){scene.remove(ar.g);P.arrows++;pickMsg('矢を拾った +1');updHud();}}
-  for(let i=pickups.length-1;i>=0;i--){const q=pickups[i];if(q.p.distanceTo(P.p)<1.6&&P.arrows<40){scene.remove(q.m);pickups.splice(i,1);P.arrows=Math.min(40,P.arrows+q.n);pickMsg(`矢筒を拾った +${q.n}`);updHud();}}}
+  for(let i=pickups.length-1;i>=0;i--){const q=pickups[i];if(q.p.distanceTo(P.p)<1.6){scene.remove(q.m);pickups.splice(i,1);P.arrows=Math.min(40,P.arrows+q.n);for(const g in GUNS)P.ammo[g]=Math.min(GUNS[g].max,P.ammo[g]+GUNS[g].add);P.ammo.bomb=Math.min(8,P.ammo.bomb+1);pickMsg('補給を拾った（矢・弾・爆弾）');updHud();}}}
 function shoot(){const full=BOW.cross?1:P.draw;if(full<.12||P.arrows<=0){P.draw=0;return;}const pw=Math.pow(full,.85),v=BOW.speed*(.25+.75*pw);
   const n=BOW.multi||1;for(let i=0;i<n;i++){const off=(i-(n-1)/2)*.045;const dir=V(0,0,-1).applyEuler(new T.Euler(P.pitch+P.sway.y,P.yaw+PI+P.sway.x+off,0,'YXZ'));
-    const from=cam.position.clone().add(V(0,-.06,0)).addScaledVector(dir,.6);fire(from,dir.multiplyScalar(v),P,BOW);}
+    const from=eyePos().add(V(0,-.06,0)).addScaledVector(dir,.6);fire(from,dir.multiplyScalar(v),P,BOW);}
   P.arrows--;shots++;P.draw=0;P.hold=0;P.nockT=BOW.cross?(BOW.rep||BOW.reload):.45;P.kick=BOW.cross?.06:.02;updHud();}
 function enemyStep(e,dt){const a=e.a;
   if(e.dead){e.dead+=dt;a.root.rotation.x=Math.max(-PI/2,-e.dead*3);a.root.position.y=e.p.y+Math.min(.15,e.dead*.3);return;}
@@ -547,11 +633,17 @@ function enemyStep(e,dt){const a=e.a;
   e.tgtT-=dt;if(!e.tgt||!alive(e.tgt)||e.tgtT<=0)pickTarget(e);const t=e.tgt;
   const dist=t?e.p.distanceTo(t.p):999;e.seeT-=dt;if(e.seeT<=0){e.seeT=.35;if(t){const a1=e.p.clone();a1.y+=1.5;const b1=t.p.clone();b1.y+=1.5*(t.isP?P.ch:1);e.see=dist<115&&canSee(a1,b1);}else e.see=false;}
   e.cool-=dt;e.stag-=dt;const mv=V();
-  if(e.st==='aim'&&t){e.draw=Math.min(1,e.draw+dt/(e.bow.draw||.6));e.aimT-=dt;if(!e.see&&e.aimT<.5){e.st='move';e.draw=0;}
-    if(e.aimT<=0&&e.stag<=0){enemyShoot(e);e.st='move';e.draw=0;e.cool=rnd(1.3,2.8)-e.skill*.6;const s=Math.random()<.5?-1:1,sd=rnd(4,9);e.goal=e.p.clone().add(V(Math.cos(e.yaw)*s*sd,0,-Math.sin(e.yaw)*s*sd));}}
-  else{e.st='move';if(t&&e.see&&e.cool<=0&&dist<95&&dist>4){e.st='aim';e.aimT=(e.bow.cross?e.bow.reload*.8:e.bow.draw*1.3)+rnd(.4,1.1)-e.skill*.4;}
+  e.melee-=dt;if(e.swing>0)e.swing-=dt;
+  if(e.st==='aim'&&t){if(!e.gun)e.draw=Math.min(1,e.draw+dt/(e.bow.draw||.6));e.aimT-=dt;if(!e.see&&e.aimT<.5){e.st='move';e.draw=0;e.burst=0;}
+    else if(e.aimT<=0&&e.stag<=0){let done=true;if(e.gun==='mg'){if(!e.burst){e.burst=7;e.burstT=0;}e.burstT-=dt;if(e.burstT<=0){e.burstT=.1;enemyShoot(e);e.burst--;}done=e.burst<=0;}else enemyShoot(e);
+    if(done){e.st='move';e.draw=0;e.burst=0;e.cool=(e.gun?rnd(.7,1.8):rnd(1.3,2.8))-e.skill*.5;const s=Math.random()<.5?-1:1,sd=rnd(4,9);e.goal=e.p.clone().add(V(Math.cos(e.yaw)*s*sd,0,-Math.sin(e.yaw)*s*sd));}}}
+  else{e.st='move';
+    if(t&&dist<2.6&&e.melee<=0&&!e.mount&&Math.abs(t.p.y-e.p.y)<1.6){e.yaw=Math.atan2(t.p.x-e.p.x,t.p.z-e.p.z);swingSword(e);}
+    else if(t&&e.see&&e.bombs>0&&e.cool<=0&&dist>10&&dist<32&&!e.mount&&Math.random()<dt*.22)enemyBomb(e,t);
+    else if(t&&e.see&&e.cool<=0&&dist<e.range&&dist>(e.gun?2:4)){e.st='aim';e.aimT=(e.gun?GUNS[e.gun].aim+rnd(.2,.6)-e.skill*.3:(e.bow.cross?e.bow.reload*.8:e.bow.draw*1.3)+rnd(.4,1.1)-e.skill*.4);}
+    for(const b of bombs){const dx=e.p.x-b.p.x,dz=e.p.z-b.p.z,dd=Math.hypot(dx,dz)||.1;if(dd<7.5&&b.t<2.3){e.goal=V(e.p.x+dx/dd*11,0,e.p.z+dz/dd*11);break;}}
     let goal=e.goal;if(goal&&goal.distanceTo(e.p)<1.5){e.goal=goal=null;}
-    if(!goal&&t){if(!e.see||dist>70)goal=t.p;else if(dist<18)goal=e.p.clone().addScaledVector(e.p.clone().sub(t.p).normalize(),8);}
+    if(!goal&&t){if(!e.see||dist>Math.min(70,e.range*.8))goal=t.p;else if(dist<5&&!t.mount)goal=t.p;else if(dist<(e.gun==='shotgun'?6:18))goal=e.p.clone().addScaledVector(e.p.clone().sub(t.p).normalize(),8);}
     if(e.mount&&e.mount.kind==='car'&&t&&!t.mount&&e.see&&dist<45)goal=t.p;
     if(!e.mount&&!e.goal){const nv=nearVeh(e.p,25);if(nv&&(!e.see||dist>50)){if(nv.p.distanceTo(e.p)<2.6){mount(e,nv);}else goal=nv.p;}}
     if(!goal&&!t&&Math.random()<dt*.3)e.goal=goal=V(rnd(-100,100),0,rnd(-100,100));
@@ -566,6 +658,7 @@ function enemyStep(e,dt){const a=e.a;
   const face=t&&(e.st==='aim'||(e.see&&dist<60))?Math.atan2(t.p.x-e.p.x,t.p.z-e.p.z):sp>.3?Math.atan2(e.v.x,e.v.z):e.yaw;let d=face-e.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));e.yaw+=d*Math.min(1,dt*6);
   a.root.position.copy(e.p);a.root.rotation.set(0,e.yaw,0);
   a.up.rotation.x=(e.st==='aim'&&t?-Math.atan2(t.p.y-e.p.y,Math.max(5,dist))-dist*.004:0)+(e.stag>0?.3:0);poseArcher(a,e.draw,sp>.3?e.walk:0);
+  a.sw.visible=e.swing>0;if(e.swing>0)a.armR.rotation.x=-Math.sin((1-e.swing/.35)*PI)*1.6+.6;
   if(e.mount){if(e.mount.kind==='horse'){a.legs[0].rotation.set(-.5,0,-.55);a.legs[1].rotation.set(-.5,0,.55);}else{a.legs[0].rotation.set(-1.4,0,0);a.legs[1].rotation.set(-1.4,0,0);}}}
 
 /* ================= camera & loop ================= */
@@ -597,11 +690,11 @@ $('bows').onclick=e=>{const b=e.target.closest('button');if(b){selBow=+b.dataset
 menuMaps();menuBows();
 
 /* ================= game flow ================= */
-function reset(){for(const e of enemies)scene.remove(e.a.root);for(const a of arrows)a.g.parent&&a.g.parent.remove(a.g);for(const k of pickups)scene.remove(k.m);for(const vh of vehicles)scene.remove(vh.g);
-  vehicles=[];P.mount=null;enemies=[];arrows=[];pickups=[];score=0;kills=0;heads=0;shots=0;hits=0;longest=0;result=null;
-  Object.assign(P,{hp:100,arrows:BOW.multi>1?30:20,draw:0,drawing:false,nockT:0,hold:0,alive:true,crouch:false,ch:1,zoom:false,yaw:PI,pitch:0,burn:0,slow:0,rev:null});P.p.set(0,groundY(0,4),4);P.v.set(0,0,0);
-  spawnEnemies();spawnVehicles();updHud();banner(MAPS[curMap].name,'10人の射手とのバトルロイヤル — 最後の1人になれ！');}
-function begin(mi,bi){BOW=BOWS[bi];buildVM(BOW);if(mi!==curMap)buildWorld(mi);reset();state='play';}
+function reset(){for(const e of enemies)scene.remove(e.a.root);for(const a of arrows)a.g.parent&&a.g.parent.remove(a.g);for(const k of pickups)scene.remove(k.m);for(const vh of vehicles)scene.remove(vh.g);for(const b of bombs)scene.remove(b.m);
+  bombs=[];vehicles=[];P.mount=null;enemies=[];arrows=[];pickups=[];score=0;kills=0;heads=0;shots=0;hits=0;longest=0;result=null;
+  Object.assign(P,{hp:100,arrows:BOW.multi>1?30:20,draw:0,drawing:false,nockT:0,hold:0,alive:true,crouch:false,ch:1,zoom:false,yaw:PI,pitch:0,burn:0,slow:0,rev:null,swing:0,flash:0,ammo:{pistol:36,rifle:15,shotgun:16,mg:150,bomb:5}});P.p.set(0,groundY(0,4),4);P.v.set(0,0,0);
+  spawnEnemies();spawnVehicles();updHud();banner(MAPS[curMap].name,'10人とのバトルロイヤル — 1〜7で武器を切り替え。最後の1人になれ！');}
+function begin(mi,bi){BOW=BOWS[bi];WI=0;buildVM(BOW);if(mi!==curMap)buildWorld(mi);reset();state='play';}
 function start(){initAudio();if(AC&&AC.state==='suspended')AC.resume();$('menu').hidden=true;$('over').hidden=true;
   if(state==='paused'&&selMap===curMap&&BOWS[selBow]===BOW)state='play';else begin(selMap,selBow);try{R.domElement.requestPointerLock();}catch(e){}}
 function endMatch(win){if(result)return;result=win?'win':'lose';const left=enemies.filter(e=>!e.dead).length,rank=win?1:left+1;
@@ -616,17 +709,19 @@ $('next').onclick=()=>{selMap=(curMap+1)%MAPS.length;store.set('map',selMap);men
 $('tomenu').onclick=()=>{$('over').hidden=true;$('menu').hidden=false;$('start').textContent='クリックして開始';state='menu';menuMaps();};
 {const b=store.get('best',0);if(b)$('best').textContent='ベストスコア: '+b;}
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==R.domElement&&state==='play'){state='paused';$('menu').hidden=false;$('start').textContent='クリックして再開';P.drawing=false;keys.clear();}});
-addEventListener('mousemove',e=>{if(state!=='play'||document.pointerLockElement!==R.domElement)return;const s=P.zoom?.0011:.0022;P.yaw-=e.movementX*s;P.pitch=clamp(P.pitch-e.movementY*s,-1.45,1.45);});
+addEventListener('mousemove',e=>{if(state!=='play'||document.pointerLockElement!==R.domElement)return;const s=.0022*cam.fov/70;P.yaw-=e.movementX*s;P.pitch=clamp(P.pitch-e.movementY*s,-1.45,1.45);});
 addEventListener('mousedown',e=>{if(state!=='play'||document.pointerLockElement!==R.domElement)return;if(e.button===0)P.drawing=true;if(e.button===2)P.zoom=true;});
-addEventListener('mouseup',e=>{if(e.button===0){if(P.drawing&&state==='play'&&!BOW.cross)shoot();P.drawing=false;}if(e.button===2)P.zoom=false;});
+addEventListener('mouseup',e=>{if(e.button===0){if(P.drawing&&state==='play'){const W=WK();if(W.k==='bow'&&!BOW.cross)shoot();else if(W.k==='bomb')playerThrow();}P.drawing=false;}if(e.button===2)P.zoom=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{keys.add(e.code);if(state==='play'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(state!=='play')return;
+  {const m=/^Digit([1-7])$/.exec(e.code);if(m&&P.alive)setWeapon(+m[1]-1);}
   if(e.code==='KeyE'&&P.alive){if(P.mount)dismount(P);else{const nv=nearVeh(P.p,3.2);if(nv){mount(P,nv);riderSync(P);}}}
   if(P.mount)return;if(e.code==='Space'&&P.ground){P.v.y=6.2;P.ground=false;}if(e.code==='KeyC')P.crouch=!P.crouch;});
 addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('wheel',e=>{if(state!=='play'||!P.alive)return;setWeapon((WI+(e.deltaY>0?1:WEP.length-1))%WEP.length);},{passive:true});
 addEventListener('blur',()=>keys.clear());
 buildWorld(selMap);buildVM(BOWS[selBow]);requestAnimationFrame(loop);
-window.G={begin,step,P,keys,get enemies(){return enemies;},get vehicles(){return vehicles;},mount,dismount,riderSync,nearVeh,get arrows(){return arrows;},shoot,get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},BOWS,MAPS,R,scene,cam,buildWorld,H};
+window.G={begin,step,P,keys,get enemies(){return enemies;},get vehicles(){return vehicles;},get bombs(){return bombs;},setWeapon,shootGun,swingSword,playerThrow,mount,dismount,riderSync,nearVeh,get arrows(){return arrows;},shoot,get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},BOWS,MAPS,R,scene,cam,buildWorld,H};
 })();
 </script>
 </body>
