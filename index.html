@@ -1111,16 +1111,16 @@ function buildPlane(spec,color,num){
   const nl=L*(jet?.18:.08),ng=new T.ConeGeometry(fr,nl,18);ng.rotateX(Math.PI/2);add(ng,jet?MAT.steel:paint,0,fy,L*.32+nl/2);
   const can=add(new T.SphereGeometry(.55,16,10),glass,0,fy+fr*.72,L*(jet?.2:.1),false);can.scale.set(1,.75,jet?2.6:2);
   // wings
-  const wy=fy-fr*.3;
+  const wy=fy-fr*.3,wings=[];
   if(jet&&S.pv==='delta'){const sh=new T.Shape();sh.moveTo(0,L*.18);sh.lineTo(span/2,-L*.36);sh.lineTo(-span/2,-L*.36);sh.lineTo(0,L*.18);
     const dg=new T.ExtrudeGeometry(sh,{depth:.12,bevelEnabled:false});dg.rotateX(Math.PI/2);add(dg,paint,0,wy+.06,0);
     const fin=new T.Shape();fin.moveTo(0,0);fin.lineTo(-L*.22,0);fin.lineTo(-L*.34,1.9);fin.lineTo(-L*.27,1.9);fin.lineTo(0,0);const fgm=new T.ExtrudeGeometry(fin,{depth:.1,bevelEnabled:false});fgm.rotateY(-Math.PI/2);add(fgm,paint,-.05,fy+.3,-L*.2);
     for(const sx of[-1,1])add(B(.5,.6,L*.22),MAT.steel,sx*(fr+.2),fy-.1,L*.05,false);}
-  else if(jet){for(const sx of[-1,1]){const w=add(B(span/2,.12,L*.26),paint,sx*span/4,wy,-L*.1);w.rotation.y=sx*.38;}
+  else if(jet){for(const sx of[-1,1]){const w=add(B(span/2,.12,L*.26),paint,sx*span/4,wy,-L*.1);w.rotation.y=sx*.38;wings.push({m:w,sx});}
     for(const sx of[-1,1]){const f=add(B(.1,1.5,L*.12),paint,sx*.55,fy+1,-L*.42);f.rotation.z=sx*.28;
       add(B(1.9,.08,L*.09),paint,sx*1.1,fy+.05,-L*.42);
       add(B(.5,.6,L*.22),MAT.steel,sx*(fr+.2),fy-.1,L*.05,false);}}
-  else{add(B(span,.14,L*.17),paint,0,wy,L*.04);add(B(span*.38,.08,L*.1),paint,0,fy+.1,-L*.42);add(B(.1,1.3,L*.13),paint,0,fy+.75,-L*.42);
+  else{for(const sx of[-1,1])wings.push({m:add(B(span/2,.14,L*.17),paint,sx*span/4,wy,L*.04),sx});add(B(span*.38,.08,L*.1),paint,0,fy+.1,-L*.42);add(B(.1,1.3,L*.13),paint,0,fy+.75,-L*.42);
     for(const sx of[-1,1])add(B(.06,.04,L*.17),new T.MeshStandardMaterial({color:'#B8352B',roughness:.5}),sx*span*.35,wy+.08,L*.04,false);
     if(S.pv==='bi'){const ty=fy+fr+.75;add(B(span*.95,.12,L*.16),paint,0,ty,L*.07);for(const sx of[-1,1])for(const dz of[-.06,.12])add(B(.06,ty-wy,.06),MAT.steel,sx*span*.34,(ty+wy)/2,L*dz+L*.03,false);
       add(B(.06,ty-fy,.06),MAT.steel,0,(ty+fy)/2+.2,L*.12,false);}}
@@ -1172,7 +1172,7 @@ function buildPlane(spec,color,num){
   fixMats(root);
   const dummyB=new T.Mesh(B(.01,.01,.01),MAT.plastic);dummyB.visible=false;tilt.add(dummyB);
   return{root,tilt,paint,glass,body:fus,cabin:null,bumpF:dummyB,bumpR:dummyB,wheels,deform:[{m:fus,orig:Float32Array.from(fus.geometry.attributes.position.array)}],
-    hitY:fy,wr:.4,flash:[],prop,props,burner,plane:true,barrel:gunG,barZ:0,H:fy+1.9,cab:{y0:fy+.05,ch:.75,cl:1.8,cz:L*(jet?.2:.1)+.3,tx:.9,fr:1,open:true}};
+    hitY:fy,wr:.4,flash:[],prop,props,burner,plane:true,wings,barrel:gunG,barZ:0,H:fy+1.9,cab:{y0:fy+.05,ch:.75,cl:1.8,cz:L*(jet?.2:.1)+.3,tx:.9,fr:1,open:true}};
 }
 function buildTank(spec,color,num){
   const S=spec,L=S.L,W=S.W,root=new T.Group(),tilt=new T.Group();root.add(tilt);
@@ -1537,6 +1537,7 @@ function drive(c,dt){
   vf=c.vx*f.x+c.vz*f.z;
   const delta=.58/(1+Math.abs(vf)/16)*c.steer*(wl&&wl.front?Math.max(.3,1-wl.front*.4):1);
   let wd=vf*Math.tan(delta)/c.wb;if(inp.hb)wd*=1.5;
+  if(c.wg&&fl&&c.y>.5){wd=wd*(c.wg.n>1?.25:.6)+c.wg.side*.75+Math.sin(time*2.7+c.id)*.4*c.wg.n;}
   c.w+=(wd-c.w)*Math.min(1,dt*(inp.hb?2.2:sl?1.1:6.5));
   if(c.spinT>0&&c.alive)c.w=c.spinDir*(4+c.spinT*7);
   // on spilled fuel the tail steps out and the car wanders
@@ -1548,13 +1549,14 @@ function drive(c,dt){
   // aircraft: lift above take-off speed, spring toward cruising altitude
   // once airborne a plane stays up (even with an empty tank) until it is shot, or the pilot brakes to land
   if(fl&&c.alive){if(!c.flying&&c.y>2.5&&!c.shotDown){c.flying=true;if(c.isP)toast('離陸！ 燃料が切れても飛び続ける · [S] で着陸');}
-    if(c.flying&&!c.shotDown&&!c.spec.invul&&c.hp<(c.hpPrev??c.hp)-.8&&phase==='play'){c.shotDown=true;c.flying=false;c.w+=rnd(-1.5,1.5);
+    if(c.flying&&!c.shotDown&&!c.spec.invul&&!c.spec.tough&&c.hp<(c.hpPrev??c.hp)-.8&&phase==='play'){c.shotDown=true;c.flying=false;c.w+=rnd(-1.5,1.5);
       if(c.isP){feed('被弾！ エンジンをやられた — 墜落する');shake=Math.max(shake,.8);}else if(Math.hypot(c.x-player.x,c.z-player.z)<70)feed(`#${c.num} を撃墜！`);}
     c.hpPrev=c.hp;}
-  if(fl&&c.alive&&c.flying){const land=inp.t<0,tgt=land?0:fl.alt;c.vy+=(9.8+(tgt-c.y)*3-c.vy*1.8)*dt;
+  if(c.wg&&c.wg.n>1&&c.flying){c.flying=false;c.shotDown=true;c.w+=rnd(-2,2);}
+  if(fl&&c.alive&&c.flying){const land=inp.t<0,tgt=land?0:fl.alt*(c.wg?.55:1)+(c.wg?Math.sin(time*1.9+c.id)*1.6:0);c.vy+=(9.8+(tgt-c.y)*3-c.vy*1.8)*dt;
     if(!land&&vf<fl.v+4){c.vx+=f.x*c.eng*dt;c.vz+=f.z*c.eng*dt;}
     if(land&&c.y<.5){c.flying=false;if(c.isP)toast('着陸');}}
-  else if(fl&&c.alive&&!c.shotDown&&c.fuel>0&&vf>fl.v){const lift=clamp((vf-fl.v)/6,0,1);c.vy+=(9.8+(fl.alt*lift-c.y)*3-c.vy*1.8)*dt;}
+  else if(fl&&c.alive&&!c.shotDown&&c.fuel>0&&vf>fl.v&&!(c.wg&&c.wg.n>1)){const lift=clamp((vf-fl.v)/6,0,1);c.vy+=(9.8+(fl.alt*lift-c.y)*3-c.vy*1.8)*dt;}
   if(EV.under&&c.spec.ship&&c.alive){if(c.depthT==null)c.depthT=c.y;c.vy+=(9.8+(c.depthT-c.y)*1.6-c.vy*1.8)*dt;}
   if(EV.under&&c.spec.ship&&!c.alive)c.vy+=7*dt;
   if(c.shotDown){c.vy-=5*dt;if(Math.random()<.7)part(Math.random()<.4?'fire':'black',c.x,c.y+1,c.z,rnd(-.5,.5),rnd(.5,1.5),rnd(-.5,.5),rnd(.6,1.2),rnd(.8,1.6));}
@@ -1689,6 +1691,13 @@ function partsOff(c,lx,lz,dirx,dirz,sp){
     m.geometry.boundingBox.getSize(_bv);scene.attach(m);
     debris.push({m,x:m.position.x,y:m.position.y,z:m.position.z,vx:c.vx*.6-dirx*rnd(2,5)+rnd(-2,2),vy:rnd(2.5,6)+sp*.12,vz:c.vz*.6-dirz*rnd(2,5)+rnd(-2,2),
       sx:rnd(-9,9),sy:rnd(-9,9),sz:rnd(-9,9),h:Math.max(.04,Math.min(_bv.x,_bv.y,_bv.z)*.5),life:40});}
+  // planes: a hard hit can tear a whole wing off — the plane then rolls and pulls to that side
+  if(g.plane&&g.wings&&g.wings.length&&!c.spec.invul&&sp>9&&Math.random()<(c.spec.tough?.2:.35)){let wi=-1,wd=1e9;
+    g.wings.forEach((w,i)=>{const d=Math.hypot(w.m.position.x-lx,w.m.position.z-lz);if(d<wd){wd=d;wi=i;}});
+    if(wi>=0){const w=g.wings.splice(wi,1)[0];const wg=c.wg||(c.wg={n:0,side:0});wg.n++;wg.side+=w.sx;scene.attach(w.m);
+      debris.push({m:w.m,x:w.m.position.x,y:w.m.position.y,z:w.m.position.z,vx:c.vx*.6-dirx*rnd(3,6),vy:rnd(3,7),vz:c.vz*.6-dirz*rnd(3,6),sx:rnd(-4,4),sy:rnd(-4,4),sz:rnd(-4,4),h:.1,life:45});
+      for(let i=0;i<12;i++)part('spark',w.m.position.x,w.m.position.y,w.m.position.z,rnd(-5,5),rnd(1,5),rnd(-5,5),rnd(.3,.6),rnd(.05,.1));
+      if(c.isP)feed(wg.n>1?'両方の翼がなくなった！ ほとんど操縦できない':(w.sx>0?'左':'右')+'の翼が取れた！ 機体が傾いてまっすぐ飛べない');}}
   // hard side hits can knock a wheel clean off
   if(sp>11&&!g.bike&&!g.tank&&!g.plane&&!g.rail&&g.wheels.length>=4&&Math.random()<.3){let wi=-1,wd=1e9;
     g.wheels.forEach((w,i)=>{const d=Math.hypot(w.piv.position.x-lx,w.piv.position.z-lz);if(d<wd){wd=d;wi=i;}});
@@ -1730,11 +1739,24 @@ function wreck(c,by){
     msg(['撃破！','ダブルキル！','トリプルキル！','メガキル！','止められない！'][Math.min(4,n-1)],1.3);slowT=Math.max(slowT,.9);cheerSnd(1);}}
   explode(c,by);
   feed(c.isP?'あなたの車が大破しました':by&&by.isP?`#${c.num} を撃破`:`#${c.num} が大破`);
-  if(c.isP&&!foot&&phase==='play'){spawnFoot(true);feed('車から脱出した！ 歩いて戦い続けよう（体力が0になると負け）');}
+  if(c.isP&&!foot&&phase==='play'&&!c.escape&&!EV.under){c.needEsc=1;feed('脱出用小型戦闘機で空へ飛び出した！ まだ戦える（戦闘機が大破すると歩いて戦う）');}
+  else if(c.isP&&!foot&&phase==='play'){spawnFoot(true);feed('車から脱出した！ 歩いて戦い続けよう（体力が0になると負け）');}
   else if(c.isP&&foot&&foot.hp>0)feed('車は大破したが、あなたは生きている！ 歩いて戦い続けよう');
-  if(c.isP&&!(foot&&foot.hp>0))c.rank=cars.filter(x=>x.alive).length+1;else if(c.isP)c.rank=0;
-  if(playerOut()||cars.filter(x=>x.alive&&!x.isP).length<1)setTimeout(finish,1800);
+  if(c.isP&&!(foot&&foot.hp>0)&&!c.needEsc)c.rank=cars.filter(x=>x.alive).length+1;else if(c.isP)c.rank=0;
+  if((playerOut()&&!c.needEsc)||cars.filter(x=>x.alive&&!x.isP).length<1)setTimeout(finish,1800);
+  if(c.needEsc){c.needEsc=0;spawnEscape(c);}
 }
+/* ---------- escape mini car: pops out when the player's car is wrecked ---------- */
+const ESC=mk({id:'escape',cat:'plane',name:'脱出用小型戦闘機',sub:'大破したときに空へ飛び出す小型ジェット戦闘機。小さいがとても頑丈で、1発では撃墜されない。F キーで自動照準の機関銃と機関砲を撃つ。',price:0,L:7.5,W:1.5,span:6.5,m:2600,vmax:50,eng:19,grip:1,armor:.25,ammoK:.6,paint:'#E8C21E',plane:1,jet:1,pv:'jet',tough:1,fly:{v:17,alt:9},gear:1.3,gun:{reload:.1,dmg:7,mg:1,aim:1},guns:[{reload:1.2,dmg:45,aim:1,cannon:1}]});ESC.tier=1;
+function spawnEscape(o){const spec=ESC,r=rt(o),off=o.W/2+2.4;let x=o.x-r.x*off,z=o.z-r.z*off;if(ARENA.f(x,z)>-1){x=o.x+r.x*off;z=o.z+r.z*off;}
+  const c={...carPhys(spec),id:o.id,isP:true,escape:true,color:spec.paint,num:o.num,x,z,vx:Math.sin(o.a)*(spec.fly.v+6),vz:Math.cos(o.a)*(spec.fly.v+6),a:o.a,w:0,y:Math.max(4,o.y||0),vy:6,flying:true,pitch:0,roll:0,steer:0,hp:200,hpMax:200,alive:true,
+    fuel:1,fuelCap:Math.round(20+spec.m*.022),lowWarn:0,dealt:o.dealt,kills:o.kills,zone:{front:0,rear:0},in:{t:0,s:0,hb:false},slip:0,vf:0,lastVf:0,smokeT:0,wreckT:0,reload:0,nitro:1,shield:3,streak:o.streak,lastKill:o.lastKill,bonus:o.bonus,item:o.item,itemN:o.itemN,bolts:o.bolts,boltCash:o.boltCash,boltGot:o.boltGot,ammo:100,drift:0,rollT:0,aiUseT:0,spinT:0,spinDir:1,turboT:0,megaT:0,starT:0,zapT:0,gs:1,
+    ai:{tgt:null,rt:0,stuck:0,rev:0,skill:1.4*EV.skill,agg:2*EV.agg},g:buildCar(spec,spec.paint,o.num)};
+  c.g.loose=looseList(c.g);Object.assign(c,{m0:c.m,I0:c.I,rad0:c.rad,cr0:c.cr.slice(),L0:c.L,W0:c.W});
+  o.isP=false;o.exP=true;const i=cars.indexOf(o);cars[i]=c;cars.push(o);scene.add(c.g.root);player=c;player.g.cockpit=buildCockpit(player);
+  for(const k of cars)if(k.ai&&k.ai.tgt===o)k.ai.tgt=null;
+  for(let i=0;i<14;i++)part('spark',x,1,z,rnd(-5,5),rnd(2,7),rnd(-5,5),rnd(.3,.6),rnd(.05,.1));
+  msg('脱出！',1.2);}
 const playerOut=()=>!player.alive&&!(foot&&foot.hp>0);
 // the person on foot died (car may already be a wreck)
 function footDie(by){if(player.alive){wreck(player,by);return;}if(phase!=='play')return;player.rank=cars.filter(x=>x.alive).length+1;setTimeout(finish,1800);}
@@ -2249,7 +2271,7 @@ function syncCars(dt){
     if(c.starT>0){g.paint.emissive.setHSL((time*2.5)%1,1,.45);g.paint.emissiveIntensity=.9;g.starOn=1;}else if(g.starOn){g.starOn=0;g.paint.emissive.setRGB(0,0,0);}
     if(g.flip){g.flip.position.y=c.y+g.hc;g.flip.rotation.set(c.rx,0,c.rz);g.tilt.position.y=-g.hc;}else g.tilt.position.y=c.y;
     if(c.sink)g.tilt.position.y-=c.sink;
-    g.tilt.rotation.set(c.pitch,0,c.roll);
+    g.tilt.rotation.set(c.pitch,0,c.roll+(c.wg&&c.y>.5?-c.wg.side*.45*(c.wg.n>1?0:1)+Math.sin(time*3.3+c.id)*.12:0));
     for(const w of g.wheels){if(w.front)w.piv.rotation.y=c.steer*.5;w.spin.rotation.x+=c.vf*dt/(w.r||g.wr);}
     if(g.flash.length)g.flash.forEach((m,i)=>m.emissiveIntensity=c.alive?((Math.floor(time*6)+i)%2?3:.15):0);
     if(g.drum&&c.alive)g.drum.rotation.z+=dt*(c.spec.rail?6+Math.abs(c.vf)*.6:1.6);
