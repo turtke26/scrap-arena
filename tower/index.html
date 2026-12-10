@@ -100,7 +100,7 @@ canvas{display:block;width:100%;height:100%}
     <b>1〜9・0・ホイール</b><span>下で選んだ10種の武器を持ちかえ（手榴弾は左クリック長押しで遠くへ。ロケット・グレネードはやぐらを壊せる）</span>
     <b>E</b><span>自分のやぐらの扉を開ける・閉める（はしごを登り降りするときは開ける。閉めておくと敵が入れないが、攻撃されると壊れる）</span>
     <b>F 長押し</b><span>扉のそばで扉を修理する。壊れた扉も作り直せる（修理中は撃てない。波をクリアしても自動で直る）</span>
-    <b>仲間</b><span>あなたのやぐらには強い仲間が4人（青いヘルメット・体力200・金色の伝説の銃）。いっしょに敵を撃ちます。仲間も撃たれると体力が減り、やられることがあります（少しずつ回復。やられた仲間は次の波で援軍が来る）</span>
+    <b>仲間</b><span>あなたのやぐらには強い仲間が4人（青いヘルメット・体力200・金色の伝説の銃）。やぐらの上を歩きまわり、敵のいる側の手すりへ移動して撃ちます。仲間も撃たれると体力が減り、やられることがあります（少しずつ回復。やられた仲間は次の波で援軍が来る）</span>
     <b>体力</b><span>少しずつ回復します（しばらく撃たれないでいると速く回復）</span>
     <b>Esc</b><span>一時停止</span>
   </div>
@@ -471,7 +471,8 @@ function bulletStep(b,dt){b.t+=dt;const a=b.p.clone();b.v.y-=b.grav*dt;if(b.drag
   return b.t<(b.ex?8:3);}
 function impact(b,s,q){if(b.ex){explode(q,b.own,b.ex.dmg,b.ex.rad,b.ex.twd);return;}
   if(s===GROUND){puff(q,'#6E5A3E',6,1.2,.5);SND.thunk(q,.5);}
-  else if(s.door){puff(q,'#9AA2AC',6,1.2,.4);SND.thunk(q,.9);damageDoor(b.dmg*.5*b.twd,b.own);}
+  else if(s.door){puff(q,'#9AA2AC',6,1.2,.4);SND.thunk(q,.9);if(!b.own.ally)damageDoor(b.dmg*.5*b.twd,b.own);}
+  else if(s.tower&&b.own.ally&&s.tower.mine){puff(q,'#9AA2AC',4,1,.3);SND.thunk(q,.6);}
   else if(s.tower){puff(q,'#A88458',6,1.2,.5);SND.thunk(q,.8);damageTower(s.tower,b.dmg*.03*b.twd,b.own);}
   else{puff(q,s.kind==='rock'?'#9A9890':'#7A5A3A',5,1.2,.4);SND.thunk(q,.6);}}
 
@@ -513,6 +514,15 @@ function enemyShoot(e,tp,tg){tg=tg||P;const from=eye(e);from.y-=.08;const dist=f
   const err=(e.kind==='tower'?.011:.022)*(1.25-e.skill*.6)*(1+dist/150)*(tg.isP&&P.crouch?1.2:1)*(Math.hypot(tg.v.x,tg.v.z)>3?1.6:1),dir=aim.sub(from).normalize();
   dir.x+=randn()*err;dir.y+=randn()*err*.7;dir.z+=randn()*err;dir.normalize();
   fireBullet(from,dir,Object.assign({},w,{dmg:e.gw?e.gw.dmg:e.kind==='tower'?55:16}),e);shotSnd(from,e.kind==='tower'?1.1:.85);puff(from.clone().addScaledVector(dir,.7),'#FFD27A',2,.3,.06,1.5,0);}
+// allies walk around on top of my tower: to the railing facing their target, or patrol when idle
+function allyMove(e,dt){const t=myTower,m=t.half-.55;if(!t.alive)return;e.repT=(e.repT==null?rnd(1,3):e.repT)-dt;
+  if(e.repT<=0||!e.goal){e.repT=e.tgt?rnd(2.5,5):rnd(4,8);const ang=e.tgt?Math.atan2(e.tgt.p.x-t.x,e.tgt.p.z-t.z)+(e.slot-1.5)*.3:rnd(0,PI*2);
+    let x=Math.sin(ang),z=Math.cos(ang);const k=m/Math.max(Math.abs(x),Math.abs(z));x*=k;z*=k;if(z>m-.6&&Math.abs(x)<1.1)x=x<0?-1.3:1.3;e.goal=V(t.x+x,0,t.z+z);}
+  const dx=e.goal.x-e.p.x,dz=e.goal.z-e.p.z,d=Math.hypot(dx,dz),sp=e.st==='hide'?2.4:1.3,tx=d>.25?dx/d*sp:0,tz=d>.25?dz/d*sp:0;
+  e.v.x+=(tx-e.v.x)*Math.min(1,dt*8);e.v.z+=(tz-e.v.z)*Math.min(1,dt*8);e.p.x+=e.v.x*dt;e.p.z+=e.v.z*dt;
+  for(const o of [P,...allies]){if(o===e||!aliveC(o))continue;const ox=e.p.x-o.p.x,oz=e.p.z-o.p.z,od=Math.hypot(ox,oz);if(od<.7&&od>1e-4&&Math.abs(o.p.y-e.p.y)<1){e.p.x+=ox/od*(.7-od)*.5;e.p.z+=oz/od*(.7-od)*.5;}}
+  pushOut(e.p,.3,e.p.y,e.p.y+1.7);e.p.x=clamp(e.p.x,t.x-t.half+.35,t.x+t.half-.35);e.p.z=clamp(e.p.z,t.z-t.half+.35,t.z+t.half-.35);e.p.y=groundAt(e.p.x,e.p.z,e.p.y+.3);
+  const ox=e.p.x-t.x,oz=e.p.z-t.z,ol=Math.hypot(ox,oz)||1,lx=t.x+ox/ol*60,lz=t.z+oz/ol*60;e.lookT.p.set(lx,H(lx,lz),lz);}
 function enemyStep(e,dt){const a=e.a;
   if(e.ally&&!e.dead&&state==='play'){e.calm=(e.calm||0)+dt;if(e.hp<e.max)e.hp=Math.min(e.max,e.hp+(e.calm>4?8:2)*dt);}
   if(e.dead){e.dead+=dt;if(e.fallTw&&e.p.y>H(e.p.x,e.p.z)){e.vy=(e.vy||0)-18*dt;e.p.y=Math.max(H(e.p.x,e.p.z),e.p.y+e.vy*dt);}
@@ -526,7 +536,7 @@ function enemyStep(e,dt){const a=e.a;
   let mv=V(),aim=false,walk=0;
   if(e.climb){const L=e.climb;if(!L.tower.alive){e.climb=null;}else{e.p.x=L.x;e.p.z=L.z;e.p.y+=2.2*dt;e.yaw=PI;const dr=L.tower.door;if(dr&&!dr.open&&!dr.broken&&e.p.y>=L.top-.35){e.p.y=L.top-.35;e.bash=(e.bash||0)+dt;if(e.bash>.6){e.bash=0;if(!dr.warn){dr.warn=1;feed('敵が扉を叩いている！');}damageDoor(22,e);SND.thunk(doorCenter(),1);puff(doorCenter(),'#9AA2AC',3,1,.3);}}
       else if(e.p.y>=L.top){e.p.y=L.top;e.p.z=L.z-1.2;e.climb=null;e.tw=L.tower;}a.root.position.copy(e.p);a.root.rotation.set(0,e.yaw,0);poseSoldier(a,1,time*8,false,0);return;}}
-  if(e.kind==='tower'){
+  if(e.kind==='tower'){if(e.ally){allyMove(e,dt);walk=Math.hypot(e.v.x,e.v.z);e.walk+=dt*walk*2.6;}
     if(e.st==='hide'){e.ch+=(.55-e.ch)*Math.min(1,dt*8);e.stT-=dt;if(e.stT<=0&&e.stag<=0){e.st='aim';e.stT=rnd(.9,1.8)-e.skill*.4;}}
     else{e.ch+=(1-e.ch)*Math.min(1,dt*8);aim=true;e.stT-=dt;if(e.stT<=0){if(e.see&&e.stag<=0){enemyShoot(e,tp,T0);for(let k=1;k<(ABURST[e.wk]||1);k++)enemyShoot(e,tp,T0);}e.st='hide';e.stT=rnd(1.6,4)*(e.see?1:1.6)*(e.ally?.45:1);}}}
   else{const onT=e.tw&&e.tw.alive&&e.p.y>e.tw.base+1;
