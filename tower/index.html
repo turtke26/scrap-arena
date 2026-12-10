@@ -27,6 +27,7 @@ canvas{display:block;width:100%;height:100%}
 #bl{left:16px;bottom:16px;width:250px}#br{right:16px;bottom:16px;text-align:right;min-width:200px}
 .bar{height:10px;background:#3a3a34;border-radius:5px;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;width:100%;transition:width .15s}
+#allies{margin-top:6px}.al{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:3px}.al span{width:5.2em;white-space:nowrap}.al i{flex:1;height:6px;background:#3a3a34;border-radius:3px;overflow:hidden}.al b{display:block;height:100%;background:#5A9AE0}.al.dead span{color:#888;text-decoration:line-through}
 #hpf{background:linear-gradient(90deg,#C8402E,#E8A13A)}#twf{background:linear-gradient(90deg,#7A5A30,#C8A060)}
 .big{font-size:26px;font-weight:800}
 #msg{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:40px;font-weight:900;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .3s}
@@ -85,7 +86,7 @@ canvas{display:block;width:100%;height:100%}
   <div class="panel" id="tl">第 <span class="big" id="wave">1</span> 波 ・ 敵 <span class="big" id="left">0</span></div>
   <div class="panel" id="tr">スコア <span class="big" id="score">0</span></div>
   <div class="panel" id="bl"><div>体力 <b id="hp">100</b><span id="regen" style="color:#7AE07A;font-size:12px;display:none"></span></div><div class="bar"><i id="hpf"></i></div>
-    <div style="margin-top:6px">自分のやぐら 耐久 <b id="tw">100</b>%</div><div class="bar"><i id="twf"></i></div><div style="margin-top:6px">扉 <b id="door">閉まっている</b></div></div>
+    <div style="margin-top:6px">自分のやぐら 耐久 <b id="tw">100</b>%</div><div class="bar"><i id="twf"></i></div><div style="margin-top:6px">扉 <b id="door">閉まっている</b></div><div id="allies"></div></div>
   <div class="panel" id="br"><div id="wn">狙撃ライフル</div><div><span class="big" id="mag">5</span> / <span id="res">35</span></div></div>
   <div id="feed"></div><div id="msg"></div><div id="sub"></div><div id="hint"></div><div id="wbar"></div>
 </div>
@@ -99,6 +100,7 @@ canvas{display:block;width:100%;height:100%}
     <b>1〜9・0・ホイール</b><span>下で選んだ10種の武器を持ちかえ（手榴弾は左クリック長押しで遠くへ。ロケット・グレネードはやぐらを壊せる）</span>
     <b>E</b><span>自分のやぐらの扉を開ける・閉める（はしごを登り降りするときは開ける。閉めておくと敵が入れないが、攻撃されると壊れる）</span>
     <b>F 長押し</b><span>扉のそばで扉を修理する。壊れた扉も作り直せる（修理中は撃てない。波をクリアしても自動で直る）</span>
+    <b>仲間</b><span>あなたのやぐらには仲間が4人（青いヘルメット）。いっしょに敵を撃ちます。仲間も撃たれると体力が減り、やられることがあります（少しずつ回復。やられた仲間は次の波で援軍が来る）</span>
     <b>体力</b><span>少しずつ回復します（しばらく撃たれないでいると速く回復）</span>
     <b>Esc</b><span>一時停止</span>
   </div>
@@ -196,7 +198,7 @@ const DOORM=new T.MeshStandardMaterial({roughness:.4,metalness:.45,map:canvasTex
 const EMBLEM=new T.MeshStandardMaterial({roughness:.5,emissive:'#300804',map:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#9A1A14';x.fillRect(0,0,w,h);x.fillStyle='#F2C84A';x.font='bold 84px "Hiragino Mincho ProN",serif';x.textAlign='center';x.textBaseline='middle';x.fillText('守',w/2,h/2+4);})});
 const MYFLAG=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.8,map:canvasTex(256,160,(x,w,h)=>{x.fillStyle='#1E4A9A';x.fillRect(0,0,w,h);x.fillStyle='#E2B13C';x.fillRect(0,h*.4,w,h*.2);x.beginPath();x.arc(w*.3,h/2,34,0,7);x.fill();x.fillStyle='#1E4A9A';x.beginPath();x.arc(w*.3,h/2,22,0,7);x.fill();})});
 let towers=[];
-function buildTower(x,z,h,mine){const base=H(x,z),half=mine?3:2.3,g=new T.Group();g.position.set(x,base,z);scene.add(g);
+function buildTower(x,z,h,mine){const base=H(x,z),half=mine?4.5:2.3,g=new T.Group();g.position.set(x,base,z);scene.add(g);
   const tw={x,z,base,h,top:base+h,half,g,boxes:[],hp:mine?4000:700,max:mine?4000:700,alive:true,mine,fall:-1,ax:V(),av:0,ang:0,ladder:null};
   const mesh=(geo,mat,lx,ly,lz,rx=0,rz=0)=>{const m=new T.Mesh(geo,mat);m.position.set(lx,ly,lz);m.rotation.set(rx,0,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
   const box=(lx0,ly0,lz0,lx1,ly1,lz1,kind)=>{const b=addBox({x0:x+lx0,y0:base+ly0,z0:z+lz0,x1:x+lx1,y1:base+ly1,z1:z+lz1,kind,tower:tw});tw.boxes.push(b);return b;};
@@ -237,13 +239,13 @@ function buildTower(x,z,h,mine){const base=H(x,z),half=mine?3:2.3,g=new T.Group(
     const db=box(-.5,h,half-.12,.5,h+DH,half,'door');db.door=true;
     tw.door={g:dg,box:db,hp:1200,max:1200,open:false,ang:0,broken:false,vy:0,warn:0};}
   // roof
-  if(mine){const r1=half*1.62,cr=r1*Math.SQRT1_2;
-    mesh(new T.ConeGeometry(r1,1.3,4),ROOFR,0,ph+.55,0).rotation.y=PI/4;mesh(new T.BoxGeometry(half*1.1,1,half*1.1),STEEL,0,ph+1.4,0);
-    mesh(new T.ConeGeometry(half*.95,1.5,4),ROOFR,0,ph+2.55,0).rotation.y=PI/4;mesh(new T.CylinderGeometry(.05,.09,.9,8),GOLD,0,ph+3.6,0);mesh(new T.SphereGeometry(.2,12,10),GOLD,0,ph+4.1,0);
+  if(mine){const r1=half*1.45,cr=r1*Math.SQRT1_2;
+    mesh(new T.ConeGeometry(r1,1.3,4),ROOFR,0,ph+.55,0).rotation.y=PI/4;mesh(new T.BoxGeometry(half*.85,1,half*.85),STEEL,0,ph+1.4,0);
+    mesh(new T.ConeGeometry(half*.78,1.5,4),ROOFR,0,ph+2.55,0).rotation.y=PI/4;mesh(new T.CylinderGeometry(.05,.09,.9,8),GOLD,0,ph+3.6,0);mesh(new T.SphereGeometry(.2,12,10),GOLD,0,ph+4.1,0);
     for(const sx of[-1,1])for(const sz of[-1,1]){mesh(new T.SphereGeometry(.14,10,8),GOLD,sx*cr,ph-.05,sz*cr);const lx=sx*cr*.92,lz=sz*cr*.92;
       mesh(new T.CylinderGeometry(.02,.02,.5,4),STEEL,lx,ph-.35,lz);mesh(new T.CylinderGeometry(.2,.2,.06,8),GOLD,lx,ph-.58,lz);const ln=mesh(new T.CylinderGeometry(.16,.16,.42,8),LANT,lx,ph-.82,lz);ln.castShadow=false;mesh(new T.CylinderGeometry(.2,.2,.05,8),GOLD,lx,ph-1.05,lz);}
     box(-half-.6,ph-.1,-half-.6,half+.6,ph+3.3,half+.6,'roof');
-    const pl=new T.PointLight('#FFB060',1.2,16,2);pl.position.set(0,ph-.6,0);g.add(pl);
+    const pl=new T.PointLight('#FFB060',.5,14,2);pl.position.set(0,ph-.6,0);g.add(pl);
     for(const [lx,lz,ry] of[[0,-half-.04,PI],[half+.04,0,PI/2],[-half-.04,0,-PI/2]]){const m=mesh(new T.PlaneGeometry(1.5,2.8),BANNER,lx,h-1.9,lz);m.rotation.y=ry;m.castShadow=false;
       const rod=mesh(new T.BoxGeometry(1.7,.07,.07),GOLD,lx,h-.48,lz);rod.rotation.y=ry;}}
   else{const rf=mesh(new T.ConeGeometry(half*1.62,1.7,4),ROOF,0,ph+.8,0);rf.rotation.y=PI/4;box(-half-.3,ph-.1,-half-.3,half+.3,ph+.9,half+.3,'roof');}
@@ -256,7 +258,7 @@ function buildTower(x,z,h,mine){const base=H(x,z),half=mine?3:2.3,g=new T.Group(
   else{mesh(new T.CylinderGeometry(.03,.03,2,6),WOOD2,0,ph+2.4,0);tw.flag=mesh(new T.PlaneGeometry(.9,.55),new T.MeshStandardMaterial({color:'#B8302A',side:T.DoubleSide,roughness:.8}),.45,ph+3.1,0);}
   towers.push(tw);return tw;}
 const myTower=buildTower(0,0,14,true);
-const FAC=[{n:'赤軍',u:['#7A4A3A','#6E4436'],h:'#B8302A'},{n:'緑軍',u:['#4E6A3A','#56703E'],h:'#3E8A2E'}];
+const FAC=[{n:'赤軍',u:['#7A4A3A','#6E4436'],h:'#B8302A'},{n:'緑軍',u:['#4E6A3A','#56703E'],h:'#3E8A2E'},{n:'味方',u:['#3A4E7A','#36507E'],h:'#2E5AA8'}];
 for(let i=0;i<8;i++){const a=i/8*PI*2+rnd(-.25,.25),d=rnd(65,150);const t=buildTower(Math.sin(a)*d,Math.cos(a)*d,rnd(10,18),false);t.fac=i%2;t.flag.material.color.set(FAC[t.fac].h);}
 
 /* ================= trees / rocks / grass ================= */
@@ -336,7 +338,7 @@ function poseSoldier(a,ch,walk,aim,pitch){const crouch=ch<.9;a.up.position.y=.88
   a.arms.rotation.x=aim?-pitch:.5;a.up.rotation.x=aim?0:.08;}
 
 /* ================= player ================= */
-const P={isP:true,p:V(0,0,0),v:V(),yaw:PI,pitch:0,hp:100,alive:true,ch:1,crouch:false,ground:true,climb:null,step:0,hurtT:0,
+const P={isP:true,fac:2,p:V(0,0,0),v:V(),yaw:PI,pitch:0,hp:100,alive:true,ch:1,crouch:false,ground:true,climb:null,step:0,hurtT:0,
   wi:0,mag:[],res:[],cool:0,reloadT:0,trig:false,zoom:false,kick:0,flash:0,throwP:0,fallV:0,sway:V(),name:'あなた'};
 const vm=new T.Group();cam.add(vm);let VMS=null;
 function buildVM(w){while(vm.children.length)vm.remove(vm.children[0]);const M=(c,r=.5,m=0,em)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:em||'#000000'}),metal=M('#2A2C30',.35,.7),wood=M('#6A4628',.7),skin=M('#C9A07A',.6),olive=M('#4E5A36',.6),
@@ -403,30 +405,30 @@ let msgT=0;function banner(a,b=''){$('msg').textContent=a;$('sub').textContent=b
 function feed(t){const d=document.createElement('div');d.textContent=t;$('feed').prepend(d);setTimeout(()=>d.remove(),5000);while($('feed').children.length>6)$('feed').lastChild.remove();}
 let hitT=0;function hitMark(k){$('hit').className=k?'kill':'';$('hit').style.opacity=1;hitT=.25;}
 function dmgDir(from){const i=document.createElement('i');const a=Math.atan2(from.x-P.p.x,from.z-P.p.z)-P.yaw;i.style.transform=`rotate(${-a*180/PI+180}deg)`;$('dmg').appendChild(i);setTimeout(()=>i.style.opacity=0,300);setTimeout(()=>i.remove(),1300);}
-function updHud(){const w=LW[P.wi];{const d=myTower.door;if(d)$('door').textContent=!myTower.alive||d.broken?'こわれた':(d.open?'開いている':'閉まっている')+' '+Math.ceil(d.hp/d.max*100)+'%';}$('hp').textContent=Math.max(0,Math.ceil(P.hp));$('hpf').style.width=Math.max(0,P.hp)+'%';const tp=Math.max(0,Math.round(myTower.hp/myTower.max*100));$('tw').textContent=tp;$('twf').style.width=tp+'%';
+function updHud(){const w=LW[P.wi];$('allies').innerHTML=allies.map(a=>`<div class="al${a.dead?' dead':''}"><span>${ANAME[a.slot]}${a.wk==='ar'?'・小銃':'・狙撃'}</span><i><b style="width:${a.dead?0:Math.max(0,a.hp)}%"></b></i></div>`).join('');{const d=myTower.door;if(d)$('door').textContent=!myTower.alive||d.broken?'こわれた':(d.open?'開いている':'閉まっている')+' '+Math.ceil(d.hp/d.max*100)+'%';}$('hp').textContent=Math.max(0,Math.ceil(P.hp));$('hpf').style.width=Math.max(0,P.hp)+'%';const tp=Math.max(0,Math.round(myTower.hp/myTower.max*100));$('tw').textContent=tp;$('twf').style.width=tp+'%';
   $('wn').textContent=w.n+(P.reloadT>0?' （リロード中）':'');$('mag').textContent=P.mag[P.wi];$('res').textContent=w.throw?'-':P.res[P.wi];$('score').textContent=score;$('wave').textContent=wave;$('left').textContent=enemies.filter(e=>!e.dead).length;
   $('wbar').innerHTML=LW.map((x,i)=>`<div class="${i===P.wi?'on':''}${x.gold?' leg':''}"><b>${(i+1)%10}</b><span class="nm">${x.n} </span>${P.mag[i]}${x.throw?'':'/'+P.res[i]}</div>`).join('');}
 
 /* ================= game state ================= */
-let enemies=[],bullets=[],grenades=[],score=0,kills=0,heads=0,shots=0,hits=0,longest=0,wave=0,waveT=0,state='menu',time=0,towersDown=0;
-const fighters=()=>[P,...enemies];
+let allies=[],hudT=0,enemies=[],bullets=[],grenades=[],score=0,kills=0,heads=0,shots=0,hits=0,longest=0,wave=0,waveT=0,state='menu',time=0,towersDown=0;
+const fighters=()=>[P,...allies,...enemies];
 const aliveC=c=>c.isP?P.alive:!c.dead;
 function eye(c){return V(c.p.x,c.p.y+1.62*(c.ch||1),c.p.z);}
 
 /* ================= damage ================= */
 function hurt(c,amt,by,why,from){if(!aliveC(c)||state!=='play')return null;
   if(c.isP){P.hp-=amt;P.hurtT=.5;P.calm=0;$('vig').style.opacity=.85;if(from)dmgDir(from);SND.hurt();feed(`${why} -${Math.round(amt)}`);if(P.hp<=0){P.hp=0;die(why);}updHud();return null;}
-  c.hp-=amt;c.stag=.3;const foe=by&&!by.isP&&by!==c&&by.fac!==c.fac;
-  if(c.hp<=0){c.dead=.001;c.climb=null;updHud();if(by&&by.isP)return'kill';if(foe)feed(`${by.name} が ${c.name} を倒した`);return null;}
+  c.hp-=amt;c.stag=.3;c.calm=0;const foe=by&&!by.isP&&by!==c&&by.fac!==c.fac;
+  if(c.hp<=0){c.dead=.001;c.climb=null;updHud();if(by&&by.isP)return'kill';if(c.ally)feed(`${c.name} がやられた！`);else if(foe){feed(`${by.name} が ${c.name} を倒した`);if(by.ally){score+=50;updHud();}}return null;}
   if(foe&&!by.dead){c.tgt=by;c.see=true;c.seeT=.8;}return null;}
 function playerKill(e,z,how){kills++;let pts=100;const dist=Math.round(e.p.distanceTo(P.p));if(z==='head'){heads++;pts+=50;SND.head();}if(dist>80)pts+=dist-80;score+=pts;longest=Math.max(longest,dist);
   feed(`${how||''}${z==='head'?'ヘッドショット！ ':''}${e.name} を倒した ${dist}m +${pts}`);hitMark(true);updHud();}
-function hitChar(c,z,q,dmg,own,from,why){const d=dmg*ZM[z]*(c.isP?.6:1);if(own.isP)hits++;puff(q,'#9A2A22',8,1.4,.5);SND.flesh(c.isP?1:clamp(1-c.p.distanceTo(P.p)/90,.08,1));
+function hitChar(c,z,q,dmg,own,from,why){const d=dmg*ZM[z]*(c.isP||c.ally?.6:1);if(own.isP)hits++;puff(q,'#9A2A22',8,1.4,.5);SND.flesh(c.isP?1:clamp(1-c.p.distanceTo(P.p)/90,.08,1));
   const r=hurt(c,d,own,why||`${ZN[z]}を撃たれた！`,from);if(own.isP&&!c.isP){if(r==='kill')playerKill(c,z);else if(aliveC(c))hitMark(false);}}
 function damageTower(tw,amt,by){if(!tw.alive||state!=='play')return;tw.hp-=amt*(tw.mine?.4:1);if(tw.mine)updHud();if(tw.hp<=0)collapse(tw,by);}
 function collapse(tw,by){tw.alive=false;tw.hp=0;for(const b of tw.boxes)b.dead=true;tw.fall=0;const a=rnd(0,PI*2);tw.ax.set(Math.cos(a),0,Math.sin(a));tw.av=.15;tw.ang=0;
   SND.crash(V(tw.x,tw.top,tw.z));feed(tw.mine?'あなたのやぐらが崩れる！':'やぐらが崩れ落ちた！');if(by&&by.isP&&!tw.mine){score+=300;towersDown++;feed('やぐらを破壊 +300');}
-  for(const e of enemies){if(e.dead)continue;if(Math.abs(e.p.x-tw.x)<tw.half+.6&&Math.abs(e.p.z-tw.z)<tw.half+1&&e.p.y>tw.base+1.5){const r=hurt(e,999,by,'',null);e.fallTw=tw;if(by&&by.isP&&r==='kill')playerKill(e,'body','落下 ');}}
+  for(const e of [...enemies,...allies]){if(e.dead)continue;if(Math.abs(e.p.x-tw.x)<tw.half+.6&&Math.abs(e.p.z-tw.z)<tw.half+1&&e.p.y>tw.base+1.5){const r=hurt(e,999,by,'',null);e.fallTw=tw;if(by&&by.isP&&r==='kill')playerKill(e,'body','落下 ');}}
   if(P.alive&&Math.abs(P.p.x-tw.x)<tw.half+.6&&Math.abs(P.p.z-tw.z)<tw.half+1&&P.p.y>tw.base+1.5){P.climb=null;hurt(P,999,null,'やぐらが崩れて落ちた',null);}
   updHud();}
 function doorCenter(){return V(myTower.x,myTower.top+1.05,myTower.z+myTower.half-.06);}
@@ -435,7 +437,7 @@ function setDoor(open){const d=myTower.door;if(!d||d.broken||!myTower.alive||d.o
 function damageDoor(amt,by){const d=myTower.door;if(!d||d.broken||!myTower.alive||state!=='play')return;d.hp-=amt*.7;
   if(d.hp<=0){d.hp=0;d.broken=true;d.box.dead=true;d.vy=1.5;const q=doorCenter();puff(q,'#9AA2AC',16,3,1,2);puff(q,'#E2B13C',6,2,.8,1.5);SND.crash(q);feed('やぐらの扉が壊された！');}updHud();}
 function explode(q,own,dmg,rad,twd){SND.boom(q);puff(q,'#FF8A2A',30,6,.7,2.4,2);puff(q,'#4A4A4A',22,3,1.6,3,-1);
-  for(const c of fighters()){if(!aliveC(c))continue;const cp=c.p.clone();cp.y+=.9*(c.ch||1);const d=cp.distanceTo(q);if(d<rad&&canSee(q.clone().setY(q.y+.2),cp)||d<rad*.35){const r=hurt(c,dmg*(1-d/rad),own,'爆発に巻き込まれた！',q);if(own&&own.isP&&r==='kill')playerKill(c,'body','爆発で ');}}
+  for(const c of fighters()){if(!aliveC(c)||own&&c!==own&&c.fac===own.fac)continue;const cp=c.p.clone();cp.y+=.9*(c.ch||1);const d=cp.distanceTo(q);if(d<rad&&canSee(q.clone().setY(q.y+.2),cp)||d<rad*.35){const r=hurt(c,dmg*(1-d/rad),own,'爆発に巻き込まれた！',q);if(own&&own.isP&&r==='kill')playerKill(c,'body','爆発で ');}}
   for(const tw of towers){if(!tw.alive)continue;const dx=Math.max(0,Math.abs(q.x-tw.x)-tw.half),dz=Math.max(0,Math.abs(q.z-tw.z)-tw.half),dy=q.y<tw.base?tw.base-q.y:q.y>tw.top+3?q.y-tw.top-3:0,d=Math.hypot(dx,dy,dz);
     if(d<rad)damageTower(tw,twd*(1-d/rad),own);}
   const dr=myTower.door;if(dr&&!dr.broken){const dd=q.distanceTo(doorCenter());if(dd<rad)damageDoor(twd*(1-dd/rad)*.6,own);}}
@@ -451,13 +453,13 @@ function bulletStep(b,dt){b.t+=dt;const a=b.p.clone();b.v.y-=b.grav*dt;if(b.drag
   const step=b.v.clone().multiplyScalar(dt),len=step.length(),d=step.clone().divideScalar(len);
   // characters
   let best=len,hc=null,hz=null;
-  for(const c of fighters()){if(c===b.own||!aliveC(c)||b.hitS&&b.hitS.has(c))continue;const cc=c.p.clone();cc.y+=.9*(c.ch||1);const ap=cc.clone().sub(a),tc=clamp(ap.dot(d),0,len),cl=a.clone().addScaledVector(d,tc);if(cl.distanceTo(cc)>1.3)continue;
+  for(const c of fighters()){if(c===b.own||!aliveC(c)||c.fac===b.own.fac||b.hitS&&b.hitS.has(c))continue;const cc=c.p.clone();cc.y+=.9*(c.ch||1);const ap=cc.clone().sub(a),tc=clamp(ap.dot(d),0,len),cl=a.clone().addScaledVector(d,tc);if(cl.distanceTo(cc)>1.3)continue;
     const t0=Math.max(0,tc-1.3),t1=Math.min(len,tc+1.3),q=V();for(let t=t0;t<=t1;t+=.06){if(t>=best)break;q.copy(a).addScaledVector(d,t);const z=zoneOf(c,q);if(z){best=t;hc=c;hz=z;break;}}}
   let hs=rayStatic(a,d,best);
   if(b.ex)for(const tw of towers){if(!tw.alive||b.own.isP&&tw.mine)continue;const t=segBox(a.x,a.y,a.z,d.x,d.y,d.z,hs?hs.t:best,{x0:tw.x-tw.half,y0:tw.base,z0:tw.z-tw.half,x1:tw.x+tw.half,y1:tw.top+3,z1:tw.z+tw.half});
     if(t>0.01&&(!hs||t<hs.t)){hs={t,b:{tower:tw,kind:'frame'}};}}
   // near miss crack for the player
-  if(!b.own.isP&&!b.near&&P.alive){const e=eye(P),ap=e.clone().sub(a),tc=clamp(ap.dot(d),0,len);if(a.clone().addScaledVector(d,tc).distanceTo(e)<2.5&&(!hs||hs.t>tc)&&!(hc===P)){b.near=true;SND.crack();}}
+  if(b.own.fac!==2&&!b.near&&P.alive){const e=eye(P),ap=e.clone().sub(a),tc=clamp(ap.dot(d),0,len);if(a.clone().addScaledVector(d,tc).distanceTo(e)<2.5&&(!hs||hs.t>tc)&&!(hc===P)){b.near=true;SND.crack();}}
   if(hs){const q=a.clone().addScaledVector(d,hs.t);if(b.tr)tracer(a,q,b.col);impact(b,hs.b,q);return false;}
   if(hc){const q=a.clone().addScaledVector(d,best);if(b.tr)tracer(a,q,b.col);
     if(b.ex){explode(q,b.own,b.ex.dmg,b.ex.rad,b.ex.twd);return false;}
@@ -497,16 +499,21 @@ function startWave(){wave++;waveT=0;const free=towers.filter(t=>t.alive&&!t.mine
   for(let i=0;i<nG;i++)spawnEnemy('ground',null,i%2);for(let i=0;i<nR;i++)spawnEnemy('rocket',null,(i+wave)%2);
   SND.wave();const nf=f=>enemies.filter(e=>!e.dead&&e.fac===f).length;banner(`第 ${wave} 波`,`赤軍 ${nf(0)} 人 ・ 緑軍 ${nf(1)} 人（敵どうしも戦う）`);updHud();}
 function pickTarget(e){const ey=eye(Object.assign({},e,{ch:1})),c=[];
-  if(P.alive)c.push({t:P,d:e.p.distanceTo(P.p)*.75});
-  for(const o of enemies){if(o===e||o.dead||o.fac===e.fac)continue;c.push({t:o,d:e.p.distanceTo(o.p)});}
+  for(const o of fighters()){if(o===e||!aliveC(o)||o.fac===e.fac)continue;c.push({t:o,d:e.p.distanceTo(o.p)*(o.isP?.75:1)});}
   c.sort((a,b)=>a.d-b.d);let n=0;for(const x of c){if(x.d>230||n>=3)break;n++;if(canSee(ey,eye(x.t)))return x.t;}return null;}
+const ANAME=['ケン','ユウ','ハル','ソラ'];
+function spawnAlly(i){const F=FAC[2],a=makeSoldier(F.u[i%2],F.h);scene.add(a.root);const s=myTower.half-.55,ps=[[-s,-s],[s,-s],[-s,s],[s,s]][i],lx=myTower.x+ps[0]*16,lz=myTower.z+ps[1]*16;
+  const e={isP:false,ally:true,slot:i,kind:'tower',wk:i%2?'ar':'sn',a,p:V(myTower.x+ps[0],myTower.top,myTower.z+ps[1]),v:V(),yaw:Math.atan2(ps[0],ps[1]),hp:100,ch:.55,dead:0,stag:0,skill:.75,st:'hide',stT:rnd(.5,2),cool:0,burst:0,burstT:0,
+    see:false,seeT:rnd(0,.3),goal:null,walk:0,climb:null,tw:myTower,fac:2,tgt:null,calm:9,lookT:{p:V(lx,H(lx,lz),lz),v:V(),ch:1},name:'仲間の'+ANAME[i]+(i%2?'（小銃）':'（狙撃）'),stuck:0};
+  a.root.position.copy(e.p);a.root.rotation.y=e.yaw;allies[i]=e;return e;}
 function enemyShoot(e,tp,tg){tg=tg||P;const from=eye(e);from.y-=.08;const dist=from.distanceTo(tp);
   if(e.kind==='rocket'){const aim=tp.clone();aim.y+=dist*dist*1.5/(2*65*65);const dir=aim.sub(from).normalize();dir.x+=randn()*.015;dir.y+=randn()*.01;dir.z+=randn()*.015;fireBullet(from,dir.normalize(),ENEMY_RPG,e);shotSnd(from,1.2);return;}
-  const w=e.kind==='tower'?ENEMY_SNIPER:ENEMY_AR,aim=tp.clone();aim.addScaledVector(tg.v,dist/w.vel*e.skill*.8);aim.y+=.5*9.8*(dist/w.vel)**2*(.6+.4*e.skill);
+  const w=e.wk==='ar'?ENEMY_AR:e.kind==='tower'?ENEMY_SNIPER:ENEMY_AR,aim=tp.clone();aim.addScaledVector(tg.v,dist/w.vel*e.skill*.8);aim.y+=.5*9.8*(dist/w.vel)**2*(.6+.4*e.skill);
   const err=(e.kind==='tower'?.011:.022)*(1.25-e.skill*.6)*(1+dist/150)*(tg.isP&&P.crouch?1.2:1)*(Math.hypot(tg.v.x,tg.v.z)>3?1.6:1),dir=aim.sub(from).normalize();
   dir.x+=randn()*err;dir.y+=randn()*err*.7;dir.z+=randn()*err;dir.normalize();
-  fireBullet(from,dir,Object.assign({},w,{dmg:e.kind==='tower'?55:16}),e);shotSnd(from,e.kind==='tower'?1.1:.85);puff(from.clone().addScaledVector(dir,.7),'#FFD27A',2,.3,.06,1.5,0);}
+  fireBullet(from,dir,Object.assign({},w,{dmg:e.wk==='ar'?16:e.kind==='tower'?55:16}),e);shotSnd(from,e.kind==='tower'?1.1:.85);puff(from.clone().addScaledVector(dir,.7),'#FFD27A',2,.3,.06,1.5,0);}
 function enemyStep(e,dt){const a=e.a;
+  if(e.ally&&!e.dead&&state==='play'){e.calm=(e.calm||0)+dt;if(e.hp<100)e.hp=Math.min(100,e.hp+(e.calm>4?4:1)*dt);}
   if(e.dead){e.dead+=dt;if(e.fallTw&&e.p.y>H(e.p.x,e.p.z)){e.vy=(e.vy||0)-18*dt;e.p.y=Math.max(H(e.p.x,e.p.z),e.p.y+e.vy*dt);}
     a.root.position.copy(e.p);a.root.rotation.x=Math.max(-PI/2,-e.dead*3);return;}
   if(state!=='play'){a.root.position.copy(e.p);return;}
@@ -514,13 +521,13 @@ function enemyStep(e,dt){const a=e.a;
   e.stag-=dt;e.cool-=dt;
   e.seeT-=dt;if(e.seeT<=0){e.seeT=.3;e.tgt=pickTarget(e);e.see=!!e.tgt;}
   if(e.tgt&&(e.tgt.isP?!P.alive:e.tgt.dead)){e.tgt=null;e.see=false;}
-  const T0=e.tgt||P,tp=eye(T0),dist=e.p.distanceTo(T0.p),pdist=e.p.distanceTo(P.p);
+  const T0=e.tgt||(e.ally?e.lookT:P),tp=eye(T0),dist=e.p.distanceTo(T0.p),pdist=e.p.distanceTo(P.p);
   let mv=V(),aim=false,walk=0;
   if(e.climb){const L=e.climb;if(!L.tower.alive){e.climb=null;}else{e.p.x=L.x;e.p.z=L.z;e.p.y+=2.2*dt;e.yaw=PI;const dr=L.tower.door;if(dr&&!dr.open&&!dr.broken&&e.p.y>=L.top-.35){e.p.y=L.top-.35;e.bash=(e.bash||0)+dt;if(e.bash>.6){e.bash=0;if(!dr.warn){dr.warn=1;feed('敵が扉を叩いている！');}damageDoor(22,e);SND.thunk(doorCenter(),1);puff(doorCenter(),'#9AA2AC',3,1,.3);}}
       else if(e.p.y>=L.top){e.p.y=L.top;e.p.z=L.z-1.2;e.climb=null;e.tw=L.tower;}a.root.position.copy(e.p);a.root.rotation.set(0,e.yaw,0);poseSoldier(a,1,time*8,false,0);return;}}
   if(e.kind==='tower'){
     if(e.st==='hide'){e.ch+=(.55-e.ch)*Math.min(1,dt*8);e.stT-=dt;if(e.stT<=0&&e.stag<=0){e.st='aim';e.stT=rnd(.9,1.8)-e.skill*.4;}}
-    else{e.ch+=(1-e.ch)*Math.min(1,dt*8);aim=true;e.stT-=dt;if(e.stT<=0){if(e.see&&e.stag<=0)enemyShoot(e,tp,T0);e.st='hide';e.stT=rnd(1.6,4)*(e.see?1:1.6);}}}
+    else{e.ch+=(1-e.ch)*Math.min(1,dt*8);aim=true;e.stT-=dt;if(e.stT<=0){if(e.see&&e.stag<=0){enemyShoot(e,tp,T0);if(e.wk==='ar'){enemyShoot(e,tp,T0);enemyShoot(e,tp,T0);}}e.st='hide';e.stT=rnd(1.6,4)*(e.see?1:1.6)*(e.ally?.6:1);}}}
   else{const onT=e.tw&&e.tw.alive&&e.p.y>e.tw.base+1;
     if(e.burst>0){e.burstT-=dt;aim=true;if(e.burstT<=0){e.burstT=.12;if(e.see)enemyShoot(e,tp,T0);e.burst--;if(!e.burst){e.cool=e.kind==='rocket'?rnd(5,8):rnd(1.2,2.8)-e.skill;e.goal=null;}}}
     else if(e.see&&e.cool<=0&&dist<(e.kind==='rocket'?140:110)&&e.stag<=0){aim=true;e.aimT=(e.aimT||0)+dt;if(e.aimT>.5+(1-e.skill)*.6){e.aimT=0;e.burst=e.kind==='rocket'?1:3+(Math.random()*3|0);e.burstT=0;}}
@@ -612,10 +619,13 @@ function step(dt){time+=dt;
   if(state==='play'){if(P.alive)playerStep(dt);
     if(!enemies.some(e=>!e.dead)){waveT+=dt;if(waveT>4&&P.alive){P.hp=Math.min(100,P.hp+35);LW.forEach((w,i)=>{if(w.throw)P.mag[i]=Math.min(w.mag+2,P.mag[i]+2);else P.res[i]=Math.min(Math.round(w.res*(w.ex?2:1.8)),P.res[i]+Math.max(1,Math.round(w.res*(w.ex?.25:.4))));});
         if(myTower.alive)myTower.hp=Math.min(myTower.max,myTower.hp+400);score+=wave*100;feed(`第${wave}波 クリア +${wave*100}（体力・弾・やぐら回復）`);{const d=myTower.door;if(d&&myTower.alive){if(d.broken){resetDoor();feed('扉を修理した');}else d.hp=d.max;}}
+        if(myTower.alive)allies.forEach((a,i)=>{if(a.dead){scene.remove(a.a.root);spawnAlly(i);feed(`援軍：${allies[i].name} が到着`);}else a.hp=Math.min(100,a.hp+35);});
         for(const e of enemies)scene.remove(e.a.root);enemies=[];startWave();}}}
   for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];if(!bulletStep(b,dt)){if(b.m)scene.remove(b.m);bullets.splice(i,1);}}
   grenStep(dt);
+  for(const e of allies)enemyStep(e,dt);
   for(const e of enemies)enemyStep(e,dt);
+  if(state==='play'){hudT-=dt;if(hudT<=0){hudT=.3;updHud();}}
   for(const tw of towers){if(tw.fall<0||tw.fall>4)continue;tw.fall+=dt;if(tw.ang<PI*.47){tw.av+=dt*1.6*Math.cos(tw.ang)+dt*.4;tw.ang=Math.min(PI*.47,tw.ang+tw.av*dt);
       tw.g.quaternion.setFromAxisAngle(tw.ax,tw.ang);if(tw.ang>=PI*.47){const q=V(tw.x,tw.base,tw.z).addScaledVector(V(-tw.ax.z,0,tw.ax.x),tw.h*.7);for(let k=0;k<4;k++)puff(q.clone().add(V(rnd(-3,3),1,rnd(-3,3))),'#8A7A60',8,3,1.5,3,1);SND.crash(q);}}
     else if(tw.fall<1)puff(V(tw.x+rnd(-4,4),tw.base+1,tw.z+rnd(-4,4)),'#8A7A60',1,1,1,3,0);}
@@ -639,10 +649,11 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state!=='p
 
 /* ================= flow ================= */
 function resetGame(){for(const e of enemies)scene.remove(e.a.root);for(const b of bullets)if(b.m)scene.remove(b.m);for(const g of grenades)scene.remove(g.m);
+  for(const a of allies)scene.remove(a.a.root);allies=[];
   enemies=[];bullets=[];grenades=[];score=0;kills=0;heads=0;shots=0;hits=0;longest=0;wave=0;towersDown=0;
   for(const tw of towers){tw.alive=true;tw.hp=tw.max;tw.fall=-1;tw.ang=0;tw.g.quaternion.identity();for(const b of tw.boxes)b.dead=false;}resetDoor();
   LW=LOAD.map(i=>ALL[i]);Object.assign(P,{hp:100,alive:true,ch:1,crouch:false,climb:null,v:V(),yaw:PI,pitch:-.05,wi:0,cool:0,reloadT:0,trig:false,zoom:false,throwP:0,
-    mag:LW.map(w=>w.mag),res:LW.map(w=>w.res)});P.p.set(0,myTower.top,0);P.ground=true;buildVM(LW[0]);startWave();updHud();}
+    mag:LW.map(w=>w.mag),res:LW.map(w=>w.res)});P.p.set(0,myTower.top,0);P.ground=true;buildVM(LW[0]);for(let i=0;i<4;i++)spawnAlly(i);startWave();updHud();}
 function start(){initAudio();if(AC&&AC.state==='suspended')AC.resume();$('menu').hidden=true;$('over').hidden=true;if(state==='paused')state='play';else{resetGame();state='play';}try{R.domElement.requestPointerLock();}catch(e){}}
 function endGame(why){const best=store.get('best',0),nb=score>best;if(nb)store.set('best',score);
   setTimeout(()=>{state='over';$('otitle').textContent='やられた…';$('osub').textContent=`${why} ・ 第${wave}波`+(nb?' ・ 新記録！':'');
@@ -675,8 +686,8 @@ addEventListener('keydown',e=>{keys.add(e.code);if(state==='play'&&['ArrowUp','A
   const m=/^Digit(\d)$/.exec(e.code);if(m){const i=m[1]==='0'?9:+m[1]-1;if(i<LW.length)setWeapon(i);}});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
 addEventListener('wheel',e=>{if(state!=='play'||!P.alive)return;setWeapon((P.wi+(e.deltaY>0?1:LW.length-1))%LW.length);},{passive:true});
-P.p.set(0,myTower.top,0);P.mag=LW.map(w=>w.mag);P.res=LW.map(w=>w.res);buildVM(LW[0]);updHud();requestAnimationFrame(loop);
-window.G={FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
+for(let i=0;i<4;i++)spawnAlly(i);P.p.set(0,myTower.top,0);P.mag=LW.map(w=>w.mag);P.res=LW.map(w=>w.res);buildVM(LW[0]);updHud();requestAnimationFrame(loop);
+window.G={get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
 })();
 </script>
 </body>
