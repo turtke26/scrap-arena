@@ -84,7 +84,7 @@ canvas{display:block;width:100%;height:100%}
   <div id="hit"></div>
   <div class="panel" id="tl">第 <span class="big" id="wave">1</span> 波 ・ 敵 <span class="big" id="left">0</span></div>
   <div class="panel" id="tr">スコア <span class="big" id="score">0</span></div>
-  <div class="panel" id="bl"><div>体力 <b id="hp">100</b></div><div class="bar"><i id="hpf"></i></div>
+  <div class="panel" id="bl"><div>体力 <b id="hp">100</b><span id="regen" style="color:#7AE07A;font-size:12px;display:none"></span></div><div class="bar"><i id="hpf"></i></div>
     <div style="margin-top:6px">自分のやぐら 耐久 <b id="tw">100</b>%</div><div class="bar"><i id="twf"></i></div><div style="margin-top:6px">扉 <b id="door">閉まっている</b></div></div>
   <div class="panel" id="br"><div id="wn">狙撃ライフル</div><div><span class="big" id="mag">5</span> / <span id="res">35</span></div></div>
   <div id="feed"></div><div id="msg"></div><div id="sub"></div><div id="hint"></div><div id="wbar"></div>
@@ -99,6 +99,7 @@ canvas{display:block;width:100%;height:100%}
     <b>1〜9・0・ホイール</b><span>下で選んだ10種の武器を持ちかえ（手榴弾は左クリック長押しで遠くへ。ロケット・グレネードはやぐらを壊せる）</span>
     <b>E</b><span>自分のやぐらの扉を開ける・閉める（はしごを登り降りするときは開ける。閉めておくと敵が入れないが、攻撃されると壊れる）</span>
     <b>F 長押し</b><span>扉のそばで扉を修理する。壊れた扉も作り直せる（修理中は撃てない。波をクリアしても自動で直る）</span>
+    <b>体力</b><span>少しずつ回復します（しばらく撃たれないでいると速く回復）</span>
     <b>Esc</b><span>一時停止</span>
   </div>
   <div id="lo"><div class="loh"><b>武器を100種から10種えらぶ</b><span id="locnt">10/10</span><button class="sm" id="lodef">おすすめに戻す</button><span id="lonote"></span></div>
@@ -190,6 +191,9 @@ function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;
 const BANNER=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.8,map:canvasTex(128,256,(x,w,h)=>{x.fillStyle='#8E1A14';x.fillRect(0,0,w,h);x.strokeStyle='#E2B13C';x.lineWidth=8;x.strokeRect(8,8,w-16,h-16);
   x.fillStyle='#E2B13C';x.beginPath();x.arc(w/2,h*.42,40,0,7);x.fill();x.fillStyle='#8E1A14';x.font='bold 56px "Hiragino Mincho ProN",serif';x.textAlign='center';x.textBaseline='middle';x.fillText('守',w/2,h*.43);
   x.fillStyle='#E2B13C';for(let i=0;i<3;i++)x.fillRect(24,h*.72+i*16,w-48,6);})});
+const DOORM=new T.MeshStandardMaterial({roughness:.4,metalness:.45,map:canvasTex(128,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'#2E343C');g.addColorStop(.5,'#4A525E');g.addColorStop(1,'#2E343C');x.fillStyle=g;x.fillRect(0,0,w,h);
+  x.strokeStyle='#1C2026';x.lineWidth=3;for(let i=1;i<4;i++){x.beginPath();x.moveTo(0,h*i/4);x.lineTo(w,h*i/4);x.stroke();}x.fillStyle='#8A929C';for(let i=0;i<5;i++)for(let k=0;k<4;k++){x.beginPath();x.arc(14+k*33,10+i*h/4.4,3,0,7);x.fill();}})});
+const EMBLEM=new T.MeshStandardMaterial({roughness:.5,emissive:'#300804',map:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#9A1A14';x.fillRect(0,0,w,h);x.fillStyle='#F2C84A';x.font='bold 84px "Hiragino Mincho ProN",serif';x.textAlign='center';x.textBaseline='middle';x.fillText('守',w/2,h/2+4);})});
 const MYFLAG=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.8,map:canvasTex(256,160,(x,w,h)=>{x.fillStyle='#1E4A9A';x.fillRect(0,0,w,h);x.fillStyle='#E2B13C';x.fillRect(0,h*.4,w,h*.2);x.beginPath();x.arc(w*.3,h/2,34,0,7);x.fill();x.fillStyle='#1E4A9A';x.beginPath();x.arc(w*.3,h/2,22,0,7);x.fill();})});
 let towers=[];
 function buildTower(x,z,h,mine){const base=H(x,z),half=mine?3:2.3,g=new T.Group();g.position.set(x,base,z);scene.add(g);
@@ -214,14 +218,24 @@ function buildTower(x,z,h,mine){const base=H(x,z),half=mine?3:2.3,g=new T.Group(
   rail(-half,-half,half,-half+rt);rail(-half,-half,-half+rt,half);rail(half-rt,-half,half,half);rail(-half,half-rt,-.5,half);rail(.5,half-rt,half,half);
   if(mine){// hinged steel door in the ladder opening
     const DH=2.1,dg=new T.Group();dg.position.set(-.5,h,half-.06);g.add(dg);
-    const dp=(geo,mat,lx,ly,lz)=>{const m=new T.Mesh(geo,mat);m.position.set(lx,ly,lz);m.castShadow=true;m.receiveShadow=true;dg.add(m);return m;};
-    dp(new T.BoxGeometry(1,DH,.1),ARMOR,.5,DH/2,0);
-    for(const yy of[.04,DH*.5,DH-.04])dp(new T.BoxGeometry(1.02,.07,.13),GOLD,.5,yy,0);
-    for(const xx of[.04,.96])dp(new T.BoxGeometry(.07,DH,.13),GOLD,xx,DH/2,0);
-    for(const sz of[-1,1]){dp(new T.BoxGeometry(.05,.18,.05),GOLD,.84,1.05,sz*.09);const em=dp(new T.CylinderGeometry(.17,.17,.03,16).rotateX(PI/2),GOLD,.5,DH*.75,sz*.065);}
-    mesh(new T.BoxGeometry(.1,DH+.15,.16),GOLD,-.56,h+(DH+.15)/2,half-.06);mesh(new T.BoxGeometry(.1,DH+.15,.16),GOLD,.56,h+(DH+.15)/2,half-.06);mesh(new T.BoxGeometry(1.22,.12,.16),GOLD,0,h+DH+.1,half-.06);
+    const dp=(geo,mat,lx,ly,lz,rz=0)=>{const m=new T.Mesh(geo,mat);m.position.set(lx,ly,lz);m.rotation.z=rz;m.castShadow=true;m.receiveShadow=true;dg.add(m);return m;};
+    dp(new T.BoxGeometry(1,DH,.14),DOORM,.5,DH/2,0);
+    const xl=Math.hypot(.86,DH-.2),xa=Math.atan2(DH-.2,.86);
+    for(const sz of[-1,1]){const z=sz*.085;
+      for(const yy of[.05,DH-.05])dp(new T.BoxGeometry(1.03,.09,.04),GOLD,.5,yy,z);for(const xx of[.05,.95])dp(new T.BoxGeometry(.09,DH,.04),GOLD,xx,DH/2,z);
+      dp(new T.BoxGeometry(xl,.07,.03),GOLD,.5,DH/2,z,xa);dp(new T.BoxGeometry(xl,.07,.03),GOLD,.5,DH/2,z,-xa);
+      dp(new T.CylinderGeometry(.22,.22,.04,20).rotateX(PI/2),GOLD,.5,DH*.62,sz*.105);dp(new T.CircleGeometry(.16,24),EMBLEM,.5,DH*.62,sz*.13).rotation.y=sz>0?0:PI;
+      for(let k=0;k<8;k++){const a=k/8*PI*2;dp(new T.ConeGeometry(.035,.1,6).rotateX(sz*PI/2),GOLD,.5+Math.cos(a)*.27,DH*.62+Math.sin(a)*.27,sz*.1);}
+      dp(new T.TorusGeometry(.07,.015,6,14),GOLD,.82,1.0,sz*.12);
+      for(const yy of[.3,DH/2,DH-.3])for(const xx of[.2,.8])dp(new T.SphereGeometry(.025,6,4),GOLD,xx,yy,sz*.09);}
+    for(const yy of[.3,DH/2,DH-.3])dp(new T.CylinderGeometry(.05,.05,.3,10),STEEL,0,yy,0);
+    for(let k=0;k<5;k++)dp(new T.ConeGeometry(.045,.24,6),GOLD,.1+k*.2,DH+.12,0);
+    // frame: steel pillars with gold caps, small red roof, lanterns
+    for(const sx of[-1,1]){mesh(new T.BoxGeometry(.16,DH+.35,.22),STEEL,sx*.6,h+(DH+.35)/2,half-.06);mesh(new T.BoxGeometry(.22,.1,.28),GOLD,sx*.6,h+DH+.4,half-.06);mesh(new T.SphereGeometry(.07,10,8),GOLD,sx*.6,h+DH+.5,half-.06);
+      mesh(new T.BoxGeometry(.04,.25,.04),STEEL,sx*.6,h+DH-.35,half+.1);mesh(new T.CylinderGeometry(.09,.09,.24,8),LANT,sx*.6,h+DH-.55,half+.16).castShadow=false;}
+    mesh(new T.BoxGeometry(1.4,.16,.3),GOLD,0,h+DH+.2,half-.06);const dr=mesh(new T.ConeGeometry(1.05,.45,4),ROOFR,0,h+DH+.5,half-.06);dr.rotation.y=PI/4;dr.scale.set(1,1,.45);
     const db=box(-.5,h,half-.12,.5,h+DH,half,'door');db.door=true;
-    tw.door={g:dg,box:db,hp:450,max:450,open:false,ang:0,broken:false,vy:0,warn:0};}
+    tw.door={g:dg,box:db,hp:1200,max:1200,open:false,ang:0,broken:false,vy:0,warn:0};}
   // roof
   if(mine){const r1=half*1.62,cr=r1*Math.SQRT1_2;
     mesh(new T.ConeGeometry(r1,1.3,4),ROOFR,0,ph+.55,0).rotation.y=PI/4;mesh(new T.BoxGeometry(half*1.1,1,half*1.1),STEEL,0,ph+1.4,0);
@@ -401,7 +415,7 @@ function eye(c){return V(c.p.x,c.p.y+1.62*(c.ch||1),c.p.z);}
 
 /* ================= damage ================= */
 function hurt(c,amt,by,why,from){if(!aliveC(c)||state!=='play')return null;
-  if(c.isP){P.hp-=amt;P.hurtT=.5;$('vig').style.opacity=.85;if(from)dmgDir(from);SND.hurt();feed(`${why} -${Math.round(amt)}`);if(P.hp<=0){P.hp=0;die(why);}updHud();return null;}
+  if(c.isP){P.hp-=amt;P.hurtT=.5;P.calm=0;$('vig').style.opacity=.85;if(from)dmgDir(from);SND.hurt();feed(`${why} -${Math.round(amt)}`);if(P.hp<=0){P.hp=0;die(why);}updHud();return null;}
   c.hp-=amt;c.stag=.3;const foe=by&&!by.isP&&by!==c&&by.fac!==c.fac;
   if(c.hp<=0){c.dead=.001;c.climb=null;updHud();if(by&&by.isP)return'kill';if(foe)feed(`${by.name} が ${c.name} を倒した`);return null;}
   if(foe&&!by.dead){c.tgt=by;c.see=true;c.seeT=.8;}return null;}
@@ -418,7 +432,7 @@ function collapse(tw,by){tw.alive=false;tw.hp=0;for(const b of tw.boxes)b.dead=t
 function doorCenter(){return V(myTower.x,myTower.top+1.05,myTower.z+myTower.half-.06);}
 function resetDoor(){const d=myTower.door;if(!d)return;Object.assign(d,{hp:d.max,open:false,broken:false,ang:0,vy:0,warn:0,rb:0});d.box.dead=!myTower.alive;d.g.visible=true;d.g.position.set(-.5,myTower.h,myTower.half-.06);d.g.rotation.set(0,0,0);}
 function setDoor(open){const d=myTower.door;if(!d||d.broken||!myTower.alive||d.open===open)return;d.open=open;d.box.dead=open;SND.creak();SND.thunk(doorCenter(),.6);feed(open?'扉を開けた':'扉を閉めた');updHud();}
-function damageDoor(amt,by){const d=myTower.door;if(!d||d.broken||!myTower.alive||state!=='play')return;d.hp-=amt;
+function damageDoor(amt,by){const d=myTower.door;if(!d||d.broken||!myTower.alive||state!=='play')return;d.hp-=amt*.7;
   if(d.hp<=0){d.hp=0;d.broken=true;d.box.dead=true;d.vy=1.5;const q=doorCenter();puff(q,'#9AA2AC',16,3,1,2);puff(q,'#E2B13C',6,2,.8,1.5);SND.crash(q);feed('やぐらの扉が壊された！');}updHud();}
 function explode(q,own,dmg,rad,twd){SND.boom(q);puff(q,'#FF8A2A',30,6,.7,2.4,2);puff(q,'#4A4A4A',22,3,1.6,3,-1);
   for(const c of fighters()){if(!aliveC(c))continue;const cp=c.p.clone();cp.y+=.9*(c.ch||1);const d=cp.distanceTo(q);if(d<rad&&canSee(q.clone().setY(q.y+.2),cp)||d<rad*.35){const r=hurt(c,dmg*(1-d/rad),own,'爆発に巻き込まれた！',q);if(own&&own.isP&&r==='kill')playerKill(c,'body','爆発で ');}}
@@ -541,7 +555,7 @@ function playerStep(dt){const k=c=>keys.has(c),w=LW[P.wi],up=k('ArrowUp')||k('Ke
       if(k('KeyF')&&(d.broken||d.hp<d.max)){P.fixing=true;P.cool=Math.max(P.cool,.15);P.trig=false;P.fixT=(P.fixT||0)-dt;
         if(P.fixT<=0){P.fixT=.35;SND.thunk(doorCenter(),.9);puff(doorCenter().add(V(rnd(-.4,.4),rnd(-.6,.6),.1)),Math.random()<.5?'#FFD27A':'#9AA2AC',3,1,.3);}
         if(d.broken){d.rb=(d.rb||0)+dt;hint=`扉を作り直している… ${Math.min(100,Math.round(d.rb/2.5*100))}%`;if(d.rb>=2.5){d.rb=0;resetDoor();d.hp=d.max*.3;feed('扉を作り直した（Fでさらに修理できる）');updHud();}}
-        else{d.hp=Math.min(d.max,d.hp+90*dt);hint=`扉を修理中… ${Math.round(d.hp/d.max*100)}%`;if(Math.random()<dt*8)updHud();if(d.hp>=d.max){feed('扉の修理が終わった');updHud();}}}
+        else{d.hp=Math.min(d.max,d.hp+d.max*.2*dt);hint=`扉を修理中… ${Math.round(d.hp/d.max*100)}%`;if(Math.random()<dt*8)updHud();if(d.hp>=d.max){feed('扉の修理が終わった');updHud();}}}
       else if(!hint){if(d.broken)hint='F 長押しで扉を作り直す';else hint='E で扉を'+(d.open?'閉める':'開ける')+(d.hp<d.max?'　F 長押しで修理':'');}}}
   $('hint').textContent=state==='play'?hint:'';
   let moving=0;
@@ -551,6 +565,9 @@ function playerStep(dt){const k=c=>keys.has(c),w=LW[P.wi],up=k('ArrowUp')||k('Ke
     const vyPrev=P.v.y;P.p.addScaledVector(P.v,dt);pushOut(P.p,.36,P.p.y,P.p.y+1.75*P.ch);const gy=groundAt(P.p.x,P.p.z,P.p.y-P.v.y*dt);
     if(P.p.y<=gy){P.p.y=gy;if(!P.ground&&vyPrev<-10){const dmg=(-vyPrev-10)*9;hurt(P,dmg,null,'高い所から落ちた',null);}P.v.y=0;P.ground=true;}else if(P.p.y>gy+.25)P.ground=false;
     moving=Math.hypot(P.v.x,P.v.z);if(P.ground&&moving>.5){P.step+=dt*moving*1.5;if(P.step>PI){P.step-=PI;SND.step();}}}
+  // slow health regeneration (faster after a while without getting hurt)
+  P.calm=(P.calm||0)+dt;if(P.hp<100&&P.alive){const r=P.calm>4?4:1;const h0=Math.ceil(P.hp);P.hp=Math.min(100,P.hp+r*dt);if(Math.ceil(P.hp)!==h0)updHud();}
+  $('regen').style.display=P.hp<100&&P.alive?'inline':'none';$('regen').textContent=P.calm>4?' ＋回復中':' ＋';
   // weapon
   P.cool-=dt;P.kick*=Math.pow(.002,dt);P.flash-=dt;
   if(P.reloadT>0){P.reloadT-=dt;if(P.reloadT<=0){const need=w.mag-P.mag[P.wi],got=Math.min(need,P.res[P.wi]);P.mag[P.wi]+=got;P.res[P.wi]-=got;updHud();}}
