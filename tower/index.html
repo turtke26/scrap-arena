@@ -97,7 +97,8 @@ canvas{display:block;width:100%;height:100%}
     <b>はしご</b><span>はしごの近くで <b>↑</b> 登る・<b>↓</b> 降りる（やぐらから飛び降りると大けが）</span>
     <b>マウス</b><span>狙う　<b>左クリック</b> 撃つ　<b>右クリック</b> 覗く（ライフルはスコープ）　<b>R</b> リロード</span>
     <b>1〜9・0・ホイール</b><span>下で選んだ10種の武器を持ちかえ（手榴弾は左クリック長押しで遠くへ。ロケット・グレネードはやぐらを壊せる）</span>
-    <b>E</b><span>自分のやぐらの扉を開ける・閉める（はしごを登り降りするときは開ける。閉めておくと敵が入れないが、攻撃されると壊れる。波をクリアすると修理）</span>
+    <b>E</b><span>自分のやぐらの扉を開ける・閉める（はしごを登り降りするときは開ける。閉めておくと敵が入れないが、攻撃されると壊れる）</span>
+    <b>F 長押し</b><span>扉のそばで扉を修理する。壊れた扉も作り直せる（修理中は撃てない。波をクリアしても自動で直る）</span>
     <b>Esc</b><span>一時停止</span>
   </div>
   <div id="lo"><div class="loh"><b>武器を100種から10種えらぶ</b><span id="locnt">10/10</span><button class="sm" id="lodef">おすすめに戻す</button><span id="lonote"></span></div>
@@ -412,7 +413,7 @@ function collapse(tw,by){tw.alive=false;tw.hp=0;for(const b of tw.boxes)b.dead=t
   if(P.alive&&Math.abs(P.p.x-tw.x)<tw.half+.6&&Math.abs(P.p.z-tw.z)<tw.half+1&&P.p.y>tw.base+1.5){P.climb=null;hurt(P,999,null,'やぐらが崩れて落ちた',null);}
   updHud();}
 function doorCenter(){return V(myTower.x,myTower.top+1.05,myTower.z+myTower.half-.06);}
-function resetDoor(){const d=myTower.door;if(!d)return;Object.assign(d,{hp:d.max,open:false,broken:false,ang:0,vy:0,warn:0});d.box.dead=!myTower.alive;d.g.visible=true;d.g.position.set(-.5,myTower.h,myTower.half-.06);d.g.rotation.set(0,0,0);}
+function resetDoor(){const d=myTower.door;if(!d)return;Object.assign(d,{hp:d.max,open:false,broken:false,ang:0,vy:0,warn:0,rb:0});d.box.dead=!myTower.alive;d.g.visible=true;d.g.position.set(-.5,myTower.h,myTower.half-.06);d.g.rotation.set(0,0,0);}
 function setDoor(open){const d=myTower.door;if(!d||d.broken||!myTower.alive||d.open===open)return;d.open=open;d.box.dead=open;SND.creak();SND.thunk(doorCenter(),.6);feed(open?'扉を開けた':'扉を閉めた');updHud();}
 function damageDoor(amt,by){const d=myTower.door;if(!d||d.broken||!myTower.alive||state!=='play')return;d.hp-=amt;
   if(d.hp<=0){d.hp=0;d.broken=true;d.box.dead=true;d.vy=1.5;const q=doorCenter();puff(q,'#9AA2AC',16,3,1,2);puff(q,'#E2B13C',6,2,.8,1.5);SND.crash(q);feed('やぐらの扉が壊された！');}updHud();}
@@ -526,7 +527,13 @@ function playerStep(dt){const k=c=>keys.has(c),w=LW[P.wi],up=k('ArrowUp')||k('Ke
   else{for(const t of towers){const L=t.ladder;if(!t.alive||!L)continue;const dx=P.p.x-L.x;
       if(Math.abs(dx)<.8&&Math.abs(P.p.z-L.z)<.9&&P.p.y<L.top-1){hint='↑ はしごを登る';if(up){P.climb=L;P.p.y=Math.max(P.p.y,H(L.x,L.z)+.05);}}
       else if(Math.abs(dx)<.7&&P.p.z>L.z-1.6&&P.p.z<L.z-.4&&Math.abs(P.p.y-L.top)<.3&&!(t.door&&!t.door.open&&!t.door.broken)){hint='↓ はしごを降りる';if(dn&&Math.abs(P.p.z-(L.z-.55))<.4){P.climb=L;P.p.y=L.top-.1;}}}}
-  {const d=myTower.door;if(!hint&&d&&!d.broken&&myTower.alive&&P.p.distanceTo(doorCenter())<2.6)hint='E で扉を'+(d.open?'閉める':'開ける');}
+  {const d=myTower.door;P.fixing=false;
+    if(d&&myTower.alive&&state==='play'&&P.p.distanceTo(doorCenter())<2.8){
+      if(k('KeyF')&&(d.broken||d.hp<d.max)){P.fixing=true;P.cool=Math.max(P.cool,.15);P.trig=false;P.fixT=(P.fixT||0)-dt;
+        if(P.fixT<=0){P.fixT=.35;SND.thunk(doorCenter(),.9);puff(doorCenter().add(V(rnd(-.4,.4),rnd(-.6,.6),.1)),Math.random()<.5?'#FFD27A':'#9AA2AC',3,1,.3);}
+        if(d.broken){d.rb=(d.rb||0)+dt;hint=`扉を作り直している… ${Math.min(100,Math.round(d.rb/2.5*100))}%`;if(d.rb>=2.5){d.rb=0;resetDoor();d.hp=d.max*.3;feed('扉を作り直した（Fでさらに修理できる）');updHud();}}
+        else{d.hp=Math.min(d.max,d.hp+90*dt);hint=`扉を修理中… ${Math.round(d.hp/d.max*100)}%`;if(Math.random()<dt*8)updHud();if(d.hp>=d.max){feed('扉の修理が終わった');updHud();}}}
+      else if(!hint){if(d.broken)hint='F 長押しで扉を作り直す';else hint='E で扉を'+(d.open?'閉める':'開ける')+(d.hp<d.max?'　F 長押しで修理':'');}}}
   $('hint').textContent=state==='play'?hint:'';
   let moving=0;
   if(!P.climb){const run=(k('ShiftLeft')||k('ShiftRight'))&&!P.crouch&&!P.zoom,sp=P.crouch?2:run?7:4.2*(P.zoom?.6:1);
