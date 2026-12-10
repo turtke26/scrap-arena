@@ -495,8 +495,8 @@ function spawnEnemy(kind,tw,fac){if(tw)fac=tw.fac;fac=fac||0;const F=FAC[fac],a=
   if(kind==='rocket'){const t=new T.Mesh(new T.CylinderGeometry(.06,.06,1,10).rotateX(PI/2),new T.MeshStandardMaterial({color:'#4E5A36'}));t.position.set(.1,.12,0);a.gun.add(t);}
   enemies.push(e);return e;}
 function startWave(){wave++;waveT=0;const free=towers.filter(t=>t.alive&&!t.mine);
-  const nT=Math.min(free.length,1+Math.ceil(wave*.8)),nG=2+wave*2,nR=Math.floor(wave/2);
-  free.sort(()=>Math.random()-.5);for(let i=0;i<nT;i++)spawnEnemy('tower',free[i%free.length]);if(wave>4)for(let i=0;i<Math.min(free.length,wave-4);i++)spawnEnemy('tower',free[i]);
+  const nT=Math.min(free.length*2,2+wave),nG=Math.min(40,6+wave*3),nR=Math.min(10,1+Math.floor(wave/2));
+  free.sort(()=>Math.random()-.5);for(let i=0;i<nT;i++)spawnEnemy('tower',free[i%free.length]);
   for(let i=0;i<nG;i++)spawnEnemy('ground',null,i%2);for(let i=0;i<nR;i++)spawnEnemy('rocket',null,(i+wave)%2);
   SND.wave();const nf=f=>enemies.filter(e=>!e.dead&&e.fac===f).length;banner(`第 ${wave} 波`,`赤軍 ${nf(0)} 人 ・ 緑軍 ${nf(1)} 人（敵どうしも戦う）`);updHud();}
 function pickTarget(e){const ey=eye(Object.assign({},e,{ch:1})),c=[];
