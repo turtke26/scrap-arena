@@ -103,7 +103,7 @@ canvas{display:block;width:100%;height:100%}
     <b>仲間</b><span>あなたのやぐらには強い仲間が4人（青いヘルメット・体力200・金色の伝説の銃）。やぐらの上を歩きまわり、敵のいる側の手すりへ移動して撃ちます。仲間も撃たれると体力が減り、やられることがあります（少しずつ回復。やられた仲間は次の波で援軍が来る）</span>
     <b>地上の仲間</b><span>地上にも仲間が50人（歩兵30人・ジープ8台に2人ずつ・戦車4台）。歩いたりジープや戦車に乗ったりして敵と戦います。ジープは機関銃、戦車は大砲。戦車は弾ではほとんど傷つかないが、ロケットや爆発には弱い</span>
     <b>敵の戦車</b><span>赤軍・緑軍もジープと戦車で攻めてくる。戦車は弾がほとんど効かないので、ロケット・手榴弾・グレネード、または対物ライフル・レールガン（装甲を貫く）で倒す</span>
-    <b>金色の櫓</b><span>遠くに敵の最高指導者がいる、高さ34mのでっかい金色の櫓があります。最高指導者（金の服・王冠・赤いマント）と親衛隊が上から撃ってきます。すぐ横に親衛隊が守る櫓が2つ（耐久3000）。最高指導者を倒すと +5000。櫓はとてつもなく頑丈で、弾ではまったく傷つかず、ロケットや大砲でもなかなか壊れません（壊すと +2000）</span>
+    <b>金色の櫓</b><span>遠くに敵の最高指導者がいる、高さ34mのでっかい金色の櫓があります。最高指導者（金の服・王冠・赤いマント）と親衛隊が上から撃ってきます。すぐ横に親衛隊が守る櫓が2つ（耐久3000）。反対側の奥には<b>戦争大王</b>（紫のマント・大きな王冠）がいる高さ48mの黄金の超デカ級櫓と、近衛兵が守る警備櫓が4つ（耐久4000）。大王を倒すと +10000。最高指導者を倒すと +5000。櫓はとてつもなく頑丈で、弾ではまったく傷つかず、ロケットや大砲でもなかなか壊れません（壊すと +2000）</span>
     <b>体力</b><span>少しずつ回復します（しばらく撃たれないでいると速く回復）</span>
     <b>Esc</b><span>一時停止</span>
   </div>
@@ -262,12 +262,15 @@ function buildTower(x,z,h,mine){const base=H(x,z),half=mine?4.5:2.3,g=new T.Grou
   towers.push(tw);return tw;}
 const myTower=buildTower(0,0,14,true);
 /* ================= the enemy supreme leader's giant golden tower ================= */
-const GOLDB=new T.MeshStandardMaterial({color:'#E8B830',roughness:.28,metalness:.5,emissive:'#3A2600'}),LACQ=new T.MeshStandardMaterial({color:'#8E1410',roughness:.5});
-const LEADB=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.7,map:canvasTex(128,256,(x,w,h)=>{x.fillStyle='#8E1410';x.fillRect(0,0,w,h);x.strokeStyle='#F2C84A';x.lineWidth=8;x.strokeRect(8,8,w-16,h-16);
+const GOLDB=new T.MeshStandardMaterial({color:'#E8B830',roughness:.28,metalness:.5,emissive:'#3A2600'}),LACQ0=new T.MeshStandardMaterial({color:'#8E1410',roughness:.5});
+const LEADB0=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.7,map:canvasTex(128,256,(x,w,h)=>{x.fillStyle='#8E1410';x.fillRect(0,0,w,h);x.strokeStyle='#F2C84A';x.lineWidth=8;x.strokeRect(8,8,w-16,h-16);
   x.fillStyle='#F2C84A';x.font='bold 80px "Hiragino Mincho ProN",serif';x.textAlign='center';x.textBaseline='middle';x.fillText('王',w/2,h*.35);x.beginPath();for(let i=0;i<10;i++){const a=i/10*PI*2-PI/2,r=i%2?14:34;x.lineTo(w/2+Math.cos(a)*r,h*.72+Math.sin(a)*r);}x.fill();})});
 const LEADF=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.8,map:canvasTex(256,160,(x,w,h)=>{x.fillStyle='#B8102A';x.fillRect(0,0,w,h);x.fillStyle='#F2C84A';x.beginPath();for(let i=0;i<10;i++){const a=i/10*PI*2-PI/2,r=i%2?22:54;x.lineTo(w*.3+Math.cos(a)*r,h/2+Math.sin(a)*r);}x.fill();x.fillRect(0,h-18,w,10);})});
-function buildGoldTower(x,z){const h=34,half=8,base=H(x,z),g=new T.Group();g.position.set(x,base,z);scene.add(g);
-  const tw={x,z,base,h,top:base+h,half,g,boxes:[],hp:30000,max:30000,alive:true,mine:false,gold:true,fac:3,fall:-1,ax:V(),av:0,ang:0,ladder:null};
+const KINGB=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.7,map:canvasTex(128,256,(x,w,h)=>{x.fillStyle='#2A0E3A';x.fillRect(0,0,w,h);x.strokeStyle='#F2C84A';x.lineWidth=8;x.strokeRect(8,8,w-16,h-16);
+  x.fillStyle='#F2C84A';x.font='bold 72px "Hiragino Mincho ProN",serif';x.textAlign='center';x.textBaseline='middle';x.fillText('大',w/2,h*.3);x.fillText('王',w/2,h*.68);})});
+const KLACQ=new T.MeshStandardMaterial({color:'#3A1458',roughness:.45,metalness:.2});
+function buildGoldTower(x,z,o={}){const h=o.h||34,half=o.half||8,base=H(x,z),g=new T.Group(),LACQ=o.lacq||LACQ0,LEADB=o.ban||LEADB0;g.position.set(x,base,z);scene.add(g);
+  const tw={x,z,base,h,top:base+h,half,g,boxes:[],hp:o.hp||30000,max:o.hp||30000,alive:true,mine:false,gold:true,king:!!o.king,fac:3,fall:-1,ax:V(),av:0,ang:0,ladder:null};
   const mesh=(geo,mat,lx,ly,lz,rx=0,rz=0)=>{const m=new T.Mesh(geo,mat);m.position.set(lx,ly,lz);m.rotation.set(rx,0,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
   const box=(lx0,ly0,lz0,lx1,ly1,lz1,kind)=>{const b=addBox({x0:x+lx0,y0:base+ly0,z0:z+lz0,x1:x+lx1,y1:base+ly1,z1:z+lz1,kind,tower:tw});tw.boxes.push(b);return b;};
   const pr=half-.5,ph=h+5,pt=1.1,seg=h/5;
@@ -297,14 +300,19 @@ function buildGoldTower(x,z){const h=34,half=8,base=H(x,z),g=new T.Group();g.pos
   for(let y=lb+.3;y<h+.9;y+=.32)mesh(new T.BoxGeometry(.7,.06,.06),GOLDB,0,y,lz);tw.ladder={x,z:z+half+.65,top:base+h,tower:tw};
   towers.push(tw);return tw;}
 const goldTower=buildGoldTower(0,-170);
+// the War Great King's super-giant golden tower
+const kingTower=buildGoldTower(0,165,{h:48,half:11,hp:40000,king:true,lacq:KLACQ,ban:KINGB});
 const FAC=[{n:'赤軍',u:['#7A4A3A','#6E4436'],h:'#B8302A'},{n:'緑軍',u:['#4E6A3A','#56703E'],h:'#3E8A2E'},{n:'味方',u:['#3A4E7A','#36507E'],h:'#2E5AA8'},{n:'親衛隊',u:['#8A6A20','#7A5C1A'],h:'#D4A537'}];
 // two guard towers that protect the supreme leader
-function decorateGuardTower(t){t.fac=3;t.guardT=true;t.hp=t.max=3000;t.flag.material=new T.MeshStandardMaterial({color:'#D4A537',side:T.DoubleSide,roughness:.6});
+function decorateGuardTower(t,hp=3000,ban=LEADB0){t.fac=3;t.guardT=true;t.hp=t.max=hp;t.flag.material=new T.MeshStandardMaterial({color:'#D4A537',side:T.DoubleSide,roughness:.6});
   const add=(geo,mat,x,y,z,ry=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;t.g.add(m);return m;};
-  for(const [x,z,ry] of[[0,-t.half-.05,PI],[t.half+.05,0,PI/2],[-t.half-.05,0,-PI/2]])add(new T.PlaneGeometry(1.4,3),LEADB,x,t.h-1.9,z,ry).castShadow=false;
+  for(const [x,z,ry] of[[0,-t.half-.05,PI],[t.half+.05,0,PI/2],[-t.half-.05,0,-PI/2],[0,t.half+.05,0]].slice(0,ban===KINGB?4:3))add(new T.PlaneGeometry(1.4,3),ban,x,t.h-1.9,z,ry).castShadow=false;
   for(const sx of[-1,1])for(const sz of[-1,1])add(new T.SphereGeometry(.22,10,8),GOLDB,sx*(t.half-.15),t.h+2.85,sz*(t.half-.15));
   add(new T.BoxGeometry(2*t.half+.1,.12,2*t.half+.1),GOLDB,0,t.h-.28,0);}
 const guardTowers=[[-26,8],[26,8]].map(([dx,dz])=>{const t=buildTower(goldTower.x+dx,goldTower.z+dz,22,false);decorateGuardTower(t);return t;});
+const kingGuards=[[-34,-22],[34,-22],[-34,18],[34,18]].map(([dx,dz])=>{const t=buildTower(kingTower.x+dx,kingTower.z+dz,24,false);decorateGuardTower(t,4000,KINGB);return t;});
+const BOSSES=[{name:'最高指導者',where:'金色の櫓',tw:goldTower,guards:guardTowers,n:6,gn:3,hp:1500,bonus:5000,gname:'親衛隊の狙撃兵',gun:59,dmg:75,cape:'#A8101C'},
+  {name:'戦争大王',where:'黄金の超デカ級櫓',tw:kingTower,guards:kingGuards,n:8,gn:3,hp:2500,bonus:10000,gname:'大王の近衛兵',gun:69,dmg:95,cape:'#4A1470',king:true}];
 // is (x,z) free for a new tower? (away from other towers, trees and rocks)
 function towerSpotOk(x,z,gap=16){if(Math.hypot(x,z)>RAD-30||Math.hypot(x,z)<40)return false;for(const t of towers)if(Math.hypot(t.x-x,t.z-z)<gap+t.half)return false;
   for(const b of nearBoxes(x,z,4))if(b.kind==='tree'||b.kind==='rock')return false;return true;}
@@ -465,7 +473,7 @@ let msgT=0;function banner(a,b=''){$('msg').textContent=a;$('sub').textContent=b
 function feed(t){const d=document.createElement('div');d.textContent=t;$('feed').prepend(d);setTimeout(()=>d.remove(),5000);while($('feed').children.length>6)$('feed').lastChild.remove();}
 let hitT=0;function hitMark(k){$('hit').className=k?'kill':'';$('hit').style.opacity=1;hitT=.25;}
 function dmgDir(from){const i=document.createElement('i');const a=Math.atan2(from.x-P.p.x,from.z-P.p.z)-P.yaw;i.style.transform=`rotate(${-a*180/PI+180}deg)`;$('dmg').appendChild(i);setTimeout(()=>i.style.opacity=0,300);setTimeout(()=>i.remove(),1300);}
-function updHud(){const w=LW[P.wi];{const L=boss.find(b=>b.leader);$('boss').textContent=!L?'':L.dead?'★ 最高指導者 撃破！':`★ 最高指導者（金色の櫓） 体力 ${Math.ceil(L.hp/L.max*100)}%　親衛隊 ${boss.filter(b=>!b.leader&&!b.dead).length}`;}$('gal').textContent=`地上の仲間 歩兵${gCount('foot')} ジープ${gCount('jeep')} 戦車${gCount('tank')}`;$('allies').innerHTML=allies.map(a=>`<div class="al${a.dead?' dead':''}"><span>${ANAME[a.slot]}・${ASHORT[a.wk]}</span><i><b style="width:${a.dead?0:Math.max(0,a.hp/a.max*100)}%"></b></i></div>`).join('');{const d=myTower.door;if(d)$('door').textContent=!myTower.alive||d.broken?'こわれた':(d.open?'開いている':'閉まっている')+' '+Math.ceil(d.hp/d.max*100)+'%';}$('hp').textContent=Math.max(0,Math.ceil(P.hp));$('hpf').style.width=Math.max(0,P.hp)+'%';const tp=Math.max(0,Math.round(myTower.hp/myTower.max*100));$('tw').textContent=tp;$('twf').style.width=tp+'%';
+function updHud(){const w=LW[P.wi];$('boss').innerHTML=boss.filter(b=>b.leader).map(L=>L.dead?`★ ${L.name} 撃破！`:`★ ${L.name}（${L.B.where}） 体力 ${Math.ceil(L.hp/L.max*100)}%　護衛 ${boss.filter(b=>!b.leader&&!b.dead&&b.B===L.B).length}`).join('<br>');$('gal').textContent=`地上の仲間 歩兵${gCount('foot')} ジープ${gCount('jeep')} 戦車${gCount('tank')}`;$('allies').innerHTML=allies.map(a=>`<div class="al${a.dead?' dead':''}"><span>${ANAME[a.slot]}・${ASHORT[a.wk]}</span><i><b style="width:${a.dead?0:Math.max(0,a.hp/a.max*100)}%"></b></i></div>`).join('');{const d=myTower.door;if(d)$('door').textContent=!myTower.alive||d.broken?'こわれた':(d.open?'開いている':'閉まっている')+' '+Math.ceil(d.hp/d.max*100)+'%';}$('hp').textContent=Math.max(0,Math.ceil(P.hp));$('hpf').style.width=Math.max(0,P.hp)+'%';const tp=Math.max(0,Math.round(myTower.hp/myTower.max*100));$('tw').textContent=tp;$('twf').style.width=tp+'%';
   $('wn').textContent=w.n+(P.reloadT>0?' （リロード中）':'');$('mag').textContent=P.mag[P.wi];$('res').textContent=w.throw?'-':P.res[P.wi];$('score').textContent=score;$('wave').textContent=wave;$('left').textContent=enemies.filter(e=>!e.dead).length+evs.filter(u=>!u.dead).length;
   $('wbar').innerHTML=LW.map((x,i)=>`<div class="${i===P.wi?'on':''}${x.gold?' leg':''}"><b>${(i+1)%10}</b><span class="nm">${x.n} </span>${P.mag[i]}${x.throw?'':'/'+P.res[i]}</div>`).join('');}
 
@@ -480,15 +488,15 @@ function eye(c){return V(c.p.x,c.p.y+1.62*(c.ch||1),c.p.z);}
 function hurt(c,amt,by,why,from){if(!aliveC(c)||state!=='play')return null;
   if(c.isP){P.hp-=amt;P.hurtT=.5;P.calm=0;$('vig').style.opacity=.85;if(from)dmgDir(from);SND.hurt();feed(`${why} -${Math.round(amt)}`);if(P.hp<=0){P.hp=0;die(why);}updHud();return null;}
   c.hp-=amt;c.stag=.3;c.calm=0;const foe=by&&!by.isP&&by!==c&&foes(by,c);
-  if(c.hp<=0){c.dead=.001;c.climb=null;if(c.leader){score+=5000;banner('最高指導者を倒した！','ボーナス +5000');feed('★ 最高指導者を倒した！ +5000');SND.wave();}updHud();if(by&&by.isP)return'kill';if(c.ally){if(!c.ground||c.veh)feed(`${c.name} がやられた！`);}else if(foe){if(!(by.ground&&!by.veh))feed(`${by.name} が ${c.name} を倒した`);if(by.ally)score+=by.ground?20:50;}return null;}
+  if(c.hp<=0){c.dead=.001;c.climb=null;if(c.leader){score+=c.bonus;banner(c.name+'を倒した！','ボーナス +'+c.bonus);feed(`★ ${c.name}を倒した！ +${c.bonus}`);SND.wave();}updHud();if(by&&by.isP)return'kill';if(c.ally){if(!c.ground||c.veh)feed(`${c.name} がやられた！`);}else if(foe){if(!(by.ground&&!by.veh))feed(`${by.name} が ${c.name} を倒した`);if(by.ally)score+=by.ground?20:50;}return null;}
   if(foe&&!by.dead){c.tgt=by;c.see=true;c.seeT=.8;}return null;}
 function playerKill(e,z,how){kills++;let pts=e.veh?(e.kind==='tank'?400:150):100;const dist=Math.round(e.p.distanceTo(P.p));if(z==='head'){heads++;pts+=50;SND.head();}if(dist>80)pts+=dist-80;score+=pts;longest=Math.max(longest,dist);
   feed(`${how||''}${z==='head'?'ヘッドショット！ ':''}${e.name} を倒した ${dist}m +${pts}`);hitMark(true);updHud();}
 function hitChar(c,z,q,dmg,own,from,why){const d=dmg*ZM[z]*(c.isP||c.ally?.6:1)*(c.armor||1);if(own.isP)hits++;if(c.veh){puff(q,'#FFD27A',5,2,.2);SND.thunk(q,.7);}else{puff(q,'#9A2A22',8,1.4,.5);SND.flesh(c.isP?1:clamp(1-c.p.distanceTo(P.p)/90,.08,1));}
   const r=hurt(c,d,own,why||`${ZN[z]}を撃たれた！`,from);if(own.isP&&!c.isP){if(r==='kill')playerKill(c,z);else if(aliveC(c))hitMark(false);}}
-function damageTower(tw,amt,by){if(!tw.alive||state!=='play')return;if(tw.gold&&amt<20)return;tw.hp-=amt*(tw.mine?.4:tw.gold?.12:1);if(tw.mine)updHud();if(tw.hp<=0)collapse(tw,by);}
+function damageTower(tw,amt,by){if(!tw.alive||state!=='play')return;if(tw.gold&&amt<20)return;tw.hp-=amt*(tw.mine?.4:tw.king?.1:tw.gold?.12:1);if(tw.mine)updHud();if(tw.hp<=0)collapse(tw,by);}
 function collapse(tw,by){tw.alive=false;tw.hp=0;for(const b of tw.boxes)b.dead=true;tw.fall=0;const a=rnd(0,PI*2);tw.ax.set(Math.cos(a),0,Math.sin(a));tw.av=.15;tw.ang=0;
-  SND.crash(V(tw.x,tw.top,tw.z));feed(tw.mine?'あなたのやぐらが崩れる！':'やぐらが崩れ落ちた！');if(by&&by.isP&&!tw.mine){const b=tw.gold?2000:300;score+=b;towersDown++;feed((tw.gold?'金色の櫓':'やぐら')+`を破壊 +${b}`);}
+  SND.crash(V(tw.x,tw.top,tw.z));feed(tw.mine?'あなたのやぐらが崩れる！':'やぐらが崩れ落ちた！');if(by&&by.isP&&!tw.mine){const b=tw.king?4000:tw.gold?2000:300;score+=b;towersDown++;feed((tw.king?'黄金の超デカ級櫓':tw.gold?'金色の櫓':'やぐら')+`を破壊 +${b}`);}
   for(const e of [...enemies,...allies,...boss]){if(e.dead)continue;if(Math.abs(e.p.x-tw.x)<tw.half+.6&&Math.abs(e.p.z-tw.z)<tw.half+1&&e.p.y>tw.base+1.5){const r=hurt(e,999,by,'',null);e.fallTw=tw;if(by&&by.isP&&r==='kill')playerKill(e,'body','落下 ');}}
   if(P.alive&&Math.abs(P.p.x-tw.x)<tw.half+.6&&Math.abs(P.p.z-tw.z)<tw.half+1&&P.p.y>tw.base+1.5){P.climb=null;hurt(P,999,null,'やぐらが崩れて落ちた',null);}
   updHud();}
@@ -562,17 +570,19 @@ function startWave(){wave++;waveT=0;if(wave>1)addWaveTowers(2);refillGuards();co
   free.sort(()=>Math.random()-.5);free.sort((a,b)=>(b.born===wave)-(a.born===wave));for(let i=0;i<nT;i++)spawnEnemy('tower',free[i%free.length]);
   for(let i=0;i<nG;i++)spawnEnemy('ground',null,i%2);const nJ=Math.min(10,2+wave),nK=Math.min(8,1+Math.ceil(wave/2));for(let i=0;i<nJ;i++)spawnEV('jeep',i%2);for(let i=0;i<nK;i++)spawnEV('tank',(i+1)%2);for(let i=0;i<nR;i++)spawnEnemy('rocket',null,(i+wave)%2);
   SND.wave();const nf=f=>enemies.filter(e=>!e.dead&&e.fac===f).length;banner(`第 ${wave} 波`,`赤軍 ${nf(0)} 人 ・ 緑軍 ${nf(1)} 人 ・ 敵ジープ ${nJ} ・ 敵戦車 ${nK}（敵どうしも戦う）`);updHud();}
-function spawnBoss(){for(const b of boss)scene.remove(b.a.root);boss=[];if(!goldTower.alive)return;
-  const L=spawnEnemy('tower',goldTower);enemies.pop();Object.assign(L,{leader:true,hp:1500,max:1500,name:'最高指導者',skill:1.15,gw:Object.assign({},ALL[59],{dmg:75})});L.p.set(goldTower.x,goldTower.top,goldTower.z-2);
+function spawnBoss(){for(const b of boss)scene.remove(b.a.root);boss=[];for(const B of BOSSES)spawnLeader(B);refillGuards();}
+function spawnLeader(B){const tw=B.tw;if(!tw.alive)return;
+  const L=spawnEnemy('tower',tw);enemies.pop();Object.assign(L,{leader:true,B,bonus:B.bonus,hp:B.hp,max:B.hp,name:B.name,skill:B.king?1.2:1.15,gw:Object.assign({},ALL[B.gun],{dmg:B.dmg})});L.p.set(tw.x,tw.top,tw.z-2);
   const cr=new T.Group();cr.position.set(0,.93,0);L.a.up.add(cr);const GM=GOLDB;const ring=new T.Mesh(new T.CylinderGeometry(.18,.16,.14,16,1,true),GM);ring.material.side=T.DoubleSide;cr.add(ring);
-  for(let i=0;i<6;i++){const a=i/6*PI*2,c=new T.Mesh(new T.ConeGeometry(.035,.12,6),GM);c.position.set(Math.cos(a)*.17,.12,Math.sin(a)*.17);cr.add(c);}
+  if(B.king){cr.scale.set(1.15,1.8,1.15);const sh=new T.Mesh(new T.BoxGeometry(.62,.1,.3),GM);sh.position.set(0,.5,0);L.a.up.add(sh);}
+  for(let i=0;i<(B.king?8:6);i++){const a=i/(B.king?8:6)*PI*2,c=new T.Mesh(new T.ConeGeometry(.035,.12,6),GM);c.position.set(Math.cos(a)*.17,.12,Math.sin(a)*.17);cr.add(c);}
   const gem=new T.Mesh(new T.SphereGeometry(.035,8,6),new T.MeshStandardMaterial({color:'#E0102A',emissive:'#600008'}));gem.position.set(0,.02,.18);cr.add(gem);
-  const cape=new T.Mesh(new T.PlaneGeometry(.55,1.1),new T.MeshStandardMaterial({color:'#A8101C',side:T.DoubleSide,roughness:.7}));cape.position.set(0,.15,-.17);cape.rotation.x=.12;L.a.up.add(cape);
-  L.a.root.traverse(o=>{if(o.isMesh&&o.parent===L.a.gun)o.material=GM;});boss.push(L);
-  refillGuards(true);}
-function spawnGuard(tw=goldTower){const g=spawnEnemy('tower',tw);enemies.pop();Object.assign(g,{name:'親衛隊の狙撃兵',hp:350,skill:1});boss.push(g);return g;}
-function refillGuards(){const L=boss.find(b=>b.leader);if(!L||L.dead)return;for(let i=boss.length-1;i>=0;i--)if(boss[i].dead&&!boss[i].leader){scene.remove(boss[i].a.root);boss.splice(i,1);}
-  for(const [tw,n] of [[goldTower,6],...guardTowers.map(t=>[t,3])]){if(!tw.alive)continue;let have=boss.filter(b=>!b.leader&&b.tw===tw).length;while(have<n){spawnGuard(tw);have++;}}}
+  const cape=new T.Mesh(new T.PlaneGeometry(.55,1.1),new T.MeshStandardMaterial({color:B.cape,side:T.DoubleSide,roughness:.7}));cape.position.set(0,.15,-.17);cape.rotation.x=.12;L.a.up.add(cape);
+  L.a.root.traverse(o=>{if(o.isMesh&&o.parent===L.a.gun)o.material=GM;});boss.push(L);}
+function spawnGuard(tw,B){const g=spawnEnemy('tower',tw);enemies.pop();Object.assign(g,{name:B.gname,B,hp:B.king?420:350,skill:B.king?1.05:1});boss.push(g);return g;}
+function refillGuards(){for(let i=boss.length-1;i>=0;i--)if(boss[i].dead&&!boss[i].leader){scene.remove(boss[i].a.root);boss.splice(i,1);}
+  for(const B of BOSSES){const L=boss.find(b=>b.leader&&b.B===B);if(!L||L.dead)continue;
+    for(const [tw,n] of [[B.tw,B.n],...B.guards.map(t=>[t,B.gn])]){if(!tw.alive)continue;let have=boss.filter(b=>!b.leader&&b.tw===tw).length;while(have<n){spawnGuard(tw,B);have++;}}}}
 function pickTarget(e){const ey=eye(Object.assign({},e,{ch:1})),c=[];
   for(const o of fighters()){if(o===e||!aliveC(o)||!foes(o,e))continue;c.push({t:o,d:e.p.distanceTo(o.p)*(o.isP?.75:1)});}
   c.sort((a,b)=>a.d-b.d);let n=0;for(const x of c){if(x.d>230||n>=3)break;n++;if(canSee(ey,eye(x.t)))return x.t;}return null;}
@@ -862,7 +872,7 @@ addEventListener('keydown',e=>{keys.add(e.code);if(state==='play'&&['ArrowUp','A
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
 addEventListener('wheel',e=>{if(state!=='play'||!P.alive)return;setWeapon((P.wi+(e.deltaY>0?1:LW.length-1))%LW.length);},{passive:true});
 for(let i=0;i<4;i++)spawnAlly(i);spawnAllGround();spawnBoss();P.p.set(0,myTower.top,0);P.mag=LW.map(w=>w.mag);P.res=LW.map(w=>w.res);buildVM(LW[0]);updHud();requestAnimationFrame(loop);
-window.G={guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
+window.G={kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
 })();
 </script>
 </body>
