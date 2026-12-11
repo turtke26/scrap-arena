@@ -96,9 +96,9 @@ canvas{display:block;width:100%;height:100%}
   <div class="keys">
     <b>↑ ↓ ← →</b><span>移動（W A S D でも可）　<b>Shift</b> 走る　<b>Space</b> ジャンプ　<b>C</b> しゃがむ（手すりに隠れる）</span>
     <b>はしご</b><span>はしごの近くで <b>↑</b> 登る・<b>↓</b> 降りる（やぐらから飛び降りると大けが）</span>
-    <b>マウス</b><span>狙う　<b>左クリック</b> 撃つ　<b>右クリック</b> 覗く（ライフルはスコープ）　<b>R</b> リロード</span>
+    <b>マウス</b><span>狙う　<b>左クリック</b> または <b>Q</b> 撃つ　<b>右クリック</b> 覗く（ライフルはスコープ）　<b>R</b> リロード</span>
     <b>1〜9・0・ホイール</b><span>下で選んだ10種の武器を持ちかえ（手榴弾は左クリック長押しで遠くへ。ロケット・グレネードはやぐらを壊せる）</span>
-    <b>H</b><span>自分のやぐらのすぐ近く（はしご側）のヘリポートにある自分専用の戦闘ビッグヘリに乗る・降りる。乗ると <b>Space</b> 上昇・<b>Shift</b> 下降・<b>↑↓←→</b> 前後左右・<b>マウス</b> 機首の向きと狙い・<b>左クリック</b> 30mm機関砲・<b>右クリック / Q</b> ロケット弾（38発、ヘリポートで補給）・<b>V</b> 視点切替（後ろから／操縦席）。仲間5人（ドアガンナー2人・狙撃手2人・ロケット射手1人）が乗って一緒に戦う。撃墜されると次の波で再配備</span>
+    <b>H</b><span>自分のやぐらのすぐ近く（はしご側）のヘリポートにある自分専用の戦闘ビッグヘリに乗る・降りる。乗ると <b>Space</b> 上昇・<b>Shift</b> 下降・<b>↑↓←→</b> 前後左右・<b>マウス</b> 機首の向きと狙い・<b>Q</b>（または左クリック） 30mm機関砲・<b>P</b>（または右クリック） ロケット弾（38発、ヘリポートで補給）・<b>V</b> 視点切替（後ろから／操縦席）。仲間5人（ドアガンナー2人・狙撃手2人・ロケット射手1人）が乗って一緒に戦う。撃墜されると次の波で再配備</span>
     <b>E</b><span>自分のやぐらの扉を開ける・閉める（はしごを登り降りするときは開ける。閉めておくと敵が入れないが、攻撃されると壊れる）</span>
     <b>F 長押し</b><span>扉のそばで扉を修理する。壊れた扉も作り直せる（修理中は撃てない。波をクリアしても自動で直る）</span>
     <b>仲間</b><span>あなたのやぐらには強い仲間が4人（青いヘルメット・体力200・金色の伝説の銃）。やぐらの上を歩きまわり、敵のいる側の手すりへ移動して撃ちます。仲間も撃たれると体力が減り、やられることがあります（少しずつ回復。やられた仲間は次の波で援軍が来る）</span>
@@ -949,7 +949,7 @@ function toggleHeli(){const h=heli;if(!h||h.dead)return;
     P.inHeli=false;const lx=Math.cos(h.yaw),lz=-Math.sin(h.yaw);P.p.set(h.p.x+lx*3.4,0,h.p.z+lz*3.4);P.p.y=groundAt(P.p.x,P.p.z,h.p.y+1);P.v.set(0,0,0);P.ground=true;P.fallV=0;vm.visible=true;h.m.pilot.root.visible=false;feed('ビッグヘリから降りた');updHud();return;}
   if(P.climb||Math.hypot(P.p.x-h.p.x,P.p.z-h.p.z)>9||Math.abs(P.p.y-h.p.y)>5)return;
   P.inHeli=true;P.crouch=false;P.zoom=false;P.trig=false;cam.fov=72;cam.updateProjectionMatrix();vm.visible=false;$('scope').style.display=$('range').style.display='none';h.m.pilot.root.visible=h.view===0;P.yaw=h.yaw;
-  banner('ビッグヘリに乗った！','Space 上昇・Shift 下降・↑↓←→ 移動・マウスで向きと狙い・左クリック 機関砲・右クリック/Q ロケット・V 視点・H 降りる');feed('乗員5人も一緒に戦う');SND.thunk(h.p,.8);}
+  banner('ビッグヘリに乗った！','Space 上昇・Shift 下降・↑↓←→ 移動・マウスで向きと狙い・Q 機関砲・P ロケット・V 視点・H 降りる');feed('乗員5人も一緒に戦う');SND.thunk(h.p,.8);}
 function aimPoint(){const d=V(0,0,-1).applyQuaternion(cam.quaternion),o=cam.position.clone();let best=420;const hs=rayStatic(o,d,best);if(hs)best=hs.t;
   for(let t=4;t<best;t+=3){const q=o.clone().addScaledVector(d,t);if(q.y<H(q.x,q.z)){best=t;break;}}return o.addScaledVector(d,best);}
 function heliFly(dt){const h=heli,k=c=>keys.has(c);
@@ -971,7 +971,7 @@ function heliFly(dt){const h=heli,k=c=>keys.has(c);
   const tw=h.m.bar.getWorldPosition(V()),dirT=ap.clone().sub(tw).normalize(),inv=h.m.g.quaternion.clone().invert(),ld=dirT.clone().applyQuaternion(inv);
   h.m.tur.rotation.y=Math.atan2(ld.x,ld.z);h.m.bar.rotation.x=-Math.asin(clamp(ld.y,-1,1));
   if(P.trig&&h.gcool<=0){h.gcool=.1;const from=tw.clone().addScaledVector(dirT,2.4),d=dirT.clone();d.x+=randn()*.004;d.y+=randn()*.004;d.z+=randn()*.004;fireBullet(from,d.normalize(),HCAN,P);shotSnd(from,1.4);puff(from,'#FFD27A',3,1,.08,1.5,0);P.kick=.05;}
-  if((P.zoom||k('KeyQ'))&&h.rcool<=0){if(h.rk>0){h.rcool=.32;h.rk--;h.pod=-h.pod;const from=h.m.g.localToWorld(V(h.pod*2.55,2.45,1.9)),d=ap.clone().sub(from).normalize();d.y+=.004;d.x+=randn()*.006;d.z+=randn()*.006;
+  if((P.zoom||k('KeyP'))&&h.rcool<=0){if(h.rk>0){h.rcool=.32;h.rk--;h.pod=-h.pod;const from=h.m.g.localToWorld(V(h.pod*2.55,2.45,1.9)),d=ap.clone().sub(from).normalize();d.y+=.004;d.x+=randn()*.006;d.z+=randn()*.006;
     fireBullet(from,d.normalize(),HRKT,P);shotSnd(from,1.7);puff(from,'#C8C0B0',10,2,.8,2,-.5);}else if(h.rcool<=0){h.rcool=1;feed('ロケット弾がない（波をクリアするかヘリポートで補給）');}}
   if(onG&&Math.hypot(h.p.x-HPAD.x,h.p.z-HPAD.z)<9&&h.rk<38&&Math.random()<dt*2){h.rk++;}
   h.hudT-=dt;if(h.hudT<=0){h.hudT=.15;const alt=h.p.y-heliGround(h.p.x,h.p.z);$('hint').textContent=alt<2.5&&Math.hypot(h.v.x,h.v.z)<6?(h.rpm<.85?'エンジン始動中…':'H で降りる ・ Space で離陸'):'';updHeliHud();}}
@@ -1162,9 +1162,9 @@ addEventListener('mousedown',e=>{if(state!=='play'||document.pointerLockElement!
 addEventListener('mouseup',e=>{if(e.button===0){if(P.trig&&state==='play'&&LW[P.wi].throw)throwNow();P.trig=false;}if(e.button===2)P.zoom=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{keys.add(e.code);if(state==='play'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(state!=='play'||!P.alive)return;
-  if(e.code==='Space'&&P.ground&&!P.climb){P.v.y=6;P.ground=false;}if(e.code==='KeyC')P.crouch=!P.crouch;if(e.code==='KeyH')toggleHeli();if(e.code==='KeyV'&&P.inHeli&&heli){heli.view^=1;heli.m.pilot.root.visible=heli.view===0;}if(P.inHeli)return;if(e.code==='KeyR')reload();if(e.code==='KeyE'){const d=myTower.door;if(d&&!d.broken&&P.p.distanceTo(doorCenter())<2.6)setDoor(!d.open);}
+  if(e.code==='Space'&&P.ground&&!P.climb){P.v.y=6;P.ground=false;}if(e.code==='KeyC')P.crouch=!P.crouch;if(e.code==='KeyQ'&&!e.repeat&&document.pointerLockElement===R.domElement)P.trig=true;if(e.code==='KeyH')toggleHeli();if(e.code==='KeyV'&&P.inHeli&&heli){heli.view^=1;heli.m.pilot.root.visible=heli.view===0;}if(P.inHeli)return;if(e.code==='KeyR')reload();if(e.code==='KeyE'){const d=myTower.door;if(d&&!d.broken&&P.p.distanceTo(doorCenter())<2.6)setDoor(!d.open);}
   const m=/^Digit(\d)$/.exec(e.code);if(m){const i=m[1]==='0'?9:+m[1]-1;if(i<LW.length)setWeapon(i);}});
-addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
+addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyQ'){if(P.trig&&state==='play'&&!P.inHeli&&LW[P.wi].throw)throwNow();P.trig=false;}});addEventListener('blur',()=>keys.clear());
 addEventListener('wheel',e=>{if(state!=='play'||!P.alive)return;setWeapon((P.wi+(e.deltaY>0?1:LW.length-1))%LW.length);},{passive:true});
 for(let i=0;i<4;i++)spawnAlly(i);spawnAllGround();spawnBoss();refillDSold(true);refillSnipers(true);P.inHeli=false;vm.visible=true;initHeli();P.p.set(0,myTower.top,0);P.mag=LW.map(w=>w.mag);P.res=LW.map(w=>w.res);buildVM(LW[0]);updHud();requestAnimationFrame(loop);
 window.G={get heli(){return heli;},initHeli,toggleHeli,heliFly,heliStep,HPAD,myGuards,get asnip(){return asnip;},refillSnipers,mansion,get dsold(){return dsold;},refillDSold,get demons(){return demons;},spawnDemon,demonStep,kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
