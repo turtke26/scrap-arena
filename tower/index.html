@@ -268,7 +268,7 @@ function buildTower(x,z,h,mine,opt={}){const own=mine===true;mine=!!mine||!!opt.
 const myTower=buildTower(0,0,14,true);
 // the player's own four guard towers
 const RW={x:82,z:22,len:140,w:16},inRW=(x,z,m)=>Math.abs(x-RW.x)<RW.w/2+m&&Math.abs(z-RW.z)<RW.len/2+m;
-const HPAD={x:0,z:36},CPAD={x:-36,z:6},VPADS=[{x:38,z:6,ry:0},{x:36,z:-36,ry:0},{x:-36,z:-34,ry:0}];
+const GZPAD={x:0,z:-44,ry:-PI*.75},HPAD={x:0,z:36},CPAD={x:-36,z:6},VPADS=[{x:38,z:6,ry:0},{x:36,z:-36,ry:0},{x:-36,z:-34,ry:0}];
 const myGuards=[[-18,-18],[18,-18],[-18,18],[18,18]].map(([x,z])=>{const t=buildTower(x,z,12,false,{fancy:true,half:3.5,hp:2500});t.fac=2;t.allyT=true;return t;});
 /* ================= the enemy supreme leader's giant golden tower ================= */
 const GOLDB=new T.MeshStandardMaterial({color:'#E8B830',roughness:.28,metalness:.5,emissive:'#3A2600'}),LACQ0=new T.MeshStandardMaterial({color:'#8E1410',roughness:.5});
@@ -323,7 +323,7 @@ const kingGuards=[[-34,-22],[34,-22],[-34,18],[34,18]].map(([dx,dz])=>{const t=b
 const BOSSES=[{name:'最高指導者',where:'金色の櫓',tw:goldTower,guards:guardTowers,n:6,gn:3,hp:1500,bonus:5000,gname:'親衛隊の狙撃兵',gun:59,dmg:75,cape:'#A8101C'},
   {name:'戦争大王',where:'黄金の超デカ級櫓',tw:kingTower,guards:kingGuards,n:8,gn:3,hp:2500,bonus:10000,gname:'大王の近衛兵',gun:69,dmg:95,cape:'#4A1470',king:true}];
 // is (x,z) free for a new tower? (away from other towers, trees and rocks)
-function towerSpotOk(x,z,gap=16){if(Math.hypot(x,z)>RAD-30||Math.hypot(x,z)<40||Math.hypot(x-HPAD.x,z-HPAD.z)<28||Math.hypot(x-CPAD.x,z-CPAD.z)<26||VPADS.some(p=>Math.hypot(x-p.x,z-p.z)<26)||inRW(x,z,22))return false;for(const t of towers)if(Math.hypot(t.x-x,t.z-z)<gap+t.half)return false;
+function towerSpotOk(x,z,gap=16){if(Math.hypot(x,z)>RAD-30||Math.hypot(x,z)<40||Math.hypot(x-HPAD.x,z-HPAD.z)<28||Math.hypot(x-CPAD.x,z-CPAD.z)<26||VPADS.some(p=>Math.hypot(x-p.x,z-p.z)<26)||Math.hypot(x-GZPAD.x,z-GZPAD.z)<36||inRW(x,z,22))return false;for(const t of towers)if(Math.hypot(t.x-x,t.z-z)<gap+t.half)return false;
   for(const b of nearBoxes(x,z,4))if(b.kind==='tree'||b.kind==='rock')return false;return true;}
 /* ================= 悪魔の大屋敷 : the demon's great mansion ================= */
 const MAZB=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.7,map:canvasTex(128,256,(x,w,h)=>{x.fillStyle='#120608';x.fillRect(0,0,w,h);x.strokeStyle='#C81818';x.lineWidth=6;x.strokeRect(8,8,w-16,h-16);
@@ -392,7 +392,7 @@ const put=(im,x,y,z,ry,sx=1,sy=1,sz=1,rx=0,rz=0)=>{if(im.count>=im.instanceMatri
   blob=IM(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:'#fff',roughness:.9,flatShading:true}),720),
   rock=IM(new T.DodecahedronGeometry(1,0),new T.MeshStandardMaterial({color:'#8A8880',roughness:.95,flatShading:true}),90);
   const lc=['#4E7A34','#5A8A3A','#3E6A2C'].map(c=>new T.Color(c).convertSRGBToLinear());const PINE=['#24482A','#2C5430'].map(c=>new T.Color(c).convertSRGBToLinear());
-  const clear=(x,z,r)=>towers.every(t=>Math.hypot(t.x-x,t.z-z)>t.half+r+3)&&Math.hypot(x-HPAD.x,z-HPAD.z)>12+r&&Math.hypot(x-CPAD.x,z-CPAD.z)>11+r&&VPADS.every(p=>Math.hypot(x-p.x,z-p.z)>11+r)&&!inRW(x,z,r+4);
+  const clear=(x,z,r)=>towers.every(t=>Math.hypot(t.x-x,t.z-z)>t.half+r+3)&&Math.hypot(x-HPAD.x,z-HPAD.z)>12+r&&Math.hypot(x-CPAD.x,z-CPAD.z)>11+r&&VPADS.every(p=>Math.hypot(x-p.x,z-p.z)>11+r)&&Math.hypot(x-GZPAD.x,z-GZPAD.z)>19+r&&!inRW(x,z,r+4);
   for(let i=0;i<340;i++){const a=rnd(0,PI*2),d=Math.sqrt(Math.random())*(RAD-10);const x=Math.sin(a)*d,z=Math.cos(a)*d;if(!clear(x,z,2.5))continue;const y=H(x,z)-.2,h=rnd(4,9);
     put(trunk,x,y,z,rnd(0,7),1,h,1);addBox({x0:x-.25,y0:y,z0:z-.25,x1:x+.25,y1:y+h,z1:z+.25,kind:'tree'});
     if(Math.random()<.5){const w=rnd(1.8,2.6);for(let k=0;k<3;k++){put(cone,x,y+h*.4+k*h*.25,z,rnd(0,7),w*(1-k*.25),h*.5,w*(1-k*.25));cone.setColorAt(cone.count-1,PINE[(i+k)%2]);}}
@@ -1427,6 +1427,13 @@ const GZCREW=[{n:'ハヤテ',role:'gun',pos:[0,.68,2.2],base:0,arc:1.5},{n:'ソ�
   const ws=new T.Group();ws.position.set(RW.x+RW.w/2+5,H(RW.x+RW.w/2+5,RW.z-RW.len/2+10),RW.z-RW.len/2+10);scene.add(ws);
   const pole=new T.Mesh(new T.CylinderGeometry(.06,.06,5,6),new T.MeshStandardMaterial({color:'#DDD'}));pole.position.y=2.5;ws.add(pole);
   const sock=new T.Mesh(new T.ConeGeometry(.4,2,10,1,true).rotateZ(PI/2),new T.MeshStandardMaterial({color:'#FF7A20',side:T.DoubleSide}));sock.position.set(1,4.8,0);ws.add(sock);}
+// giant Zero apron next to the player's tower
+{const W=36,L=34,geo=new T.PlaneGeometry(W,L,12,12).rotateX(-PI/2),pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i)+GZPAD.x,z=pos.getZ(i)+GZPAD.z;pos.setY(i,H(x,z)+.08);}
+  geo.translate(GZPAD.x,0,GZPAD.z);geo.computeVertexNormals();
+  const tex=canvasTex(512,512,(x,w,h)=>{x.fillStyle='#55554F';x.fillRect(0,0,w,h);x.strokeStyle='#E8C040';x.lineWidth=10;x.strokeRect(14,14,w-28,h-28);x.fillStyle='#E8C040';x.fillRect(w/2-5,40,10,h-80);
+    x.fillStyle='#F2F2EA';x.font='bold 120px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('巨',w/2-120,h/2);x.fillText('零',w/2+120,h/2);});
+  const ap=new T.Mesh(geo,new T.MeshStandardMaterial({map:tex,roughness:.9}));ap.receiveShadow=true;scene.add(ap);
+  for(let i=0;i<16;i++){const a=i/16*PI*2,x=GZPAD.x+Math.sin(a)*19,z=GZPAD.z+Math.cos(a)*18,l=new T.Mesh(new T.SphereGeometry(.16,8,6),new T.MeshStandardMaterial({color:'#FFD060',emissive:'#FFB020',emissiveIntensity:1.3}));l.position.set(x,H(x,z)+.18,z);scene.add(l);}}
 function makeZero(){const g=new T.Group(),M=(c,r=.55,m=.3,e)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:e||'#000'});
   const grn=M('#3A4A30',.5,.35),gry=M('#A4A698',.55,.3),blk=M('#141414',.4,.6),red=M('#C01818',.6,.1),wht=M('#EEEEE4',.6,.1),yel=M('#E2B020',.5,.2),met=M('#8A8E90',.3,.8),
     glass=new T.MeshStandardMaterial({color:'#2A3A44',roughness:.03,metalness:.6,transparent:true,opacity:.45,side:T.DoubleSide}),wingM=new T.MeshStandardMaterial({color:'#3A4A30',roughness:.5,metalness:.35,side:T.DoubleSide});
@@ -1489,8 +1496,8 @@ function makeGZero(){const m=makeZero(),g=m.g;g.scale.setScalar(GS);const M=(c,r
   for(const c of GZCREW){add(new T.TorusGeometry(.3,.045,6,18),blk,c.pos[0],c.pos[1],c.pos[2],PI/2);add(new T.CylinderGeometry(.3,.3,.06,18),M('#2A2A26'),c.pos[0],c.pos[1]-.02,c.pos[2]);}
   const cg=new T.Group();cg.scale.setScalar(1/GS);g.add(cg);m.crew=GZCREW.map(c=>vRider(cg,c.pos[0]*GS,c.pos[1]*GS+.2,c.pos[2]*GS,c.base,true,c.role));
   return m;}
-function initPlane(kind){const big=kind==='gzero',old=big?gzero:zero;if(old)scene.remove(old.m.g);const S=big?GS:1,m=big?makeGZero():makeZero();scene.add(m.g);const z0=big?RW.z+RW.len/2-26:RW.z-RW.len/2+12;
-  const z={isP:false,ally:true,veh:true,plane:true,kind,S,fac:2,name:big?'巨大零戦':'零戦',p:V(RW.x,H(RW.x,z0)+ZGEAR*S,z0),v:V(),yaw:big?PI:0,pitch:0,roll:0,spd:0,thr:0,hp:big?9000:1800,max:big?9000:1800,armor:big?.25:.5,vr:2.6*S,vh:2*S,ch:.6*S,dead:0,stag:0,calm:0,
+function initPlane(kind){const big=kind==='gzero',old=big?gzero:zero;if(old)scene.remove(old.m.g);const S=big?GS:1,m=big?makeGZero():makeZero();scene.add(m.g);const z0=big?GZPAD.z:RW.z-RW.len/2+12,x0=big?GZPAD.x:RW.x;
+  const z={isP:false,ally:true,veh:true,plane:true,kind,S,fac:2,name:big?'巨大零戦':'零戦',p:V(x0,H(x0,z0)+ZGEAR*S,z0),v:V(),yaw:big?GZPAD.ry:0,pitch:0,roll:0,spd:0,thr:0,hp:big?9000:1800,max:big?9000:1800,armor:big?.25:.5,vr:2.6*S,vh:2*S,ch:.6*S,dead:0,stag:0,calm:0,
     bombs:big?8:2,maxB:big?8:2,gcool:0,bcool:0,gi:0,view:0,m,onG:true,crashT:0,hudT:0,brk:0,ai:'park',idleT:0,ap:true,manT:0};
   if(big){z.crew=GZCREW.map((c,i)=>({...c,a:m.crew[i],cool:rnd(0,1),burst:0,bt:0,t:null,w:c.role==='gun'?Object.assign({},GMG,{dmg:34}):c.role==='sn'?Object.assign({},ALL[59]):Object.assign({},ALL[94])}));gzero=z;}else zero=z;placeZero(z);return z;}
 function initZero(){return initPlane('zero');}
@@ -1541,7 +1548,7 @@ function zeroFly(dt){const z=P.inZero,k=q=>keys.has(q);if(z.dead){P.p.copy(z.p);
   if(auto){z.ai='auto';z.idleT=0;zeroAI(z,dt);}else{z.ai='park';z.idleT=0;zPhys(z,pitchIn,rollIn,thrIn,dt);}
   if(z.dead)return;P.p.copy(z.p);P.v.copy(z.v);P.ground=true;P.fallV=0;
   if(P.trig)zGuns(z,P,dt);else if(!auto)z.gcool-=dt;z.bcool-=dt;if(P.zoom||k('KeyP'))zBomb(z,P);
-  if(z.onG&&z.spd<3&&Math.abs(z.p.x-RW.x)<RW.w&&Math.abs(z.p.z-RW.z)<RW.len/2&&z.bombs<z.maxB){z.rearm=(z.rearm||0)+dt;if(z.rearm>3){z.bombs=z.maxB;z.rearm=0;feed('爆弾を補給した');}}
+  if(z.onG&&z.spd<3&&(Math.abs(z.p.x-RW.x)<RW.w&&Math.abs(z.p.z-RW.z)<RW.len/2||Math.hypot(z.p.x-GZPAD.x,z.p.z-GZPAD.z)<20)&&z.bombs<z.maxB){z.rearm=(z.rearm||0)+dt;if(z.rearm>3){z.bombs=z.maxB;z.rearm=0;feed('爆弾を補給した');}}
   z.hudT-=dt;if(z.hudT<=0){z.hudT=.15;$('hint').textContent=z.onG?(z.spd<3?'H で降りる・Space で加速':z.spd>30?'↑ で離陸！':''):auto?'自動操縦中（矢印キーで手動・T でオフ）':z.ap?'手動操縦（離すと20秒で自動操縦）':'手動操縦（T で自動操縦オン）';updZeroHud();}}
 function updZeroHud(){const L=planes();if(!L.length){$('zeroS').textContent='';return;}const z=P.inZero;
   if(z&&!z.dead){$('zeroS').textContent=`${z.name} 機体 ${Math.ceil(z.hp/z.max*100)}% ・ 高度 ${Math.round(z.p.y-zGround(z.p.x,z.p.z,z))}m ・ 時速 ${Math.round(z.spd*3.6)}km ・ スロットル ${Math.round(z.thr*100)}% ・ 爆弾 ${z.bombs}${z.ap?' ・ 自動操縦':''}`;return;}
@@ -1575,7 +1582,7 @@ function zeroStep(z,dt){if(!z)return;const m=z.m;
     if(!z.boom){z.v.y-=14*dt;z.p.addScaledVector(z.v,dt);{const rr=Math.hypot(z.p.x,z.p.z);if(rr>RAD-4){z.p.x*=(RAD-4)/rr;z.p.z*=(RAD-4)/rr;z.v.x*=.5;z.v.z*=.5;}}const g2=zGround(z.p.x,z.p.z,z)-1.2*z.S;z.roll+=dt*3;z.pitch=Math.max(-1.2,z.pitch-dt*.8);if(Math.random()<dt*30)puff(z.p.clone(),'#2E2E2C',2,1,2,4,-1);
       if(z.p.y<=g2){z.p.y=g2;z.boom=1;const q=z.p.clone().setY(z.p.y+1);SND.boom(q);setTimeout(()=>SND.boom(q),150);puff(q,'#FF6A1A',50,9,1.1,5,1.5);puff(q,'#2A2A28',40,5,3,7,-1);m.g.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.material=BURNT;});
         if(P.inZero===z){P.inZero=false;vm.visible=true;P.p.set(z.p.x+3*z.S,0,z.p.z);P.p.y=groundAt(P.p.x,P.p.z,z.p.y+2);P.v.set(0,0,0);P.ground=true;hurt(P,50,null,z.name+'が墜落した！',z.p);}updZeroHud();}}
-    else{if(Math.random()<dt*6)puff(z.p.clone().add(V(rnd(-1,1),1.5,rnd(-1,1))),'#2E2E2C',1,.6,2.5,4,-1.2);z.respT=(z.respT||0)+dt;if(z.respT>40&&P.inZero!==z){initPlane(z.kind);feed(z.name+'が滑走路に再配備された');return;}}
+    else{if(Math.random()<dt*6)puff(z.p.clone().add(V(rnd(-1,1),1.5,rnd(-1,1))),'#2E2E2C',1,.6,2.5,4,-1.2);z.respT=(z.respT||0)+dt;if(z.respT>40&&P.inZero!==z){initPlane(z.kind);feed(z.name+(z.S>1?'が櫓のそばに再配備された':'が滑走路に再配備された'));return;}}
     placeZero(z);if(z.crew)gzCrew(z,dt);return;}
   if(P.inZero!==z&&!zeroAI(z,dt)){z.spd*=1-Math.min(1,dt*1.5);z.thr=Math.max(0,z.thr-dt);z.v.set(0,0,0);if(!z.onG){z.p.y=Math.max(zGround(z.p.x,z.p.z,z),z.p.y-6*dt);if(z.p.y<=zGround(z.p.x,z.p.z,z)+.01)z.onG=true;}}
   if(!P.inZero&&Math.random()<dt*2)updZeroHud();
@@ -1669,7 +1676,7 @@ function step(dt){time+=dt;
         {let n=0;gallies.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnGround(u.kind,i);n++;}else if(!u.veh)u.hp=u.max;});if(n)feed(`援軍：地上の仲間 ${n} が到着`);}
         if(heli){if(heli.dead&&!P.inHeli){initHeli();feed('ビッグヘリがヘリポートに再配備された');}else if(!heli.dead){heli.hp=Math.min(heli.max,heli.hp+heli.max*.35);heli.rk=38;}}
         for(const v of [...VEHS]){if(v.dead&&P.inV!==v){initGV(v.key);feed(v.D.name+'が駐車場に再配備された');}else if(!v.dead){v.hp=Math.min(v.max,v.hp+v.max*.35);v.ammo=v.D.main.ammo;}}
-        for(const pl of planes()){if(pl.dead&&P.inZero!==pl){initPlane(pl.kind);feed(pl.name+'が滑走路に再配備された');}else if(!pl.dead){pl.hp=Math.min(pl.max,pl.hp+pl.max*.35);pl.bombs=pl.maxB;}}
+        for(const pl of planes()){if(pl.dead&&P.inZero!==pl){initPlane(pl.kind);feed(pl.name+(pl.S>1?'が櫓のそばに再配備された':'が滑走路に再配備された'));}else if(!pl.dead){pl.hp=Math.min(pl.max,pl.hp+pl.max*.35);pl.bombs=pl.maxB;}}
         if(car){if(car.dead&&!P.inCar){initCar();feed('戦争車が駐車場に再配備された');}else if(!car.dead){car.hp=Math.min(car.max,car.hp+car.max*.35);car.shells=40;}}
         {const n=refillSnipers();if(n)feed(`援軍：スナイパー隊 ${n} 人が到着`);}
         if(myTower.alive)allies.forEach((a,i)=>{if(a.dead){scene.remove(a.a.root);spawnAlly(i);feed(`援軍：${allies[i].name} が到着`);}else a.hp=Math.min(a.max,a.hp+70);});
