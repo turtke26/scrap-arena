@@ -436,6 +436,7 @@ const FAMN=[...FAMS.map(f=>f.n),'爆発・特殊'];
 const DEF_LOAD=[50,30,70,0,80,60,90,92,94,98];
 let LOAD=store.get('load',null);if(!Array.isArray(LOAD)||!LOAD.length||LOAD.length>10||LOAD.some(i=>!ALL[i])||new Set(LOAD).size!==LOAD.length)LOAD=DEF_LOAD.slice();
 let LW=LOAD.map(i=>ALL[i]);
+const EDMG=1.8;// enemies hit much harder
 const ENEMY_SNIPER=ALL[50],ENEMY_AR=ALL[30],ENEMY_RPG=ALL[94];
 function wstat(w){if(w.throw)return`威力 ${w.ex.dmg} ・ 爆発範囲 ${w.ex.rad}m ・ ${w.mag}個`;
   if(w.flame)return`炎 ${w.dmg}×${Math.round(1/w.rate)}/秒（燃え続ける） ・ 射程 ${w.range}m ・ 燃料 ${w.mag}/${w.res}`;
@@ -547,6 +548,8 @@ function eye(c){return V(c.p.x,c.p.y+1.62*(c.ch||1),c.p.z);}
 
 /* ================= damage ================= */
 function hurt(c,amt,by,why,from){if(!aliveC(c)||state!=='play')return null;if(c.isP&&P.inZero&&!P.inZero.dead){if(from)dmgDir(from);return hurt(P.inZero,amt*.6,by,why,from);}if(c.isP&&P.inHeli&&heli&&!heli.dead){if(from)dmgDir(from);return hurt(heli,amt*.6,by,why,from);}if(c.isP&&P.inV&&!P.inV.dead){if(from)dmgDir(from);return hurt(P.inV,amt*.4,by,why,from);}if(c.isP&&P.inCar&&car&&!car.dead){if(from)dmgDir(from);return hurt(car,amt*.4,by,why,from);}
+  if(by&&by!==P&&!by.ally&&by.fac!==2&&(c.isP||c.ally||c.fac===2))amt*=EDMG;
+  if(by&&by!==P&&(by.ally||by.fac===2)&&!c.isP&&!c.ally&&c.fac!==2&&!c.demon)amt*=.35;
   if(c.isP){P.hp-=amt;P.hurtT=.5;P.calm=0;$('vig').style.opacity=.85;if(from)dmgDir(from);SND.hurt();feed(`${why} -${Math.round(amt)}`);if(P.hp<=0){P.hp=0;die(why);}updHud();return null;}
   c.hp-=amt*(c.demon&&!(by&&by.isP)?.3:1);c.stag=.3;c.calm=0;const foe=by&&!by.isP&&by!==c&&foes(by,c);
   if(c.hp<=0){c.dead=.001;c.climb=null;if(c.demon){score+=8000;banner('大戦争悪魔を倒した！','ボーナス +8000');feed('☠ 大戦争悪魔を倒した！ +8000');SND.wave();demonNext=wave+3;}if(c.leader){score+=c.bonus;banner(c.name+'を倒した！','ボーナス +'+c.bonus);feed(`★ ${c.name}を倒した！ +${c.bonus}`);SND.wave();}updHud();if(by&&by.isP)return'kill';if(c.ally){if(!c.ground||c.veh)feed(`${c.name} がやられた！`);}else if(foe){if(!(by.ground&&!by.veh))feed(`${by.name} が ${c.name} を倒した`);if(by.ally)score+=by.ground?20:50;}return null;}
@@ -619,8 +622,8 @@ function grenStep(dt){for(let i=grenades.length-1;i>=0;i--){const g=grenades[i];
 
 /* ================= enemies ================= */
 const UCOL=['#6B6A4A','#7A6E52','#5A6248','#6A5E46'];
-function spawnEnemy(kind,tw,fac){if(tw)fac=tw.fac;fac=fac||0;const F=FAC[fac],a=makeSoldier(F.u[Math.random()*2|0],F.h);scene.add(a.root);const skill=Math.min(1.1,.6+wave*.06)*rnd(.9,1.1);
-  const e={isP:false,kind,a,p:V(),v:V(),yaw:0,hp:180+wave*12,ch:1,dead:0,stag:0,skill,st:'hide',stT:rnd(1,3),cool:rnd(1,3),burst:0,burstT:0,see:false,seeT:rnd(0,.4),goal:null,walk:0,climb:null,tw:tw||null,fac,tgt:null,
+function spawnEnemy(kind,tw,fac){if(tw)fac=tw.fac;fac=fac||0;const F=FAC[fac],a=makeSoldier(F.u[Math.random()*2|0],F.h);scene.add(a.root);const skill=Math.min(1.25,.85+wave*.06)*rnd(.95,1.08);
+  const e={isP:false,kind,a,p:V(),v:V(),yaw:0,hp:(180+wave*12)*3,ch:1,dead:0,stag:0,skill,st:'hide',stT:rnd(1,3),cool:rnd(1,3),burst:0,burstT:0,see:false,seeT:rnd(0,.4),goal:null,walk:0,climb:null,tw:tw||null,fac,tgt:null,
     name:F.n+'の'+(kind==='rocket'?'ロケット兵':kind==='tower'?'やぐらの狙撃兵':'歩兵'),stuck:0};
   if(tw){const s=tw.half-.6;e.p.set(tw.x+rnd(-s,s),tw.top,tw.z+rnd(-s,s));e.ch=.55;}
   else{const ang=rnd(0,PI*2),d=rnd(175,200);e.p.set(Math.sin(ang)*d,0,Math.cos(ang)*d);e.p.y=H(e.p.x,e.p.z);}
@@ -731,10 +734,14 @@ function detachPart(v,o,root,pow){if(!o.visible)return;o.updateWorldMatrix(true,
   puff(d.position.clone(),'#3A3A36',4,1.2,1.2,2.5,-.5);if(Math.random()<.5)puff(d.position.clone(),'#FFB050',4,1,.3,2,0);}
 function vWear(v,dt){const root=v.m?v.m.g:v.root;if(!root||!root.parent||!v.max)return;if(!v.wp){v.wp=vParts(root);v.wm=0;v.ww=0;v.wcool=0;}
   const P_=v.wp,f=clamp(v.dead?0:v.hp/v.max,0,1),Nm=Math.min(P_.misc.length,12),Nw=P_.wheels.length;v.wcool-=dt;
-  if(v.dead&&!v.wburst){v.wburst=1;for(let i=0;i<4&&v.wm<P_.misc.length;i++)detachPart(v,P_.misc[v.wm++],root,1.6);for(let i=0;i<2&&v.ww<Nw;i++)detachPart(v,P_.wheels[v.ww++],root,1.5);return;}
+  const popW=pow=>{const w=P_.wheels[v.ww++],lp=root.worldToLocal(w.getWorldPosition(V()));detachPart(v,w,root,pow);v.wside=(v.wside||0)+Math.sign(lp.x||rnd(-1,1))/Nw;v.wloss=v.ww/Nw;};
+  if(v.dead&&!v.wburst){v.wburst=1;for(let i=0;i<4&&v.wm<P_.misc.length;i++)detachPart(v,P_.misc[v.wm++],root,1.6);for(let i=0;i<2&&v.ww<Nw;i++)popW(1.5);return;}
+  if(!v.dead&&v.wloss&&!v.plane){const sp=v.sp||0,a=Math.min(1,Math.abs(sp)/12);if(Math.abs(sp)>.5){v.wob=(v.wob||0)+dt*(4+Math.abs(sp)*.5);
+      v.yaw+=(v.wside*.4+Math.sin(v.wob*1.7)*v.wloss*.5)*a*Math.sign(sp)*dt;v.sp*=1-v.wloss*.4*dt;}
+    if(v.roll!=null)v.roll+=(v.wside*.7+Math.sin((v.wob||0)*3)*v.wloss*.9)*dt;if(v.pit!=null)v.pit+=Math.sin((v.wob||0)*2.3)*v.wloss*.5*a*dt;}
   if(v.dead||v.wcool>0)return;
   const wantM=Math.floor((1-f)*Nm*1.05),wantW=f<.5?Math.ceil((.5-f)/.5*Nw*.5):0;
-  if(v.ww<wantW){detachPart(v,P_.wheels[v.ww++],root,1);v.wcool=.15;SND.thunk(v.p,.5);}
+  if(v.ww<wantW){popW(1);v.wcool=.15;SND.thunk(v.p,.5);if(v===car&&P.inCar||v===P.inV)feed('タイヤが外れた！ 運転がふらつく');}
   else if(v.wm<wantM){detachPart(v,P_.misc[v.wm++],root,1);v.wcool=.12;}}
 function wheelBal(v,dt){if(!v.wLost||!v.wp){v.wTilt=0;return;}const n=v.wp.wheels.length||4,fr=Math.min(1,v.wLost/n),sd=Math.sign(v.wSide||0),sf=clamp(Math.abs(v.sp)/8,0,1);
   v.sp-=v.sp*fr*.35*dt;v.wobT=(v.wobT||0)+dt*(2+Math.abs(v.sp)*.4);
@@ -768,7 +775,7 @@ function makeTank(f=2){const g=new T.Group(),V_=VMATS[f];
   const crew=[seat(tur,.45,.05,-.5,f)];return{g,tur,bar,crew};}
 const GNAME={foot:'の歩兵',jeep:'のジープ',tank:'の戦車'};
 function makeGUnit(kind,fac,x,z,ang){const ally=fac===2;
-  const u={isP:false,ally,ground:true,kind,fac,p:V(x,H(x,z),z),v:V(),yaw:ang,sp:0,hp:kind==='tank'?(ally?1600:1200):kind==='jeep'?(ally?350:380):100,ch:kind==='tank'?1.55:kind==='jeep'?1.25:1,dead:0,stag:0,skill:ally?.85:Math.min(1,.6+wave*.05),
+  const u={isP:false,ally,ground:true,kind,fac,p:V(x,H(x,z),z),v:V(),yaw:ang,sp:0,hp:kind==='tank'?(ally?1600:2600):kind==='jeep'?(ally?350:800):100,ch:kind==='tank'?1.55:kind==='jeep'?1.25:1,dead:0,stag:0,skill:ally?.85:Math.min(1.2,.85+wave*.05),
     tgt:null,see:false,seeT:rnd(0,.5),cool:rnd(0,2),burst:0,burstT:0,aimT:0,goal:null,goalT:0,walk:0,stuck:0,name:(ally?'仲間':FAC[fac].n)+GNAME[kind],tyaw:0,recoil:0};
   u.max=u.hp;
   if(kind==='foot'){u.a=makeSoldier(FAC[fac].u[Math.random()*2|0],FAC[fac].h);u.root=u.a.root;}
