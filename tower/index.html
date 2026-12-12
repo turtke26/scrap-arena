@@ -629,7 +629,7 @@ function spawnEnemy(kind,tw,fac){if(tw)fac=tw.fac;fac=fac||0;const F=FAC[fac],a=
   else{const ang=rnd(0,PI*2),d=rnd(175,200);e.p.set(Math.sin(ang)*d,0,Math.cos(ang)*d);e.p.y=H(e.p.x,e.p.z);}
   if(kind==='rocket'){const t=new T.Mesh(new T.CylinderGeometry(.06,.06,1,10).rotateX(PI/2),new T.MeshStandardMaterial({color:'#4E5A36'}));t.position.set(.1,.12,0);a.gun.add(t);}
   enemies.push(e);return e;}
-function startWave(){wave++;waveT=0;if(wave>=demonNext&&!demons.some(d=>!d.dead)){demonNext=1e9;setTimeout(()=>{if(state==='play')spawnDemon();},2500);}if(wave>1)addWaveTowers(2);refillGuards();const free=towers.filter(t=>t.alive&&!t.mine&&!t.allyT&&!t.gold&&!t.guardT&&!t.mansion);{const n=wave>1?refillDSold():0;if(n)feed(`悪魔軍の援軍 ${n} 人が大屋敷から出てきた`);}
+function startWave(){wave++;waveT=0;{const need=2-demons.filter(d=>!d.dead).length;for(let i=0;i<need;i++)setTimeout(()=>{if(state==='play')spawnDemon(i);},2500+i*4000);}if(wave>1)addWaveTowers(2);refillGuards();const free=towers.filter(t=>t.alive&&!t.mine&&!t.allyT&&!t.gold&&!t.guardT&&!t.mansion);{const n=wave>1?refillDSold():0;if(n)feed(`悪魔軍の援軍 ${n} 人が大屋敷から出てきた`);}
   const nNew=free.filter(t=>t.born===wave).length,nT=Math.min(free.length*2,4+wave+nNew*2),nG=Math.min(70,16+wave*4),nR=Math.min(16,3+wave);
   free.sort(()=>Math.random()-.5);free.sort((a,b)=>(b.born===wave)-(a.born===wave));for(let i=0;i<nT;i++)spawnEnemy('tower',free[i%free.length]);
   for(let i=0;i<nG;i++)spawnEnemy('ground',null,i%2);const nJ=Math.min(10,2+wave),nK=Math.min(8,1+Math.ceil(wave/2));for(let i=0;i<nJ;i++)spawnEV('jeep',i%2);for(let i=0;i<nK;i++)spawnEV('tank',(i+1)%2);for(let i=0;i<nR;i++)spawnEnemy('rocket',null,(i+wave)%2);
@@ -817,7 +817,7 @@ function makeDemon(){const g=new T.Group(),M=(c,r=.6,m=.1,e)=>new T.MeshStandard
   mk(new T.ConeGeometry(.5,1.2,4),horn,tp,0,0,-.6,-PI/2);
   const light=new T.PointLight('#FF5A1A',1.1,40);light.position.set(0,9,2.5);g.add(light);
   return{g,legs,arms,wings,head,tail};}
-function spawnDemon(){const ang=rnd(0,PI*2),r=190;let x=Math.sin(ang)*r,z=Math.cos(ang)*r;if(mansion.alive){x=mansion.x+34;z=mansion.z+rnd(-10,10);}const m=makeDemon();scene.add(m.g);
+function spawnDemon(i=0){const ang=rnd(0,PI*2),r=190;let x=Math.sin(ang)*r,z=Math.cos(ang)*r;if(mansion.alive){x=mansion.x+34;z=mansion.z+(i%2?24:-24)+rnd(-6,6);}const m=makeDemon();scene.add(m.g);
   const d={isP:false,demon:true,veh:true,kind:'demon',name:'大戦争悪魔',fac:4,p:V(x,H(x,z),z),v:V(),yaw:ang+PI,hp:40000,max:40000,armor:.5,vr:3.2,vh:16,ch:9,dead:0,stag:0,
     m,root:m.g,tgt:null,retT:0,cool:3,stompT:6,walk:0,ph:0,roar:0,deadT:0};
   if(mansion.alive)d.yaw=PI/2;demons.push(d);SND.boom(d.p);banner('大戦争悪魔が現れた！',(mansion.alive?'悪魔の大屋敷から出てきた！ ':'')+'どの軍にも襲いかかる巨大な悪魔。火の玉に注意（倒すと +8000）');feed('☠ 大戦争悪魔が現れた！');updHud();return d;}
@@ -1705,19 +1705,22 @@ function initRocket(){if(rocket)scene.remove(rocket.m.g);const m=makeRocket();sc
     m,onG:true,msl:30,mcool:0,gcool:0,gi:0,view:0,ai:'park',idleT:0,ap:true,manT:0,hudT:0,
     crew:m.crew.map((c,i)=>{const role=ROLES20[i];return{role,a:c.a,base:c.base,arc:1.7,n:RNAME[(i+30)%RNAME.length],cool:rnd(0,1.5),burst:0,bt:0,t:null,w:role==='gun'?Object.assign({},GMG,{dmg:30}):role==='sn'?Object.assign({},ALL[59]):role==='rpg'?Object.assign({},ALL[94]):Object.assign({},GRIFLE)};})};
   placeRk(rocket);return rocket;}
-function placeRk(r){const g=r.m.g;g.position.copy(r.p);g.rotation.set(r.tilt,r.yaw,-r.tiltS,'YXZ');}
+function placeRk(r){const g=r.m.g,lay=r.lay||0;g.rotation.set(Math.min(PI/2+.08,lay*PI/2+r.tilt*(1-lay)),r.yaw,-r.tiltS,'YXZ');
+  const c=V(0,25,0).applyEuler(g.rotation);g.position.set(r.p.x,r.p.y+25-c.y,r.p.z).sub(V(c.x,0,c.z));r.vr=4.5+lay*18;
+  for(const cr of r.crew)cr.a.root.rotation.x=-g.rotation.x;}
 function rkPhys(r,fw,sd,up,dt,hy){
   const vyT=up>0?16*up:up<0?-12:0;
   if(r.onG&&vyT<=0){r.v.set(0,0,0);r.p.y=rkGround(r.p.x,r.p.z);}
   else{if(r.onG){r.onG=false;SND.boom(r.p);puff(r.p.clone(),'#E8E4DA',40,8,2.5,6,-.5);}
-    r.v.y+=(vyT-r.v.y)*Math.min(1,dt*1.1);const fx=Math.sin(hy),fz=Math.cos(hy),tx=fx*fw*26-fz*sd*16,tz=fz*fw*26+fx*sd*16;
+    r.v.y+=(vyT-r.v.y)*Math.min(1,dt*1.1);const fs=26+(r.lay||0)*16,fx=Math.sin(hy),fz=Math.cos(hy),tx=fx*fw*fs-fz*sd*16,tz=fz*fw*fs+fx*sd*16;
     r.v.x+=(tx-r.v.x)*Math.min(1,dt*.7);r.v.z+=(tz-r.v.z)*Math.min(1,dt*.7);r.p.addScaledVector(r.v,dt);
     if(r.p.y>170){r.p.y=170;r.v.y=Math.min(0,r.v.y);}
     const rr=Math.hypot(r.p.x,r.p.z);if(rr>RAD-10){r.p.x*=(RAD-10)/rr;r.p.z*=(RAD-10)/rr;}
-    for(const t of towers){if(!t.alive)continue;const dx=r.p.x-t.x,dz=r.p.z-t.z,lim=t.half+r.vr;if(Math.abs(dx)<lim&&Math.abs(dz)<lim&&r.p.y<t.top+2&&r.p.y+r.vh>t.base){
+    for(const t of towers){if(!t.alive)continue;const dx=r.p.x-t.x,dz=r.p.z-t.z,lim=t.half+4.5+(r.lay||0)*6;if(Math.abs(dx)<lim&&Math.abs(dz)<lim&&r.p.y<t.top+2&&r.p.y+r.vh>t.base){
       if(lim-Math.abs(dx)<lim-Math.abs(dz))r.p.x=t.x+Math.sign(dx||1)*lim;else r.p.z=t.z+Math.sign(dz||1)*lim;hurt(r,200*dt,null,'ロケットがやぐらにぶつかった',r.p);}}
     const g2=rkGround(r.p.x,r.p.z);if(r.p.y<=g2){if(r.v.y<-15)hurt(r,(-r.v.y-15)*80,null,'ロケットが墜落した',r.p);r.p.y=g2;r.onG=true;r.v.set(0,0,0);SND.thunk(r.p,1);puff(r.p.clone(),'#C8C0B0',20,6,1.5,4,-.3);}}
-  const tt=r.onG?(up>0?1:0):clamp(.45+r.v.y/22,.25,1);r.thr+=(tt-r.thr)*Math.min(1,dt*3);
+  {const alt=r.p.y-rkGround(r.p.x,r.p.z),lt=r.onG||up<0&&alt<34?0:clamp((alt-12)/20,0,1);r.lay=(r.lay||0)+(lt-(r.lay||0))*Math.min(1,dt*.8);}
+  const tt=r.onG?(up>0?1:0):clamp(.45+r.v.y/22+(r.lay||0)*.4,.25,1);r.thr+=(tt-r.thr)*Math.min(1,dt*3);
   r.tilt+=((r.onG?0:fw*.12)-r.tilt)*Math.min(1,dt*2);r.tiltS+=((r.onG?0:sd*.1)-r.tiltS)*Math.min(1,dt*2);
   let d=hy-r.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));if(!r.onG)r.yaw+=clamp(d,-1.1*dt,1.1*dt);}
 function rkGuns(r,own,tp){r.gi++;r.m.g.updateMatrixWorld();const s=r.gi%2?1:-1,from=r.m.g.localToWorld(V(s*2.2,41.2,2.2)),d=tp.clone().sub(from).normalize();d.x+=randn()*.006;d.y+=randn()*.006;d.z+=randn()*.006;
@@ -1743,7 +1746,7 @@ function rkFly(dt){const r=rocket,k=q=>keys.has(q);r.idleT=0;if(r.dead){P.p.set(
   const fw=(k('ArrowUp')||k('KeyW')?1:0)-(k('ArrowDown')||k('KeyS')?1:0),sd=(k('ArrowRight')||k('KeyD')?1:0)-(k('ArrowLeft')||k('KeyA')?1:0),up=(k('Space')?1:0)-(k('ShiftLeft')||k('ShiftRight')||k('KeyC')?1:0);
   if(fw||sd||up||r.onG)r.manT=20;else r.manT-=dt;const auto=r.ap&&r.manT<=0;
   if(auto){r.ai='auto';rkAI(r,dt);}else{r.ai='park';rkPhys(r,fw,sd,up,dt,P.yaw);r.gcool-=dt;r.mcool-=dt;}
-  if(r.dead)return;P.p.set(r.p.x,r.p.y+40,r.p.z);P.v.copy(r.v);P.ground=true;P.fallV=0;
+  if(r.dead)return;r.m.g.updateMatrixWorld();P.p.copy(r.m.g.localToWorld(V(0,40,0)));P.v.copy(r.v);P.ground=true;P.fallV=0;
   if(P.trig&&r.gcool<=0){r.gcool=.06;rkGuns(r,P,aimPoint());}if(P.zoom||k('KeyP'))rkMissile(r,P,aimPoint());
   if(r.onG&&Math.hypot(r.p.x-RKPAD.x,r.p.z-RKPAD.z)<13&&r.msl<30){r.rearm=(r.rearm||0)+dt;if(r.rearm>3){r.msl=30;r.rearm=0;feed('ミサイルを補給した');}}
   r.hudT-=dt;if(r.hudT<=0){r.hudT=.15;$('hint').textContent=r.onG?'Space 長押しで発射！・H で降りる':auto?'自動操縦中（矢印キーで手動・T でオフ）':r.ap?'手動操縦（20秒操作しないと自動操縦）':'手動操縦（T で自動操縦オン）';updRkHud();}}
@@ -1751,15 +1754,15 @@ function updRkHud(){const r=rocket;if(!r){$('rkS').textContent='';return;}if(r.d
   $('rkS').textContent=P.inRk?`ロケット 機体 ${Math.ceil(r.hp/r.max*100)}% ・ 高度 ${Math.round(r.p.y-rkGround(r.p.x,r.p.z))}m ・ ミサイル ${r.msl}${r.ap?' ・ 自動操縦':''}`:`ロケット 機体 ${Math.ceil(r.hp/r.max*100)}%`;}
 function rkStep(dt){const r=rocket;if(!r)return;const m=r.m;
   if(r.dead){if(!r.crashT){r.crashT=.001;SND.boom(r.p);feed('バカでかいロケットが撃墜された！');m.flames.visible=false;}
-    if(!r.boom){r.v.y-=14*dt;r.v.x*=1-dt*.3;r.v.z*=1-dt*.3;r.p.addScaledVector(r.v,dt);r.tilt=Math.min(1.5,r.tilt+dt*.6);if(Math.random()<dt*30)puff(r.p.clone().setY(r.p.y+15),'#2E2E2C',3,2,2.5,5,-1);
-      const g=rkGround(r.p.x,r.p.z);if(r.p.y<=g){r.p.y=g;r.boom=1;r.tilt=1.5;for(let i=0;i<5;i++){const q=r.m.g.localToWorld(V(0,i*10,0));setTimeout(()=>{SND.boom(q);puff(q,'#FF6A1A',40,9,1.1,6,1.5);puff(q,'#2A2A28',30,5,3,8,-1);},i*160);}
+    if(!r.boom){r.v.y-=14*dt;r.v.x*=1-dt*.3;r.v.z*=1-dt*.3;r.p.addScaledVector(r.v,dt);r.lay=Math.min(1.03,(r.lay||0)+dt*.5);r.tilt*=1-Math.min(1,dt);if(Math.random()<dt*30)puff(r.p.clone().setY(r.p.y+25),'#2E2E2C',3,2,2.5,5,-1);
+      const g=rkGround(r.p.x,r.p.z);if(r.p.y+25<=g+3.4){r.p.y=g+3.4-25;r.boom=1;r.lay=1.03;placeRk(r);r.m.g.updateMatrixWorld();for(let i=0;i<5;i++){const q=r.m.g.localToWorld(V(0,i*10+2,0));setTimeout(()=>{SND.boom(q);puff(q,'#FF6A1A',40,9,1.1,6,1.5);puff(q,'#2A2A28',30,5,3,8,-1);},i*160);}
         m.g.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.isMeshBasicMaterial)o.material=BURNT;});
-        if(P.inRk){P.inRk=false;vm.visible=true;P.p.set(r.p.x-8,0,r.p.z);P.p.y=groundAt(P.p.x,P.p.z,r.p.y+2);P.v.set(0,0,0);P.ground=true;hurt(P,60,null,'ロケットが墜落した！',r.p);}updRkHud();}}
+        if(P.inRk){P.inRk=false;vm.visible=true;P.p.set(r.p.x-12,0,r.p.z);P.p.y=groundAt(P.p.x,P.p.z,r.p.y+30);P.v.set(0,0,0);P.ground=true;hurt(P,60,null,'ロケットが墜落した！',r.p);}updRkHud();}}
     else{if(Math.random()<dt*8)puff(r.m.g.localToWorld(V(0,rnd(0,40),0)),'#2E2E2C',1,.8,3,5,-1.2);r.respT=(r.respT||0)+dt;if(r.respT>60&&!P.inRk){initRocket();feed('バカでかいロケットが発射台に再配備された');return;}}
     r.m.g.updateMatrixWorld();placeRk(r);gzCrew(r,dt);return;}
   if(!P.inRk&&!rkAI(r,dt)){if(!r.onG){r.v.set(0,0,0);r.p.y=Math.max(rkGround(r.p.x,r.p.z),r.p.y-8*dt);if(r.p.y<=rkGround(r.p.x,r.p.z)+.01)r.onG=true;}r.thr+=(0-r.thr)*Math.min(1,dt*2);r.tilt*=1-Math.min(1,dt*2);r.tiltS*=1-Math.min(1,dt*2);}
   m.flames.visible=r.thr>.04;if(m.flames.visible){const fl=r.thr*(1+Math.random()*.25);for(const f of m.flames.children)f.scale.set(.8+r.thr*.4,fl*1.6+.2,.8+r.thr*.4);
-    if(Math.random()<dt*25*r.thr){const q=r.p.clone();q.x+=rnd(-4,4);q.z+=rnd(-4,4);q.y=Math.max(r.p.y-6*r.thr,rkGround(q.x,q.z)+1);puff(q,'#E2DED6',2,4*r.thr,2.2,5,-.4);}}
+    if(Math.random()<dt*25*r.thr){const q=r.m.g.localToWorld(V(rnd(-4,4),-4-6*r.thr,rnd(-4,4)));q.y=Math.max(q.y,rkGround(q.x,q.z)+1);puff(q,'#E2DED6',2,4*r.thr,2.2,5,-.4);}}
   if(!P.inRk&&Math.random()<dt*2)updRkHud();
   placeRk(r);r.m.g.updateMatrixWorld();gzCrew(r,dt);}
 function rkCam(){const r=rocket,look=V(Math.cos(P.pitch)*Math.sin(P.yaw),Math.sin(P.pitch),Math.cos(P.pitch)*Math.cos(P.yaw));
