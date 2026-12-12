@@ -85,7 +85,7 @@ canvas{display:block;width:100%;height:100%}
   <div id="hit"></div>
   <div class="panel" id="tl">第 <span class="big" id="wave">1</span> 波 ・ 敵 <span class="big" id="left">0</span><div id="boss" style="font-size:13px;color:#F2C84A"></div></div>
   <div class="panel" id="tr">スコア <span class="big" id="score">0</span></div>
-  <div class="panel" id="bl"><div>体力 <b id="hp">100</b><span id="regen" style="color:#7AE07A;font-size:12px;display:none"></span></div><div class="bar"><i id="hpf"></i></div>
+  <div class="panel" id="bl"><div>体力 <b id="hp">200</b><span id="regen" style="color:#7AE07A;font-size:12px;display:none"></span></div><div class="bar"><i id="hpf"></i></div>
     <div style="margin-top:6px">自分のやぐら 耐久 <b id="tw">100</b>%</div><div class="bar"><i id="twf"></i></div><div style="margin-top:6px">扉 <b id="door">閉まっている</b></div><div id="allies"></div><div id="gal" style="margin-top:6px;font-size:12px;color:#9EC4F0"></div><div id="heliS" style="margin-top:4px;font-size:12px;color:#A8E8A0"></div><div id="carS" style="font-size:12px;color:#E8D8A0"></div><div id="gvS" style="font-size:12px;color:#F0C890"></div><div id="zeroS" style="font-size:12px;color:#C8E0F0"></div><div id="rkS" style="font-size:12px;color:#F0D8C8"></div></div>
   <div class="panel" id="br"><div id="wn">狙撃ライフル</div><div><span class="big" id="mag">5</span> / <span id="res">35</span></div></div>
   <div id="feed"></div><div id="msg"></div><div id="sub"></div><div id="hint"></div><div id="wbar"></div>
@@ -463,7 +463,8 @@ function poseSoldier(a,ch,walk,aim,pitch){const crouch=ch<.9;a.up.position.y=.88
   a.arms.rotation.x=aim?-pitch:.5;a.up.rotation.x=aim?0:.08;}
 
 /* ================= player ================= */
-const P={isP:true,fac:2,p:V(0,0,0),v:V(),yaw:PI,pitch:0,hp:100,alive:true,ch:1,crouch:false,ground:true,climb:null,step:0,hurtT:0,
+const PMAX=200;
+const P={isP:true,fac:2,p:V(0,0,0),v:V(),yaw:PI,pitch:0,hp:PMAX,alive:true,ch:1,crouch:false,ground:true,climb:null,step:0,hurtT:0,
   wi:0,mag:[],res:[],cool:0,reloadT:0,trig:false,zoom:false,kick:0,flash:0,throwP:0,fallV:0,sway:V(),name:'あなた'};
 const vm=new T.Group();cam.add(vm);let VMS=null;
 function buildVM(w){while(vm.children.length)vm.remove(vm.children[0]);const M=(c,r=.5,m=0,em)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:em||'#000000'}),metal=M('#2A2C30',.35,.7),wood=M('#6A4628',.7),skin=M('#C9A07A',.6),olive=M('#4E5A36',.6),
@@ -535,7 +536,7 @@ let msgT=0;function banner(a,b=''){$('msg').textContent=a;$('sub').textContent=b
 function feed(t){const d=document.createElement('div');d.textContent=t;$('feed').prepend(d);setTimeout(()=>d.remove(),5000);while($('feed').children.length>6)$('feed').lastChild.remove();}
 let hitT=0;function hitMark(k){$('hit').className=k?'kill':'';$('hit').style.opacity=1;hitT=.25;}
 function dmgDir(from){const i=document.createElement('i');const a=Math.atan2(from.x-P.p.x,from.z-P.p.z)-P.yaw;i.style.transform=`rotate(${-a*180/PI+180}deg)`;$('dmg').appendChild(i);setTimeout(()=>i.style.opacity=0,300);setTimeout(()=>i.remove(),1300);}
-function updHud(){const w=LW[P.wi];$('boss').innerHTML=boss.filter(b=>b.leader).map(L=>L.dead?`★ ${L.name} 撃破！`:`★ ${L.name}（${L.B.where}） 体力 ${Math.ceil(L.hp/L.max*100)}%　護衛 ${boss.filter(b=>!b.leader&&!b.dead&&b.B===L.B).length}`).join('<br>')+`<br><span style="color:#FF6A4A">☠ 悪魔の大屋敷 ${mansion.alive?Math.ceil(mansion.hp/mansion.max*100)+'%':'崩壊'}　悪魔軍 ${dsold.filter(u=>!u.dead).length} 人</span>`+demons.filter(d=>!d.dead).map(d=>`<br><span style="color:#FF6A4A">☠ 大戦争悪魔 体力 ${Math.ceil(d.hp/d.max*100)}%</span>`).join('');$('gal').textContent=`地上の仲間 歩兵${gCount('foot')} ジープ${gCount('jeep')} 戦車${gCount('tank')} ・ スナイパー隊 ${asnip.filter(e=>!e.dead).length} ・ 守り櫓 ${myGuards.filter(t=>t.alive).length}/4`;$('allies').innerHTML=allies.map(a=>`<div class="al${a.dead?' dead':''}"><span>${ANAME[a.slot]}・${ASHORT[a.wk]}</span><i><b style="width:${a.dead?0:Math.max(0,a.hp/a.max*100)}%"></b></i></div>`).join('');{const d=myTower.door;if(d)$('door').textContent=!myTower.alive||d.broken?'こわれた':(d.open?'開いている':'閉まっている')+' '+Math.ceil(d.hp/d.max*100)+'%';}$('hp').textContent=Math.max(0,Math.ceil(P.hp));$('hpf').style.width=Math.max(0,P.hp)+'%';const tp=Math.max(0,Math.round(myTower.hp/myTower.max*100));$('tw').textContent=tp;$('twf').style.width=tp+'%';
+function updHud(){const w=LW[P.wi];$('boss').innerHTML=boss.filter(b=>b.leader).map(L=>L.dead?`★ ${L.name} 撃破！`:`★ ${L.name}（${L.B.where}） 体力 ${Math.ceil(L.hp/L.max*100)}%　護衛 ${boss.filter(b=>!b.leader&&!b.dead&&b.B===L.B).length}`).join('<br>')+`<br><span style="color:#FF6A4A">☠ 悪魔の大屋敷 ${mansion.alive?Math.ceil(mansion.hp/mansion.max*100)+'%':'崩壊'}　悪魔軍 ${dsold.filter(u=>!u.dead).length} 人</span>`+demons.filter(d=>!d.dead).map(d=>`<br><span style="color:#FF6A4A">☠ 大戦争悪魔 体力 ${Math.ceil(d.hp/d.max*100)}%</span>`).join('');$('gal').textContent=`地上の仲間 歩兵${gCount('foot')} ジープ${gCount('jeep')} 戦車${gCount('tank')} ・ スナイパー隊 ${asnip.filter(e=>!e.dead).length} ・ 守り櫓 ${myGuards.filter(t=>t.alive).length}/4`;$('allies').innerHTML=allies.map(a=>`<div class="al${a.dead?' dead':''}"><span>${ANAME[a.slot]}・${ASHORT[a.wk]}</span><i><b style="width:${a.dead?0:Math.max(0,a.hp/a.max*100)}%"></b></i></div>`).join('');{const d=myTower.door;if(d)$('door').textContent=!myTower.alive||d.broken?'こわれた':(d.open?'開いている':'閉まっている')+' '+Math.ceil(d.hp/d.max*100)+'%';}$('hp').textContent=Math.max(0,Math.ceil(P.hp));$('hpf').style.width=Math.max(0,P.hp/PMAX*100)+'%';const tp=Math.max(0,Math.round(myTower.hp/myTower.max*100));$('tw').textContent=tp;$('twf').style.width=tp+'%';
   $('wn').textContent=w.n+(P.reloadT>0?' （リロード中）':'');$('mag').textContent=P.mag[P.wi];$('res').textContent=w.throw?'-':P.res[P.wi];$('score').textContent=score;$('wave').textContent=wave;$('left').textContent=enemies.filter(e=>!e.dead).length+evs.filter(u=>!u.dead).length;
   $('wbar').innerHTML=LW.map((x,i)=>`<div class="${i===P.wi?'on':''}${x.gold?' leg':''}"><b>${(i+1)%10}</b><span class="nm">${x.n} </span>${P.mag[i]}${x.throw?'':'/'+P.res[i]}</div>`).join('');}
 
@@ -1806,8 +1807,8 @@ function playerStep(dt){const k=c=>keys.has(c),w=LW[P.wi],up=k('ArrowUp')||k('Ke
     if(P.p.y<=gy){P.p.y=gy;if(!P.ground&&vyPrev<-10){const dmg=(-vyPrev-10)*9;hurt(P,dmg,null,'高い所から落ちた',null);}P.v.y=0;P.ground=true;}else if(P.p.y>gy+.25)P.ground=false;
     moving=Math.hypot(P.v.x,P.v.z);if(P.ground&&moving>.5){P.step+=dt*moving*1.5;if(P.step>PI){P.step-=PI;SND.step();}}}
   // slow health regeneration (faster after a while without getting hurt)
-  P.calm=(P.calm||0)+dt;if(P.hp<100&&P.alive){const r=P.calm>4?4:1;const h0=Math.ceil(P.hp);P.hp=Math.min(100,P.hp+r*dt);if(Math.ceil(P.hp)!==h0)updHud();}
-  $('regen').style.display=P.hp<100&&P.alive?'inline':'none';$('regen').textContent=P.calm>4?' ＋回復中':' ＋';
+  P.calm=(P.calm||0)+dt;if(P.hp<PMAX&&P.alive){const r=P.calm>4?8:2;const h0=Math.ceil(P.hp);P.hp=Math.min(PMAX,P.hp+r*dt);if(Math.ceil(P.hp)!==h0)updHud();}
+  $('regen').style.display=P.hp<PMAX&&P.alive?'inline':'none';$('regen').textContent=P.calm>4?' ＋回復中':' ＋';
   // weapon
   P.cool-=dt;P.kick*=Math.pow(.002,dt);P.flash-=dt;
   if(P.reloadT>0){P.reloadT-=dt;if(P.reloadT<=0){const need=w.mag-P.mag[P.wi],got=Math.min(need,P.res[P.wi]);P.mag[P.wi]+=got;P.res[P.wi]-=got;updHud();}}
@@ -1850,7 +1851,7 @@ function die(why){P.alive=false;P.climb=null;feed('あなたは倒れた');endGa
 /* ================= main step ================= */
 function step(dt){time+=dt;
   if(state==='play'){if(P.alive){if(P.inRk)rkFly(dt);else if(P.inZero)zeroFly(dt);else if(P.inHeli)heliFly(dt);else if(P.inCar)carDrive(dt);else if(P.inV)gvDrive(dt);else playerStep(dt);}
-    if(!enemies.some(e=>!e.dead)&&!evs.some(u=>!u.dead)){waveT+=dt;if(waveT>4&&P.alive){P.hp=Math.min(100,P.hp+35);LW.forEach((w,i)=>{if(w.throw)P.mag[i]=Math.min(w.mag+2,P.mag[i]+2);else P.res[i]=Math.min(Math.round(w.res*(w.ex?2:1.8)),P.res[i]+Math.max(1,Math.round(w.res*(w.ex?.25:.4))));});
+    if(!enemies.some(e=>!e.dead)&&!evs.some(u=>!u.dead)){waveT+=dt;if(waveT>4&&P.alive){P.hp=Math.min(PMAX,P.hp+70);LW.forEach((w,i)=>{if(w.throw)P.mag[i]=Math.min(w.mag+2,P.mag[i]+2);else P.res[i]=Math.min(Math.round(w.res*(w.ex?2:1.8)),P.res[i]+Math.max(1,Math.round(w.res*(w.ex?.25:.4))));});
         if(myTower.alive)myTower.hp=Math.min(myTower.max,myTower.hp+400);score+=wave*100;feed(`第${wave}波 クリア +${wave*100}（体力・弾・やぐら回復）`);{const d=myTower.door;if(d&&myTower.alive){if(d.broken){resetDoor();feed('扉を修理した');}else d.hp=d.max;}}
         {let n=0;gallies.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnGround(u.kind,i);n++;}else if(!u.veh)u.hp=u.max;});if(n)feed(`援軍：地上の仲間 ${n} が到着`);}
         if(heli){if(heli.dead&&!P.inHeli){initHeli();feed('ビッグヘリがヘリポートに再配備された');}else if(!heli.dead){heli.hp=Math.min(heli.max,heli.hp+heli.max*.35);heli.rk=38;}}
@@ -1904,7 +1905,7 @@ function resetGame(){for(const d of DEBRIS)scene.remove(d);DEBRIS.length=0;for(c
   enemies=[];bullets=[];grenades=[];score=0;kills=0;heads=0;shots=0;hits=0;longest=0;wave=0;towersDown=0;
   for(let i=towers.length-1;i>=0;i--)if(towers[i].temp){scene.remove(towers[i].g);for(const b of towers[i].boxes)b.dead=true;towers.splice(i,1);}
   for(const tw of towers){tw.alive=true;tw.hp=tw.max;tw.fall=-1;tw.ang=0;tw.g.quaternion.identity();if(tw.mansion)tw.g.position.y=tw.base;for(const b of tw.boxes)b.dead=false;}resetDoor();
-  LW=LOAD.map(i=>ALL[i]);Object.assign(P,{hp:100,alive:true,ch:1,crouch:false,climb:null,v:V(),yaw:PI,pitch:-.05,wi:0,cool:0,reloadT:0,trig:false,zoom:false,throwP:0,
+  LW=LOAD.map(i=>ALL[i]);Object.assign(P,{hp:PMAX,alive:true,ch:1,crouch:false,climb:null,v:V(),yaw:PI,pitch:-.05,wi:0,cool:0,reloadT:0,trig:false,zoom:false,throwP:0,
     mag:LW.map(w=>w.mag),res:LW.map(w=>w.res)});P.p.set(0,myTower.top,0);P.ground=true;buildVM(LW[0]);for(let i=0;i<4;i++)spawnAlly(i);spawnBoss();refillDSold(true);refillSnipers(true);P.inHeli=false;P.inCar=false;P.inV=null;P.inZero=false;P.inRk=false;vm.visible=true;initZero();initGZero();initRocket();initHeli();initCar();for(const k in GVDEF)initGV(k);$('gvS').textContent='';startWave();updHud();}
 function start(){initAudio();if(AC&&AC.state==='suspended')AC.resume();$('menu').hidden=true;$('over').hidden=true;if(state==='paused')state='play';else{resetGame();state='play';}try{R.domElement.requestPointerLock();}catch(e){}}
 function endGame(why){const best=store.get('best',0),nb=score>best;if(nb)store.set('best',score);
