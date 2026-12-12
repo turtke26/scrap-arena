@@ -539,13 +539,13 @@ function updHud(){const w=LW[P.wi];$('boss').innerHTML=boss.filter(b=>b.leader).
 
 /* ================= game state ================= */
 let allies=[],boss=[],hudT=0,enemies=[],bullets=[],grenades=[],score=0,kills=0,heads=0,shots=0,hits=0,longest=0,wave=0,waveT=0,state='menu',time=0,towersDown=0;
-const fighters=()=>[P,...(zero?[zero]:[]),...(heli?[heli]:[]),...(car?[car]:[]),...VEHS,...allies,...asnip,...gallies,...enemies,...evs,...boss,...demons,...dsold];
+const fighters=()=>[P,...planes(),...(heli?[heli]:[]),...(car?[car]:[]),...VEHS,...allies,...asnip,...gallies,...enemies,...evs,...boss,...demons,...dsold];
 const foes=(a,b)=>a.fac!==b.fac&&!(a.fac===3&&b.fac!==2||b.fac===3&&a.fac!==2);
 const aliveC=c=>c.isP?P.alive:!c.dead;
 function eye(c){return V(c.p.x,c.p.y+1.62*(c.ch||1),c.p.z);}
 
 /* ================= damage ================= */
-function hurt(c,amt,by,why,from){if(!aliveC(c)||state!=='play')return null;if(c.isP&&P.inZero&&zero&&!zero.dead){if(from)dmgDir(from);return hurt(zero,amt*.6,by,why,from);}if(c.isP&&P.inHeli&&heli&&!heli.dead){if(from)dmgDir(from);return hurt(heli,amt*.6,by,why,from);}if(c.isP&&P.inV&&!P.inV.dead){if(from)dmgDir(from);return hurt(P.inV,amt*.4,by,why,from);}if(c.isP&&P.inCar&&car&&!car.dead){if(from)dmgDir(from);return hurt(car,amt*.4,by,why,from);}
+function hurt(c,amt,by,why,from){if(!aliveC(c)||state!=='play')return null;if(c.isP&&P.inZero&&!P.inZero.dead){if(from)dmgDir(from);return hurt(P.inZero,amt*.6,by,why,from);}if(c.isP&&P.inHeli&&heli&&!heli.dead){if(from)dmgDir(from);return hurt(heli,amt*.6,by,why,from);}if(c.isP&&P.inV&&!P.inV.dead){if(from)dmgDir(from);return hurt(P.inV,amt*.4,by,why,from);}if(c.isP&&P.inCar&&car&&!car.dead){if(from)dmgDir(from);return hurt(car,amt*.4,by,why,from);}
   if(c.isP){P.hp-=amt;P.hurtT=.5;P.calm=0;$('vig').style.opacity=.85;if(from)dmgDir(from);SND.hurt();feed(`${why} -${Math.round(amt)}`);if(P.hp<=0){P.hp=0;die(why);}updHud();return null;}
   c.hp-=amt*(c.demon&&!(by&&by.isP)?.3:1);c.stag=.3;c.calm=0;const foe=by&&!by.isP&&by!==c&&foes(by,c);
   if(c.hp<=0){c.dead=.001;c.climb=null;if(c.demon){score+=8000;banner('大戦争悪魔を倒した！','ボーナス +8000');feed('☠ 大戦争悪魔を倒した！ +8000');SND.wave();demonNext=wave+3;}if(c.leader){score+=c.bonus;banner(c.name+'を倒した！','ボーナス +'+c.bonus);feed(`★ ${c.name}を倒した！ +${c.bonus}`);SND.wave();}updHud();if(by&&by.isP)return'kill';if(c.ally){if(!c.ground||c.veh)feed(`${c.name} がやられた！`);}else if(foe){if(!(by.ground&&!by.veh))feed(`${by.name} が ${c.name} を倒した`);if(by.ally)score+=by.ground?20:50;}return null;}
@@ -1085,11 +1085,11 @@ function initCar(){if(car)scene.remove(car.m.g);const m=makeCar();scene.add(m.g)
 function placeCar(){const c=car,g=c.m.g;g.position.copy(c.p);g.rotation.set(c.pit,c.yaw,c.roll,'YXZ');let d=c.ty-c.yaw;c.m.tur.rotation.y=Math.atan2(Math.sin(d),Math.cos(d));c.m.gp.rotation.x=-c.el;}
 function enterCar(){const c=car;c.manT=0;c.revT=0;P.inCar=true;P.crouch=false;P.zoom=false;P.trig=false;cam.fov=72;cam.updateProjectionMatrix();vm.visible=false;$('scope').style.display=$('range').style.display='none';c.m.drv.root.visible=c.view!==2;P.yaw=c.ty;
   banner('戦争車に乗った！','自動で敵に向かって走る（矢印キーで手動運転）・↑↓ 前進・後退・←→ 曲がる・マウスで砲塔と狙い・Q 機関銃・P 主砲・V 視点（後ろ／砲手／運転席）・H 降りる');feed('乗員4人も一緒に戦う');SND.thunk(c.p,.9);}
-function toggleVeh(){if(P.inZero){exitZero();return;}if(P.inHeli){toggleHeli();return;}if(P.inV){exitGV();return;}
+function toggleVeh(){if(P.inZero){exitZero(P.inZero);return;}if(P.inHeli){toggleHeli();return;}if(P.inV){exitGV();return;}
   if(P.inCar){const c=car;if(Math.abs(c.sp)>4){feed('止まってから降りよう（H）');return;}P.inCar=false;const lx=Math.cos(c.yaw),lz=-Math.sin(c.yaw);P.p.set(c.p.x+lx*2.6,0,c.p.z+lz*2.6);P.p.y=groundAt(P.p.x,P.p.z,c.p.y+1);
     P.v.set(0,0,0);P.ground=true;P.fallV=0;vm.visible=true;c.m.drv.root.visible=false;feed('戦争車から降りた');updHud();return;}
   const dc=car&&!car.dead?Math.hypot(P.p.x-car.p.x,P.p.z-car.p.z):1e9,dh=heli&&!heli.dead?Math.hypot(P.p.x-heli.p.x,P.p.z-heli.p.z):1e9;
-  if(zero&&!zero.dead&&zero.onG&&!P.climb&&Math.hypot(P.p.x-zero.p.x,P.p.z-zero.p.z)<7&&Math.abs(P.p.y-zero.p.y)<5){enterZero();return;}
+  for(const pl of planes())if(!pl.dead&&pl.onG&&!P.climb&&Math.hypot(P.p.x-pl.p.x,P.p.z-pl.p.z)<7*pl.S&&Math.abs(P.p.y-pl.p.y)<5*pl.S){enterZero(pl);return;}
   let gv=null,dg=1e9;for(const v of VEHS){if(v.dead)continue;const d=Math.hypot(P.p.x-v.p.x,P.p.z-v.p.z)-v.vr;if(d<dg){dg=d;gv=v;}}
   if(gv&&dg<4.5&&dg<dc-2&&dg<dh&&!P.climb&&Math.abs(P.p.y-gv.p.y)<4){enterGV(gv);return;}
   if(dc<6&&dc<=dh&&!P.climb&&Math.abs(P.p.y-car.p.y)<4)enterCar();else toggleHeli();}
@@ -1341,13 +1341,13 @@ function gvCam(){const v=P.inV,look=V(Math.cos(P.pitch)*Math.sin(P.yaw),Math.sin
   else{const pv=v.p.clone();pv.y+=3.2;cam.position.copy(pv).addScaledVector(look,-v.D.camD);cam.position.y+=2.4;cam.position.y=Math.max(cam.position.y,H(cam.position.x,cam.position.z)+1.2);}
   cam.rotation.set(P.pitch,P.yaw+PI,0,'YXZ');}
 /* ================= own vehicles: auto-fight after 10 s unmanned, V to call them ================= */
-function ownVehs(){return[zero,heli,car,...VEHS].filter(v=>v&&!v.dead);}
+function ownVehs(){return[...planes(),heli,car,...VEHS].filter(v=>v&&!v.dead);}
 function aiState(v,dt){if(v.ai==='call'){v.callT=(v.callT||0)+dt;if(v.callT>45){v.ai='park';v.idleT=0;}return v.ai;}
   if(v.ai!=='auto'){v.idleT=(v.idleT||0)+dt;if(v.idleT>10){v.ai='auto';v.tgt=null;feed(`${v.name}が自動で戦い始めた（V で呼べる）`);}}return v.ai||'park';}
 function aiTarget(v,dt,R){v.retT=(v.retT||0)-dt;if(v.retT<=0||!v.tgt||!aliveC(v.tgt)){v.retT=2;let best=null,bd=R;
     for(const o of fighters()){if(o===v||!aliveC(o)||!foes(o,v))continue;const d=Math.hypot(o.p.x-v.p.x,o.p.z-v.p.z);if(d<bd){bd=d;best=o;}}v.tgt=best;}return v.tgt;}
 function arrived(v,msg){v.ai='park';v.idleT=0;v.callT=0;feed(msg);}
-function callVehicles(){const L=ownVehs();if(!L.length){feed('呼べる乗り物がない');return;}const G=L.filter(v=>v!==heli&&v!==zero);if(zero&&!zero.dead){zero.ai='call';zero.callT=0;zero.idleT=0;zero.callPos=V(P.p.x-Math.sin(P.yaw)*45,0,P.p.z-Math.cos(P.yaw)*45);}
+function callVehicles(){const L=ownVehs();if(!L.length){feed('呼べる乗り物がない');return;}const G=L.filter(v=>v!==heli&&!v.plane);for(const pl of planes())if(!pl.dead){const b=pl.S>1?80:45,sd=pl.S>1?25:0;pl.ai='call';pl.callT=0;pl.idleT=0;pl.landing=false;pl.callPos=V(P.p.x-Math.sin(P.yaw)*b+Math.cos(P.yaw)*sd,0,P.p.z-Math.cos(P.yaw)*b-Math.sin(P.yaw)*sd);}
   G.forEach((v,i)=>{const a=P.yaw+(i-(G.length-1)/2)*.8,r=15;v.ai='call';v.callT=0;v.idleT=0;v.revT=0;v.callPos=V(P.p.x+Math.sin(a)*r,0,P.p.z+Math.cos(a)*r);});
   if(heli&&!heli.dead){heli.ai='call';heli.callT=0;heli.idleT=0;heli.callPos=V(P.p.x-Math.sin(P.yaw)*22,0,P.p.z-Math.cos(P.yaw)*22);}
   banner('自分専用の乗り物を呼んだ！','近くに集まってくる（着いてから10秒乗らないと、また自動で戦いに行く）');SND.thunk(P.p,.7);}
@@ -1411,7 +1411,10 @@ function heliAI(h,dt){const mode=aiState(h,dt);if(mode==='park')return false;
   return true;}
 /* ================= 零戦 (player's Zero fighter) ================= */
 const Z77={n:'7.7mm機銃',vel:520,dmg:32,tracer:.5},Z20={n:'20mm機関砲',vel:480,dmg:0,scale:.35,ex:{dmg:60,rad:2.2,twd:130},tracer:1};
-const ZGEAR=1.85;let zero=null;
+const ZGEAR=1.85,GS=2.6;let zero=null,gzero=null;
+function planes(){return[zero,gzero].filter(Boolean);}
+const GZ77={n:'13mm機銃',vel:560,dmg:48,tracer:.6},GZ20={n:'30mm機関砲',vel:500,dmg:0,scale:.5,ex:{dmg:130,rad:3.5,twd:300},tracer:1};
+const GZCREW=[{n:'ハヤテ',role:'gun',pos:[0,.68,2.2],base:0,arc:1.5},{n:'ソラ',role:'gun',pos:[0,.52,-1.95],base:0,arc:3.2},{n:'ツバサ',role:'sn',pos:[2.5,-.1,.05],base:PI/2,arc:1.6},{n:'カゼ',role:'sn',pos:[-2.5,-.1,.05],base:-PI/2,arc:1.6},{n:'ヒカリ',role:'rpg',pos:[0,.42,-2.75],base:PI,arc:1.5}];
 // airstrip
 {const n=26,geo=new T.PlaneGeometry(RW.w,RW.len,2,n).rotateX(-PI/2),pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i)+RW.x,z=pos.getZ(i)+RW.z;pos.setY(i,H(x,z)+.09);}
   geo.translate(RW.x,0,RW.z);geo.computeVertexNormals();
@@ -1473,15 +1476,39 @@ function makeZero(){const g=new T.Group(),M=(c,r=.55,m=.3,e)=>new T.MeshStandard
   const tank=mk(new T.SphereGeometry(1,16,10),gry,0,-.78,.4);tank.scale.set(.32,.32,1.4);
   const bombs=[];for(const s of[-1,1]){const b=grp(s*2.2,-.7,.4);mk(new T.SphereGeometry(1,10,8),M('#3A3A2A',.6,.3),0,0,0,b).scale.set(.16,.16,.55);mk(new T.BoxGeometry(.3,.02,.18),blk,0,0,-.55,b);mk(new T.BoxGeometry(.02,.3,.18),blk,0,0,-.55,b);bombs.push(b);}
   return{g,prop,disc,gear,bombs,pil};}
-function zGround(x,z){return H(x,z)+ZGEAR;}
-function initZero(){if(zero)scene.remove(zero.m.g);const m=makeZero();scene.add(m.g);const z0=RW.z-RW.len/2+12;
-  zero={isP:false,ally:true,veh:true,kind:'zero',fac:2,name:'零戦',p:V(RW.x,zGround(RW.x,z0),z0),v:V(),yaw:0,pitch:0,roll:0,spd:0,thr:0,hp:1800,max:1800,armor:.5,vr:2.6,vh:2,ch:.6,dead:0,stag:0,calm:0,
-    bombs:2,gcool:0,bcool:0,gi:0,view:0,m,onG:true,crashT:0,hudT:0,brk:0,ai:'park',idleT:0};placeZero();return zero;}
+function zGround(x,zz,pl){return H(x,zz)+ZGEAR*(pl&&pl.S||1);}
+function makeGZero(){const m=makeZero(),g=m.g;g.scale.setScalar(GS);const M=(c,r=.5,mt=.4)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:mt});
+  const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0,par=g)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;par.add(o);return o;};
+  const gold=M('#D8AC34',.3,.85),blk=M('#141414',.4,.6),grn=M('#3A4A30',.5,.35),met=M('#8A8E90',.3,.8);
+  for(const s of[-1,1]){add(new T.BoxGeometry(.03,.09,5.2),gold,s*.6,.12,-.4);add(new T.BoxGeometry(.03,.05,4.2),gold,s*.58,-.12,-.6);}
+  add(new T.TorusGeometry(.69,.05,8,24),gold,0,0,2.35);
+  m.props=[];for(const s of[-1,1]){const x=s*2.3,y=-.22,zc=.9;add(new T.CylinderGeometry(.34,.28,1.8,16).rotateX(PI/2),grn,x,y,zc);add(new T.CylinderGeometry(.37,.37,.55,16).rotateX(PI/2),blk,x,y,zc+.95);add(new T.TorusGeometry(.33,.05,8,18),gold,x,y,zc+1.22);
+    const pr=new T.Group();pr.position.set(x,y,zc+1.3);g.add(pr);add(new T.ConeGeometry(.15,.42,12).rotateX(PI/2),met,0,0,.15,0,0,0,pr);
+    for(let i=0;i<3;i++){const b=new T.Group();b.rotation.z=i/3*PI*2;pr.add(b);add(new T.BoxGeometry(.14,.95,.04),M('#2A2420'),0,.5,0,0,.25,0,b);}m.props.push(pr);
+    for(let i=0;i<2;i++)add(new T.CylinderGeometry(.045,.045,.9,6).rotateX(PI/2),blk,s*(1.4+i*.35),-.12,1.75);}
+  for(const c of GZCREW){add(new T.TorusGeometry(.3,.045,6,18),blk,c.pos[0],c.pos[1],c.pos[2],PI/2);add(new T.CylinderGeometry(.3,.3,.06,18),M('#2A2A26'),c.pos[0],c.pos[1]-.02,c.pos[2]);}
+  const cg=new T.Group();cg.scale.setScalar(1/GS);g.add(cg);m.crew=GZCREW.map(c=>vRider(cg,c.pos[0]*GS,c.pos[1]*GS+.2,c.pos[2]*GS,c.base,true,c.role));
+  return m;}
+function initPlane(kind){const big=kind==='gzero',old=big?gzero:zero;if(old)scene.remove(old.m.g);const S=big?GS:1,m=big?makeGZero():makeZero();scene.add(m.g);const z0=big?RW.z+RW.len/2-26:RW.z-RW.len/2+12;
+  const z={isP:false,ally:true,veh:true,plane:true,kind,S,fac:2,name:big?'巨大零戦':'零戦',p:V(RW.x,H(RW.x,z0)+ZGEAR*S,z0),v:V(),yaw:big?PI:0,pitch:0,roll:0,spd:0,thr:0,hp:big?9000:1800,max:big?9000:1800,armor:big?.25:.5,vr:2.6*S,vh:2*S,ch:.6*S,dead:0,stag:0,calm:0,
+    bombs:big?8:2,maxB:big?8:2,gcool:0,bcool:0,gi:0,view:0,m,onG:true,crashT:0,hudT:0,brk:0,ai:'park',idleT:0,ap:true,manT:0};
+  if(big){z.crew=GZCREW.map((c,i)=>({...c,a:m.crew[i],cool:rnd(0,1),burst:0,bt:0,t:null,w:c.role==='gun'?Object.assign({},GMG,{dmg:34}):c.role==='sn'?Object.assign({},ALL[59]):Object.assign({},ALL[94])}));gzero=z;}else zero=z;placeZero(z);return z;}
+function initZero(){return initPlane('zero');}
+function initGZero(){return initPlane('gzero');}
+function gzCrew(z,dt){for(const cr of z.crew){const a=cr.a;if(z.dead){a.root.visible=false;continue;}const wp=a.root.getWorldPosition(V());wp.y+=1.0;
+    cr.cool-=dt;if(cr.t&&(!aliveC(cr.t)||cr.t.dead))cr.t=null;
+    if(cr.burst>0){cr.bt-=dt;if(cr.bt<=0){cr.bt=cr.role==='gun'?.07:.12;if(cr.t)crewShoot(z,cr,wp);cr.burst--;if(!cr.burst)cr.cool=cr.role==='sn'?rnd(1,1.6):cr.role==='rpg'?rnd(3,4.5):rnd(.5,1);}}
+    else if(cr.cool<=0){cr.cool=rnd(.3,.5);const R=cr.role==='sn'?300:cr.role==='rpg'?220:200;let best=null,bd=R;
+      for(const o of fighters()){if(o===z||!aliveC(o)||!foes(o,z))continue;const d=o.p.distanceTo(wp);if(d>=bd)continue;if(cr.role==='rpg'&&d<15)continue;
+        let t=Math.atan2(o.p.x-wp.x,o.p.z-wp.z)-z.yaw-cr.base;t=Math.atan2(Math.sin(t),Math.cos(t));if(Math.abs(t)>cr.arc)continue;bd=d;best=o;}
+      if(best&&!canSee(wp,eye(best)))best=null;cr.t=best;if(best){cr.burst=cr.role==='gun'?10:1;cr.bt=0;}}
+    let ya=cr.base;if(cr.t){let t=Math.atan2(cr.t.p.x-wp.x,cr.t.p.z-wp.z)-z.yaw;t=Math.atan2(Math.sin(t),Math.cos(t));let dd=t-cr.base;dd=Math.atan2(Math.sin(dd),Math.cos(dd));ya=cr.base+clamp(dd,-cr.arc,cr.arc);}
+    a.root.rotation.y=ya;a.arms.rotation.x=cr.t?-.1:.6;}}
 function zFwd(z){return V(Math.sin(z.yaw)*Math.cos(z.pitch),Math.sin(z.pitch),Math.cos(z.yaw)*Math.cos(z.pitch));}
-function placeZero(){const z=zero,g=z.m.g;g.position.copy(z.p);g.rotation.set(-(z.onG&&z.spd<25?z.pitch+.17*(1-z.spd/25):z.pitch),z.yaw,z.roll,'YXZ');z.m.gear.visible=z.p.y-zGround(z.p.x,z.p.z)<6;z.m.bombs.forEach((b,i)=>b.visible=i<z.bombs);}
+function placeZero(z=zero){const g=z.m.g;g.position.copy(z.p);g.rotation.set(-(z.onG&&z.spd<25?z.pitch+.17*(1-z.spd/25):z.pitch),z.yaw,z.roll,'YXZ');z.m.gear.visible=z.p.y-zGround(z.p.x,z.p.z,z)<6*z.S;z.m.bombs.forEach((b,i)=>b.visible=i<z.bombs);}
 function zCrash(z,why){if(z.dead)return;z.hp=0;z.dead=.001;feed(why);}
 // shared flight model: inputs pitchIn(-1..1, + = nose up), rollIn (+ = right), thrIn
-function zPhys(z,pitchIn,rollIn,thrIn,dt){const gy=zGround(z.p.x,z.p.z);
+function zPhys(z,pitchIn,rollIn,thrIn,dt){const gy=zGround(z.p.x,z.p.z,z);
   z.thr=clamp(z.thr+thrIn*.7*dt,0,1);
   if(z.onG){const tgt=z.thr*72;z.spd+=(tgt-z.spd)*Math.min(1,dt*(tgt>z.spd?.35:.9));z.roll+=(0-z.roll)*Math.min(1,dt*5);z.yaw+=-rollIn*.8*dt*clamp(.3+z.spd/12,.3,1);
     z.pitch=pitchIn>0&&z.spd>30?Math.min(.18,z.pitch+.5*dt):0;}
@@ -1490,37 +1517,42 @@ function zPhys(z,pitchIn,rollIn,thrIn,dt){const gy=zGround(z.p.x,z.p.z);
     z.pitch=clamp(z.pitch+pitchIn*.85*dt,-1.2,1.2);if(!pitchIn)z.pitch-=Math.sign(z.pitch)*Math.min(Math.abs(z.pitch),.35*dt);if(z.spd<24)z.pitch-=(24-z.spd)*.05*dt;
     const rr=Math.hypot(z.p.x,z.p.z);if(rr>RAD-18){let d=Math.atan2(-z.p.x,-z.p.z)-z.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));z.yaw+=clamp(d,-1.4*dt,1.4*dt);z.roll+=(-Math.sign(d)*.8-z.roll)*Math.min(1,dt*3);}}
   const f=zFwd(z);z.v.copy(f).multiplyScalar(z.spd);const vy=z.v.y;z.p.addScaledVector(z.v,dt);z.p.y=Math.min(z.p.y,170);
-  const g2=zGround(z.p.x,z.p.z);
-  if(z.p.y<=g2){if(!z.onG&&(vy<-9||z.pitch<-.3||Math.abs(z.roll)>.6)){z.p.y=g2;zCrash(z,'零戦が地面に激突した！');return;}z.p.y=g2;if(!z.onG){z.onG=true;SND.thunk(z.p,.7);}if(z.pitch<0)z.pitch=0;}
+  const g2=zGround(z.p.x,z.p.z,z);
+  if(z.p.y<=g2){if(!z.onG&&(vy<-9||z.pitch<-.3||Math.abs(z.roll)>.6)){z.p.y=g2;zCrash(z,z.name+'が地面に激突した！');return;}z.p.y=g2;if(!z.onG){z.onG=true;SND.thunk(z.p,.7);}if(z.pitch<0)z.pitch=0;}
   else if(z.p.y-g2>.3)z.onG=false;
   {const rr=Math.hypot(z.p.x,z.p.z);if(rr>RAD-6){z.p.x*=(RAD-6)/rr;z.p.z*=(RAD-6)/rr;if(!z.onG)z.yaw+=PI*dt;}}
-  for(const t of towers){if(!t.alive)continue;if(Math.abs(z.p.x-t.x)<t.half+1.3&&Math.abs(z.p.z-t.z)<t.half+1.3&&z.p.y<t.top+(t.mansion?22:t.king?30:t.gold?24:3.5)&&z.p.y>t.base-1){zCrash(z,'零戦がやぐらに激突した！');return;}}}
-function zGuns(z,own,dt,tp){z.gcool-=dt;if(z.gcool>0)return;z.gcool=.065;z.gi++;const f=zFwd(z),aim=tp?tp.clone():z.p.clone().addScaledVector(f,230);z.m.g.updateMatrixWorld();
+  for(const t of towers){if(!t.alive)continue;if(Math.abs(z.p.x-t.x)<t.half+1.3*z.S&&Math.abs(z.p.z-t.z)<t.half+1.3*z.S&&z.p.y<t.top+(t.mansion?22:t.king?30:t.gold?24:3.5)&&z.p.y>t.base-1){zCrash(z,z.name+'がやぐらに激突した！');return;}}}
+function zGuns(z,own,dt,tp){z.gcool-=dt;if(z.gcool>0)return;const gz=z.S>1;z.gcool=gz?.05:.065;z.gi++;const f=zFwd(z),aim=tp?tp.clone():z.p.clone().addScaledVector(f,230*z.S);z.m.g.updateMatrixWorld();
+  if(gz){const s=z.gi%2?1:-1;[V(s*.18,.55,3.3),V(s*2.9,-.35,1.8),V(s*1.55,-.12,2.2)].forEach((lp,i)=>{const from=z.m.g.localToWorld(lp),d=aim.clone().sub(from).normalize();d.x+=randn()*.004;d.y+=randn()*.004;d.z+=randn()*.004;fireBullet(from,d.normalize(),i?GZ20:GZ77,own);if(i)puff(from,'#FFD27A',2,.7,.06,1.4,0);});
+    shotSnd(z.p,1.4);if(own===P)P.kick=.03;return;}
   const big=z.gi%2===0,s=(z.gi>>1)%2?1:-1,from=z.m.g.localToWorld(big?V(s*2.6*1.0+s*.4,-.35,1.8):V(s*.18,.55,3.3)),d=aim.sub(from).normalize();d.x+=randn()*.004;d.y+=randn()*.004;d.z+=randn()*.004;
   fireBullet(from,d.normalize(),big?Z20:Z77,own);shotSnd(from,big?1.2:.8);if(big)puff(from,'#FFD27A',2,.5,.06,1.2,0);if(own===P)P.kick=.02;}
-function zBomb(z,own){if(z.bombs<=0||z.bcool>0)return false;z.bcool=.6;z.bombs--;z.m.g.updateMatrixWorld();const from=z.m.g.localToWorld(V(z.bombs?2.2:-2.2,-1,.4));
-  fireBullet(from,z.v.clone().normalize(),{vel:z.spd,grav:9.8,dmg:0,scale:1,ex:{dmg:480,rad:9,twd:2200}},own);const b=bullets[bullets.length-1];scene.remove(b.m);
+function zBomb(z,own){if(z.bombs<=0||z.bcool>0)return false;const big=z.S>1;z.bcool=big?.35:.6;z.bombs--;z.m.g.updateMatrixWorld();const from=z.m.g.localToWorld(V(z.bombs%2?2.2:-2.2,-1,.4));
+  fireBullet(from,z.v.clone().normalize(),{vel:z.spd,grav:9.8,dmg:0,scale:1,ex:big?{dmg:950,rad:15,twd:5000}:{dmg:480,rad:9,twd:2200}},own);const b=bullets[bullets.length-1];scene.remove(b.m);
   const bm=new T.Group(),bb=new T.Mesh(new T.SphereGeometry(1,10,8),new T.MeshStandardMaterial({color:'#3A3A2A',roughness:.6}));bb.scale.set(.18,.18,.6);bm.add(bb);const fin=new T.Mesh(new T.BoxGeometry(.35,.35,.04),new T.MeshStandardMaterial({color:'#141414'}));fin.position.z=-.6;bm.add(fin);
-  bm.position.copy(from);b.m=bm;scene.add(bm);SND.thunk(from,.6);return true;}
-function enterZero(){const z=zero;P.inZero=true;P.crouch=false;P.zoom=false;P.trig=false;cam.fov=72;cam.updateProjectionMatrix();vm.visible=false;$('scope').style.display=$('range').style.display='none';
-  banner('零戦に乗った！','Space スロットル上げ・Shift 下げ・↑ 機首上げ・↓ 機首下げ・←→ 旋回・Q 機銃・P 爆弾・V 視点・H 降りる（地上で止まって）');feed('滑走路を加速して ↑ で離陸！');SND.thunk(z.p,.8);}
-function exitZero(){const z=zero;if(!z.onG||z.spd>4){feed('着陸して止まってから降りよう（H）');return;}P.inZero=false;P.p.set(z.p.x+Math.cos(z.yaw)*3,0,z.p.z-Math.sin(z.yaw)*3);P.p.y=groundAt(P.p.x,P.p.z,z.p.y);
-  P.v.set(0,0,0);P.ground=true;P.fallV=0;vm.visible=true;P.yaw=z.yaw;feed('零戦から降りた');updHud();}
-function zeroFly(dt){const z=zero,k=q=>keys.has(q);z.ai='park';z.idleT=0;if(z.dead){P.p.copy(z.p);return;}
+  bm.position.copy(from);if(big)bm.scale.setScalar(2.4);b.m=bm;scene.add(bm);SND.thunk(from,.6);return true;}
+function enterZero(z){P.inZero=z;z.manT=3;z.ai='park';P.crouch=false;P.zoom=false;P.trig=false;cam.fov=72;cam.updateProjectionMatrix();vm.visible=false;$('scope').style.display=$('range').style.display='none';
+  banner(z.name+'に乗った！'+(z.crew?'（仲間5人が機銃で援護）':''),'Space スロットル上げ・Shift 下げ・↑↓ 機首・←→ 旋回・Q 機銃・P 爆弾・T 自動操縦オン/オフ・V 視点・H 降りる（地上で止まって）');feed('滑走路を加速して ↑ で離陸！ 空では操作を離すと3秒で自動操縦');SND.thunk(z.p,.8);}
+function exitZero(z){if(!z.onG||z.spd>4){feed('着陸して止まってから降りよう（H）');return;}P.inZero=false;z.ai='park';z.idleT=0;const o=3*z.S;P.p.set(z.p.x+Math.cos(z.yaw)*o,0,z.p.z-Math.sin(z.yaw)*o);P.p.y=groundAt(P.p.x,P.p.z,z.p.y);
+  P.v.set(0,0,0);P.ground=true;P.fallV=0;vm.visible=true;P.yaw=z.yaw;feed(z.name+'から降りた');updHud();}
+function zeroFly(dt){const z=P.inZero,k=q=>keys.has(q);if(z.dead){P.p.copy(z.p);return;}
   const pitchIn=(k('ArrowUp')||k('KeyW')?1:0)-(k('ArrowDown')||k('KeyS')?1:0),rollIn=(k('ArrowRight')||k('KeyD')?1:0)-(k('ArrowLeft')||k('KeyA')?1:0),thrIn=(k('Space')?1:0)-(k('ShiftLeft')||k('ShiftRight')||k('KeyC')?1:0);
-  zPhys(z,pitchIn,rollIn,thrIn,dt);if(z.dead)return;P.p.copy(z.p);P.v.copy(z.v);P.ground=true;P.fallV=0;
-  if(P.trig)zGuns(z,P,dt);else z.gcool-=dt;z.bcool-=dt;if(P.zoom||k('KeyP'))zBomb(z,P);
-  if(z.onG&&z.spd<3&&Math.abs(z.p.x-RW.x)<RW.w&&Math.abs(z.p.z-RW.z)<RW.len/2&&z.bombs<2){z.rearm=(z.rearm||0)+dt;if(z.rearm>3){z.bombs=2;z.rearm=0;feed('爆弾を補給した');}}
-  z.hudT-=dt;if(z.hudT<=0){z.hudT=.15;$('hint').textContent=z.onG?(z.spd<3?'H で降りる・Space で加速':z.spd>30?'↑ で離陸！':''):'';updZeroHud();}}
-function updZeroHud(){const z=zero;if(!z){$('zeroS').textContent='';return;}if(z.dead){$('zeroS').textContent='零戦：撃墜された（次の波で再配備）';return;}
-  $('zeroS').textContent=P.inZero?`零戦 機体 ${Math.ceil(z.hp/z.max*100)}% ・ 高度 ${Math.round(z.p.y-zGround(z.p.x,z.p.z))}m ・ 時速 ${Math.round(z.spd*3.6)}km ・ スロットル ${Math.round(z.thr*100)}% ・ 爆弾 ${z.bombs}`:`零戦 機体 ${Math.ceil(z.hp/z.max*100)}%`;}
+  if(pitchIn||rollIn||thrIn||z.onG)z.manT=3;else z.manT-=dt;const auto=z.ap&&z.manT<=0;
+  if(auto){z.ai='auto';z.idleT=0;zeroAI(z,dt);}else{z.ai='park';z.idleT=0;zPhys(z,pitchIn,rollIn,thrIn,dt);}
+  if(z.dead)return;P.p.copy(z.p);P.v.copy(z.v);P.ground=true;P.fallV=0;
+  if(P.trig)zGuns(z,P,dt);else if(!auto)z.gcool-=dt;z.bcool-=dt;if(P.zoom||k('KeyP'))zBomb(z,P);
+  if(z.onG&&z.spd<3&&Math.abs(z.p.x-RW.x)<RW.w&&Math.abs(z.p.z-RW.z)<RW.len/2&&z.bombs<z.maxB){z.rearm=(z.rearm||0)+dt;if(z.rearm>3){z.bombs=z.maxB;z.rearm=0;feed('爆弾を補給した');}}
+  z.hudT-=dt;if(z.hudT<=0){z.hudT=.15;$('hint').textContent=z.onG?(z.spd<3?'H で降りる・Space で加速':z.spd>30?'↑ で離陸！':''):auto?'自動操縦中（矢印キーで手動・T でオフ）':z.ap?'手動操縦（離すと3秒で自動操縦）':'手動操縦（T で自動操縦オン）';updZeroHud();}}
+function updZeroHud(){const L=planes();if(!L.length){$('zeroS').textContent='';return;}const z=P.inZero;
+  if(z&&!z.dead){$('zeroS').textContent=`${z.name} 機体 ${Math.ceil(z.hp/z.max*100)}% ・ 高度 ${Math.round(z.p.y-zGround(z.p.x,z.p.z,z))}m ・ 時速 ${Math.round(z.spd*3.6)}km ・ スロットル ${Math.round(z.thr*100)}% ・ 爆弾 ${z.bombs}${z.ap?' ・ 自動操縦':''}`;return;}
+  $('zeroS').textContent=L.map(z=>z.dead?`${z.name}：撃墜（40秒で再配備）`:`${z.name} 機体 ${Math.ceil(z.hp/z.max*100)}%`).join(' ・ ');}
 function zeroAI(z,dt){const mode=aiState(z,dt);if(mode==='park')return false;
-  const alt=z.p.y-zGround(z.p.x,z.p.z),f=zFwd(z);let dir=null,thr=1;z.brk=Math.max(0,z.brk-dt);
-  if(mode==='call'&&(z.landing||!z.onG&&Math.hypot(z.callPos.x-z.p.x,z.callPos.z-z.p.z)<60&&alt<45&&Math.cos(Math.atan2(z.callPos.x-z.p.x,z.callPos.z-z.p.z)-z.yaw)>.8)){z.landing=true;const g2=zGround(z.p.x,z.p.z);z.spd=Math.max(0,z.spd-24*dt);{const rr=Math.hypot(z.p.x,z.p.z);if(rr>RAD-8){z.p.x*=(RAD-8)/rr;z.p.z*=(RAD-8)/rr;}}z.roll*=1-Math.min(1,dt*3);z.pitch*=1-Math.min(1,dt*3);
+  const alt=z.p.y-zGround(z.p.x,z.p.z,z),f=zFwd(z);let dir=null,thr=1;z.brk=Math.max(0,z.brk-dt);
+  if(mode==='call'&&(z.landing||!z.onG&&Math.hypot(z.callPos.x-z.p.x,z.callPos.z-z.p.z)<60&&alt<45&&Math.cos(Math.atan2(z.callPos.x-z.p.x,z.callPos.z-z.p.z)-z.yaw)>.8)){z.landing=true;const g2=zGround(z.p.x,z.p.z,z);z.spd=Math.max(0,z.spd-24*dt);{const rr=Math.hypot(z.p.x,z.p.z);if(rr>RAD-8){z.p.x*=(RAD-8)/rr;z.p.z*=(RAD-8)/rr;}}z.roll*=1-Math.min(1,dt*3);z.pitch*=1-Math.min(1,dt*3);
     z.p.addScaledVector(V(Math.sin(z.yaw),0,Math.cos(z.yaw)),z.spd*dt);z.p.y=Math.max(g2,z.p.y-Math.max(4,(z.p.y-g2)*.8)*dt);z.v.set(Math.sin(z.yaw)*z.spd,0,Math.cos(z.yaw)*z.spd);
-    if(z.p.y<=g2+.01){z.onG=true;if(z.spd<1){z.landing=false;arrived(z,'零戦が着陸した（H で乗る）');}}return true;}
+    if(z.p.y<=g2+.01){z.onG=true;if(z.spd<1){z.landing=false;arrived(z,z.name+'が着陸した（H で乗る）');}}return true;}
   if(mode==='call'){const c=z.callPos,dx=c.x-z.p.x,dz=c.z-z.p.z,hd=Math.hypot(dx,dz);
-    if(z.onG&&hd<12){thr=-1;if(z.spd<2)arrived(z,'零戦が到着した（H で乗る）');dir=V(Math.sin(z.yaw),0,Math.cos(z.yaw));}
+    if(z.onG&&hd<12){thr=-1;if(z.spd<2)arrived(z,z.name+'が到着した（H で乗る）');dir=V(Math.sin(z.yaw),0,Math.cos(z.yaw));}
     else if(z.onG&&z.spd<30){thr=1;dir=V(dx,0,dz).normalize();}
     else{const want=hd>140?40:Math.max(25,hd/140*40);dir=V(dx/hd,clamp((want-alt)/Math.max(20,hd*.5),-.25,.5),dz/hd).normalize();thr=hd<140?.3:1;}}
   else{const tg=aiTarget(z,dt,420);
@@ -1533,25 +1565,25 @@ function zeroAI(z,dt){const mode=aiState(z,dt);if(mode==='park')return false;
     else{const a=Math.atan2(z.p.x,z.p.z)+.5;dir=V(Math.sin(a)*90-z.p.x,60-alt,Math.cos(a)*90-z.p.z).normalize();thr=.6;}
     if(!z.onG&&Math.hypot(z.p.x,z.p.z)>RAD-35&&z.p.x*f.x+z.p.z*f.z>0){dir=V(-z.p.x,0,-z.p.z).normalize();dir.y=clamp((60-alt)/80,-.2,.4);dir.normalize();thr=1;z.brk=0;}}
   // ground avoidance: look 1-2.5 s ahead, limit dives when low
-  if(dir&&!z.onG){dir.y=Math.max(dir.y,alt<70?-.12-alt/150:-.6);for(const tt of[.6,1.2,1.8]){const q=z.p.clone().addScaledVector(z.v,tt);if(q.y-zGround(q.x,q.z)<9+tt*3){dir=V(f.x,.7,f.z).normalize();z.brk=Math.max(z.brk,1);break;}}}
+  if(dir&&!z.onG){dir.y=Math.max(dir.y,alt<70?-.12-alt/150:-.6);for(const tt of[.6,1.2,1.8]){const q=z.p.clone().addScaledVector(z.v,tt);if(q.y-zGround(q.x,q.z,z)<9+tt*3){dir=V(f.x,.7,f.z).normalize();z.brk=Math.max(z.brk,1);break;}}}
   // look ahead for towers
   const ah=z.p.clone().addScaledVector(f,45);for(const t of towers)if(t.alive&&Math.abs(ah.x-t.x)<t.half+8&&Math.abs(ah.z-t.z)<t.half+8&&ah.y<t.top+(t.mansion?28:t.king?36:t.gold?30:10)){dir=V(f.x,.8,f.z).normalize();break;}
   let pitchIn=0,rollIn=0;if(dir){const wy=Math.atan2(dir.x,dir.z),wp=Math.asin(clamp(dir.y,-1,1));let dy=wy-z.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));rollIn=clamp(-dy*1.6,-1,1);pitchIn=clamp((wp-z.pitch)*2.5,-1,1);if(z.onG&&mode!=='call')pitchIn=z.spd>32?1:0;}
   zPhys(z,pitchIn,rollIn,thr,dt);return true;}
-function zeroStep(dt){const z=zero;if(!z)return;const m=z.m;
-  if(z.dead){if(!z.crashT){z.crashT=.001;SND.boom(z.p);puff(z.p.clone(),'#FF8A2A',30,6,.8,3,2);if(!z.onG)feed('零戦が撃墜された！');}
-    if(!z.boom){z.v.y-=14*dt;z.p.addScaledVector(z.v,dt);{const rr=Math.hypot(z.p.x,z.p.z);if(rr>RAD-4){z.p.x*=(RAD-4)/rr;z.p.z*=(RAD-4)/rr;z.v.x*=.5;z.v.z*=.5;}}const g2=zGround(z.p.x,z.p.z)-1.2;z.roll+=dt*3;z.pitch=Math.max(-1.2,z.pitch-dt*.8);if(Math.random()<dt*30)puff(z.p.clone(),'#2E2E2C',2,1,2,4,-1);
+function zeroStep(z,dt){if(!z)return;const m=z.m;
+  if(z.dead){if(!z.crashT){z.crashT=.001;SND.boom(z.p);puff(z.p.clone(),'#FF8A2A',30,6,.8,3,2);if(!z.onG)feed(z.name+'が撃墜された！');}
+    if(!z.boom){z.v.y-=14*dt;z.p.addScaledVector(z.v,dt);{const rr=Math.hypot(z.p.x,z.p.z);if(rr>RAD-4){z.p.x*=(RAD-4)/rr;z.p.z*=(RAD-4)/rr;z.v.x*=.5;z.v.z*=.5;}}const g2=zGround(z.p.x,z.p.z,z)-1.2*z.S;z.roll+=dt*3;z.pitch=Math.max(-1.2,z.pitch-dt*.8);if(Math.random()<dt*30)puff(z.p.clone(),'#2E2E2C',2,1,2,4,-1);
       if(z.p.y<=g2){z.p.y=g2;z.boom=1;const q=z.p.clone().setY(z.p.y+1);SND.boom(q);setTimeout(()=>SND.boom(q),150);puff(q,'#FF6A1A',50,9,1.1,5,1.5);puff(q,'#2A2A28',40,5,3,7,-1);m.g.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.material=BURNT;});
-        if(P.inZero){P.inZero=false;vm.visible=true;P.p.set(z.p.x+3,0,z.p.z);P.p.y=groundAt(P.p.x,P.p.z,z.p.y+2);P.v.set(0,0,0);P.ground=true;hurt(P,50,null,'零戦が墜落した！',z.p);}updZeroHud();}}
-    else{if(Math.random()<dt*6)puff(z.p.clone().add(V(rnd(-1,1),1.5,rnd(-1,1))),'#2E2E2C',1,.6,2.5,4,-1.2);z.respT=(z.respT||0)+dt;if(z.respT>40&&!P.inZero){initZero();feed('零戦が滑走路に再配備された');return;}}
-    placeZero();return;}
-  if(!P.inZero&&!zeroAI(z,dt)){z.spd*=1-Math.min(1,dt*1.5);z.thr=Math.max(0,z.thr-dt);z.v.set(0,0,0);if(!z.onG){z.p.y=Math.max(zGround(z.p.x,z.p.z),z.p.y-6*dt);if(z.p.y<=zGround(z.p.x,z.p.z)+.01)z.onG=true;}}
+        if(P.inZero===z){P.inZero=false;vm.visible=true;P.p.set(z.p.x+3*z.S,0,z.p.z);P.p.y=groundAt(P.p.x,P.p.z,z.p.y+2);P.v.set(0,0,0);P.ground=true;hurt(P,50,null,z.name+'が墜落した！',z.p);}updZeroHud();}}
+    else{if(Math.random()<dt*6)puff(z.p.clone().add(V(rnd(-1,1),1.5,rnd(-1,1))),'#2E2E2C',1,.6,2.5,4,-1.2);z.respT=(z.respT||0)+dt;if(z.respT>40&&P.inZero!==z){initPlane(z.kind);feed(z.name+'が滑走路に再配備された');return;}}
+    placeZero(z);if(z.crew)gzCrew(z,dt);return;}
+  if(P.inZero!==z&&!zeroAI(z,dt)){z.spd*=1-Math.min(1,dt*1.5);z.thr=Math.max(0,z.thr-dt);z.v.set(0,0,0);if(!z.onG){z.p.y=Math.max(zGround(z.p.x,z.p.z,z),z.p.y-6*dt);if(z.p.y<=zGround(z.p.x,z.p.z,z)+.01)z.onG=true;}}
   if(!P.inZero&&Math.random()<dt*2)updZeroHud();
-  const pr=Math.max(z.thr,z.spd/70);m.prop.rotation.z+=pr*dt*60;m.disc.material.opacity=pr>.3?Math.min(.35,(pr-.3)*.6):0;m.pil.visible=!(P.inZero&&z.view===1);
-  placeZero();}
-function zeroCam(){const z=zero,f=zFwd(z);
+  const pr=Math.max(z.thr,z.spd/70);m.prop.rotation.z+=pr*dt*60;m.disc.material.opacity=pr>.3?Math.min(.35,(pr-.3)*.6):0;m.pil.visible=!(P.inZero===z&&z.view===1);if(m.props)for(const q of m.props)q.rotation.z+=pr*dt*55;
+  placeZero(z);if(z.crew)gzCrew(z,dt);}
+function zeroCam(){const z=P.inZero,f=zFwd(z);
   if(z.view===1&&!z.dead){z.m.g.updateMatrixWorld();cam.position.copy(z.m.g.localToWorld(V(0,.82,-.1)));cam.quaternion.copy(z.m.g.quaternion).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),PI));}
-  else{cam.position.copy(z.p).addScaledVector(f,-15);cam.position.y+=4.2;cam.position.y=Math.max(cam.position.y,H(cam.position.x,cam.position.z)+1);cam.up.set(0,1,0);cam.lookAt(z.p.clone().addScaledVector(f,230));}}
+  else{cam.position.copy(z.p).addScaledVector(f,-15*z.S);cam.position.y+=4.2*z.S;cam.position.y=Math.max(cam.position.y,H(cam.position.x,cam.position.z)+1);cam.up.set(0,1,0);cam.lookAt(z.p.clone().addScaledVector(f,230));}}
 function heliCam(){const h=heli,look=V(Math.cos(P.pitch)*Math.sin(P.yaw),Math.sin(P.pitch),Math.cos(P.pitch)*Math.cos(P.yaw));
   if(h.view===1&&!h.dead){h.m.g.updateMatrixWorld();cam.position.copy(h.m.g.localToWorld(V(-.5,2.55,3.6)));}
   else{const pv=h.p.clone();pv.y+=3.5;cam.position.copy(pv).addScaledVector(look,-24);cam.position.y+=3;cam.position.y=Math.max(cam.position.y,H(cam.position.x,cam.position.z)+1.2);}
@@ -1576,7 +1608,7 @@ function playerStep(dt){const k=c=>keys.has(c),w=LW[P.wi],up=k('ArrowUp')||k('Ke
         if(d.broken){d.rb=(d.rb||0)+dt;hint=`扉を作り直している… ${Math.min(100,Math.round(d.rb/2.5*100))}%`;if(d.rb>=2.5){d.rb=0;resetDoor();d.hp=d.max*.3;feed('扉を作り直した（Fでさらに修理できる）');updHud();}}
         else{d.hp=Math.min(d.max,d.hp+d.max*.2*dt);hint=`扉を修理中… ${Math.round(d.hp/d.max*100)}%`;if(Math.random()<dt*8)updHud();if(d.hp>=d.max){feed('扉の修理が終わった');updHud();}}}
       else if(!hint){if(d.broken)hint='F 長押しで扉を作り直す';else hint='E で扉を'+(d.open?'閉める':'開ける')+(d.hp<d.max?'　F 長押しで修理':'');}}}
-  if(!hint&&zero&&!zero.dead&&zero.onG&&Math.hypot(P.p.x-zero.p.x,P.p.z-zero.p.z)<7&&Math.abs(P.p.y-zero.p.y)<5)hint='H で零戦に乗る';
+  if(!hint)for(const pl of planes())if(!pl.dead&&pl.onG&&Math.hypot(P.p.x-pl.p.x,P.p.z-pl.p.z)<7*pl.S&&Math.abs(P.p.y-pl.p.y)<5*pl.S){hint='H で'+pl.name+'に乗る';break;}
   if(!hint)for(const v of VEHS)if(!v.dead&&Math.hypot(P.p.x-v.p.x,P.p.z-v.p.z)-v.vr<4.5&&Math.abs(P.p.y-v.p.y)<4){hint='H で'+v.D.name+'に乗る';break;}
   if(!hint&&car&&!car.dead&&Math.hypot(P.p.x-car.p.x,P.p.z-car.p.z)<6&&Math.abs(P.p.y-car.p.y)<4)hint='H で戦争車に乗る';else if(!hint&&heli&&!heli.dead&&Math.hypot(P.p.x-heli.p.x,P.p.z-heli.p.z)<9&&Math.abs(P.p.y-heli.p.y)<5)hint='H でビッグヘリに乗る';
   $('hint').textContent=state==='play'?hint:'';
@@ -1637,7 +1669,7 @@ function step(dt){time+=dt;
         {let n=0;gallies.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnGround(u.kind,i);n++;}else if(!u.veh)u.hp=u.max;});if(n)feed(`援軍：地上の仲間 ${n} が到着`);}
         if(heli){if(heli.dead&&!P.inHeli){initHeli();feed('ビッグヘリがヘリポートに再配備された');}else if(!heli.dead){heli.hp=Math.min(heli.max,heli.hp+heli.max*.35);heli.rk=38;}}
         for(const v of [...VEHS]){if(v.dead&&P.inV!==v){initGV(v.key);feed(v.D.name+'が駐車場に再配備された');}else if(!v.dead){v.hp=Math.min(v.max,v.hp+v.max*.35);v.ammo=v.D.main.ammo;}}
-        if(zero){if(zero.dead&&!P.inZero){initZero();feed('零戦が滑走路に再配備された');}else if(!zero.dead){zero.hp=Math.min(zero.max,zero.hp+zero.max*.35);zero.bombs=2;}}
+        for(const pl of planes()){if(pl.dead&&P.inZero!==pl){initPlane(pl.kind);feed(pl.name+'が滑走路に再配備された');}else if(!pl.dead){pl.hp=Math.min(pl.max,pl.hp+pl.max*.35);pl.bombs=pl.maxB;}}
         if(car){if(car.dead&&!P.inCar){initCar();feed('戦争車が駐車場に再配備された');}else if(!car.dead){car.hp=Math.min(car.max,car.hp+car.max*.35);car.shells=40;}}
         {const n=refillSnipers();if(n)feed(`援軍：スナイパー隊 ${n} 人が到着`);}
         if(myTower.alive)allies.forEach((a,i)=>{if(a.dead){scene.remove(a.a.root);spawnAlly(i);feed(`援軍：${allies[i].name} が到着`);}else a.hp=Math.min(a.max,a.hp+70);});
@@ -1646,7 +1678,7 @@ function step(dt){time+=dt;
   grenStep(dt);
   for(const e of allies)enemyStep(e,dt);
   for(const e of asnip)enemyStep(e,dt);
-  zeroStep(dt);heliStep(dt);carStep(dt);for(const v of VEHS)gvStep(v,dt);
+  for(const pl of planes())zeroStep(pl,dt);heliStep(dt);carStep(dt);for(const v of VEHS)gvStep(v,dt);
   for(const u of gallies)gStep(u,dt);
   for(const u of evs)gStep(u,dt);
   for(const e of boss)enemyStep(e,dt);
@@ -1664,7 +1696,7 @@ function step(dt){time+=dt;
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=$('sub').style.opacity=0;}
   if(hitT>0){hitT-=dt;if(hitT<=0)$('hit').style.opacity=0;}
   if(P.hurtT>0){P.hurtT-=dt;if(P.hurtT<=0)$('vig').style.opacity=0;}}
-function placeCam(){if(P.inZero&&zero){zeroCam();sun.position.set(P.p.x+SUN.x*150,P.p.y+SUN.y*150,P.p.z+SUN.z*150);sun.target.position.copy(P.p);sky.position.copy(cam.position);return;}
+function placeCam(){if(P.inZero){zeroCam();sun.position.set(P.p.x+SUN.x*150,P.p.y+SUN.y*150,P.p.z+SUN.z*150);sun.target.position.copy(P.p);sky.position.copy(cam.position);return;}
   if(P.inHeli&&heli||P.inCar&&car||P.inV){if(P.inV)gvCam();else if(P.inCar)carCam();else heliCam();sun.position.set(P.p.x+SUN.x*150,P.p.y+SUN.y*150,P.p.z+SUN.z*150);sun.target.position.copy(P.p);sky.position.copy(cam.position);return;}
   const bob=P.ground&&!P.climb?Math.sin(P.step*2)*.03*Math.min(1,Math.hypot(P.v.x,P.v.z)/5):0;
   cam.position.set(P.p.x,P.p.y+1.62*P.ch+bob,P.p.z);cam.rotation.set(P.pitch+P.sway.y,P.yaw+PI+P.sway.x,0,'YXZ');
@@ -1685,7 +1717,7 @@ function resetGame(){for(const e of enemies)scene.remove(e.a.root);for(const b o
   for(let i=towers.length-1;i>=0;i--)if(towers[i].temp){scene.remove(towers[i].g);for(const b of towers[i].boxes)b.dead=true;towers.splice(i,1);}
   for(const tw of towers){tw.alive=true;tw.hp=tw.max;tw.fall=-1;tw.ang=0;tw.g.quaternion.identity();if(tw.mansion)tw.g.position.y=tw.base;for(const b of tw.boxes)b.dead=false;}resetDoor();
   LW=LOAD.map(i=>ALL[i]);Object.assign(P,{hp:100,alive:true,ch:1,crouch:false,climb:null,v:V(),yaw:PI,pitch:-.05,wi:0,cool:0,reloadT:0,trig:false,zoom:false,throwP:0,
-    mag:LW.map(w=>w.mag),res:LW.map(w=>w.res)});P.p.set(0,myTower.top,0);P.ground=true;buildVM(LW[0]);for(let i=0;i<4;i++)spawnAlly(i);spawnBoss();refillDSold(true);refillSnipers(true);P.inHeli=false;P.inCar=false;P.inV=null;P.inZero=false;vm.visible=true;initZero();initHeli();initCar();for(const k in GVDEF)initGV(k);$('gvS').textContent='';startWave();updHud();}
+    mag:LW.map(w=>w.mag),res:LW.map(w=>w.res)});P.p.set(0,myTower.top,0);P.ground=true;buildVM(LW[0]);for(let i=0;i<4;i++)spawnAlly(i);spawnBoss();refillDSold(true);refillSnipers(true);P.inHeli=false;P.inCar=false;P.inV=null;P.inZero=false;vm.visible=true;initZero();initGZero();initHeli();initCar();for(const k in GVDEF)initGV(k);$('gvS').textContent='';startWave();updHud();}
 function start(){initAudio();if(AC&&AC.state==='suspended')AC.resume();$('menu').hidden=true;$('over').hidden=true;if(state==='paused')state='play';else{resetGame();state='play';}try{R.domElement.requestPointerLock();}catch(e){}}
 function endGame(why){const best=store.get('best',0),nb=score>best;if(nb)store.set('best',score);
   setTimeout(()=>{state='over';$('otitle').textContent='やられた…';$('osub').textContent=`${why} ・ 第${wave}波`+(nb?' ・ 新記録！':'');
@@ -1714,12 +1746,12 @@ addEventListener('mousedown',e=>{if(state!=='play'||document.pointerLockElement!
 addEventListener('mouseup',e=>{if(e.button===0){if(P.trig&&state==='play'&&LW[P.wi].throw)throwNow();P.trig=false;}if(e.button===2)P.zoom=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{keys.add(e.code);if(state==='play'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(state!=='play'||!P.alive)return;
-  if(e.code==='Space'&&P.ground&&!P.climb){P.v.y=6;P.ground=false;}if(e.code==='KeyC')P.crouch=!P.crouch;if(e.code==='KeyQ'&&!e.repeat&&document.pointerLockElement===R.domElement)P.trig=true;if(e.code==='KeyH')toggleVeh();if(e.code==='KeyV'&&P.inHeli&&heli){heli.view^=1;heli.m.pilot.root.visible=heli.view===0;feed('視点：'+['後ろから','操縦席'][heli.view]);}if(e.code==='KeyV'&&P.inCar&&car){car.view=(car.view+1)%3;car.m.drv.root.visible=car.view!==2;feed('視点：'+['後ろから','砲手','運転席'][car.view]);}if(e.code==='KeyV'&&P.inV){const v=P.inV;v.view=(v.view+1)%3;if(v.D.drvR!=null)v.crew[v.D.drvR].a.root.visible=v.view!==2;feed('視点：'+['後ろから','砲手','運転席'][v.view]);}if(e.code==='KeyV'&&P.inZero&&zero){zero.view^=1;feed('視点：'+['後ろから','操縦席'][zero.view]);}if(P.inHeli||P.inCar||P.inV||P.inZero)return;if(e.code==='KeyV')callVehicles();if(e.code==='KeyR')reload();if(e.code==='KeyE'){const d=myTower.door;if(d&&!d.broken&&P.p.distanceTo(doorCenter())<2.6)setDoor(!d.open);}
+  if(e.code==='Space'&&P.ground&&!P.climb){P.v.y=6;P.ground=false;}if(e.code==='KeyC')P.crouch=!P.crouch;if(e.code==='KeyQ'&&!e.repeat&&document.pointerLockElement===R.domElement)P.trig=true;if(e.code==='KeyH')toggleVeh();if(e.code==='KeyV'&&P.inHeli&&heli){heli.view^=1;heli.m.pilot.root.visible=heli.view===0;feed('視点：'+['後ろから','操縦席'][heli.view]);}if(e.code==='KeyV'&&P.inCar&&car){car.view=(car.view+1)%3;car.m.drv.root.visible=car.view!==2;feed('視点：'+['後ろから','砲手','運転席'][car.view]);}if(e.code==='KeyV'&&P.inV){const v=P.inV;v.view=(v.view+1)%3;if(v.D.drvR!=null)v.crew[v.D.drvR].a.root.visible=v.view!==2;feed('視点：'+['後ろから','砲手','運転席'][v.view]);}if(e.code==='KeyV'&&P.inZero){const z=P.inZero;z.view^=1;feed('視点：'+['後ろから','操縦席'][z.view]);}if(e.code==='KeyT'&&P.inZero){const z=P.inZero;z.ap=!z.ap;z.manT=0;feed('自動操縦：'+(z.ap?'オン':'オフ'));}if(P.inHeli||P.inCar||P.inV||P.inZero)return;if(e.code==='KeyV')callVehicles();if(e.code==='KeyR')reload();if(e.code==='KeyE'){const d=myTower.door;if(d&&!d.broken&&P.p.distanceTo(doorCenter())<2.6)setDoor(!d.open);}
   const m=/^Digit(\d)$/.exec(e.code);if(m){const i=m[1]==='0'?9:+m[1]-1;if(i<LW.length)setWeapon(i);}});
 addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyQ'){if(P.trig&&state==='play'&&!P.inHeli&&!P.inCar&&!P.inV&&!P.inZero&&LW[P.wi].throw)throwNow();P.trig=false;}});addEventListener('blur',()=>keys.clear());
 addEventListener('wheel',e=>{if(state!=='play'||!P.alive)return;setWeapon((P.wi+(e.deltaY>0?1:LW.length-1))%LW.length);},{passive:true});
-for(let i=0;i<4;i++)spawnAlly(i);spawnAllGround();spawnBoss();refillDSold(true);refillSnipers(true);P.inHeli=false;P.inCar=false;P.inV=null;P.inZero=false;vm.visible=true;initZero();initHeli();initCar();for(const k in GVDEF)initGV(k);$('gvS').textContent='';P.p.set(0,myTower.top,0);P.mag=LW.map(w=>w.mag);P.res=LW.map(w=>w.res);buildVM(LW[0]);updHud();requestAnimationFrame(loop);
-window.G={get zero(){return zero;},initZero,zeroFly,zeroStep,RW,callVehicles,ownVehs,get VEHS(){return VEHS;},initGV,gvDrive,enterGV,exitGV,GVDEF,get car(){return car;},initCar,toggleVeh,carDrive,carStep,CPAD,get heli(){return heli;},initHeli,toggleHeli,heliFly,heliStep,HPAD,myGuards,get asnip(){return asnip;},refillSnipers,mansion,get dsold(){return dsold;},refillDSold,get demons(){return demons;},spawnDemon,demonStep,kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
+for(let i=0;i<4;i++)spawnAlly(i);spawnAllGround();spawnBoss();refillDSold(true);refillSnipers(true);P.inHeli=false;P.inCar=false;P.inV=null;P.inZero=false;vm.visible=true;initZero();initGZero();initHeli();initCar();for(const k in GVDEF)initGV(k);$('gvS').textContent='';P.p.set(0,myTower.top,0);P.mag=LW.map(w=>w.mag);P.res=LW.map(w=>w.res);buildVM(LW[0]);updHud();requestAnimationFrame(loop);
+window.G={get zero(){return zero;},get gzero(){return gzero;},initGZero,initPlane,zeroAI,zeroFly,zeroStep,RW,callVehicles,ownVehs,get VEHS(){return VEHS;},initGV,gvDrive,enterGV,exitGV,GVDEF,get car(){return car;},initCar,toggleVeh,carDrive,carStep,CPAD,get heli(){return heli;},initHeli,toggleHeli,heliFly,heliStep,HPAD,myGuards,get asnip(){return asnip;},refillSnipers,mansion,get dsold(){return dsold;},refillDSold,get demons(){return demons;},spawnDemon,demonStep,kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
 })();
 </script>
 </body>
