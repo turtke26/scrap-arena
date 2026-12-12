@@ -550,7 +550,7 @@ function eye(c){return V(c.p.x,c.p.y+1.62*(c.ch||1),c.p.z);}
 /* ================= damage ================= */
 function hurt(c,amt,by,why,from){if(!aliveC(c)||state!=='play')return null;if(c.isP&&P.inRk&&rocket&&!rocket.dead){if(from)dmgDir(from);return hurt(rocket,amt*.5,by,why,from);}if(c.isP&&P.inZero&&!P.inZero.dead){if(from)dmgDir(from);return hurt(P.inZero,amt*.6,by,why,from);}if(c.isP&&P.inHeli&&heli&&!heli.dead){if(from)dmgDir(from);return hurt(heli,amt*.6,by,why,from);}if(c.isP&&P.inV&&!P.inV.dead){if(from)dmgDir(from);return hurt(P.inV,amt*.4,by,why,from);}if(c.isP&&P.inCar&&car&&!car.dead){if(from)dmgDir(from);return hurt(car,amt*.4,by,why,from);}
   if(by&&by!==P&&!by.ally&&by.fac!==2&&(c.isP||c.ally||c.fac===2))amt*=EDMG;
-  if(by&&by!==P&&(by.ally||by.fac===2)&&!c.isP&&!c.ally&&c.fac!==2&&!c.demon)amt*=.35;
+  if(by&&by!==P&&!by.guard&&(by.ally||by.fac===2)&&!c.isP&&!c.ally&&c.fac!==2&&!c.demon)amt*=.35;
   if(c.isP){P.hp-=amt;P.hurtT=.5;P.calm=0;$('vig').style.opacity=.85;if(from)dmgDir(from);SND.hurt();feed(`${why} -${Math.round(amt)}`);if(P.hp<=0){P.hp=0;die(why);}updHud();return null;}
   c.hp-=amt*(c.demon&&!(by&&by.isP)?.15:1);c.stag=.3;c.calm=0;const foe=by&&!by.isP&&by!==c&&foes(by,c);
   if(c.hp<=0){c.dead=.001;c.climb=null;if(c.demon){score+=8000;banner('大戦争悪魔を倒した！','ボーナス +8000');feed('☠ 大戦争悪魔を倒した！ +8000');SND.wave();demonNext=wave+3;}if(c.leader){score+=c.bonus;banner(c.name+'を倒した！','ボーナス +'+c.bonus);feed(`★ ${c.name}を倒した！ +${c.bonus}`);SND.wave();}updHud();if(by&&by.isP)return'kill';if(c.ally){if(!c.ground||c.veh)feed(`${c.name} がやられた！`);}else if(foe){if(!(by.ground&&!by.veh))feed(`${by.name} が ${c.name} を倒した`);if(by.ally)score+=by.ground?20:50;}return null;}
@@ -900,7 +900,7 @@ function guardSlot(i){const n0=10,ring=i<n0?0:1,n=ring?NBG-n0:n0,k=ring?i-n0:i,a
   const air=P.inHeli||P.inZero||P.inRk,onTw=Math.hypot(P.p.x-myTower.x,P.p.z-myTower.z)<myTower.half+3&&P.p.y>H(P.p.x,P.p.z)+3;
   if(air||onTw||!P.alive){ax=myTower.x;az=myTower.z;R=myTower.half+11+ring*9;}else if(P.inCar||P.inV)R=15+ring*9;else R=12+ring*9;
   let x=ax+Math.sin(a)*R,z=az+Math.cos(a)*R;const gl=Math.hypot(x,z);if(gl>RAD-10){x*=(RAD-10)/gl;z*=(RAD-10)/gl;}return V(x,0,z);}
-const BGROLE=['rifle','gun','gun','sn'];
+const BGROLE=['rifle','gun','rpg','sn'];
 function makeEscort(){const g=new T.Group(),M=(c,r=.6,m=.3,e)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:e||'#000'});
   const body=M('#22304A',.55,.4),dark=M('#141820',.6,.5),gold=M('#D4A830',.3,.8),rub=M('#151515',.9,0),met=M('#8A8E90',.3,.8),glass=new T.MeshStandardMaterial({color:'#2A3A44',roughness:.05,metalness:.6,transparent:true,opacity:.45});
   const mk=(geo,mat,x,y,z,par=g,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;par.add(o);return o;};
@@ -915,10 +915,11 @@ function makeEscort(){const g=new T.Group(),M=(c,r=.6,m=.3,e)=>new T.MeshStandar
   const seats=[[-.5,1.25,.75,0,true],[.5,1.25,.75,0,true],[-.55,1.15,-1.4,-PI/2,false],[.55,1.15,-1.4,PI/2,false]];
   const riders=seats.map((q,i)=>vRider(g,q[0],q[1],q[2],q[3],q[4],BGROLE[i],'#D4A830'));
   return{g,riders,mg};}
+const BGWPN={rifle:()=>Object.assign({},ALL[49]),gun:()=>Object.assign({},ALL[89],{dmg:60}),rpg:()=>Object.assign({},ALL[96]),sn:()=>Object.assign({},ALL[69])};// 伝説のバトルライフル・強化伝説の機関銃・重ロケット・伝説の対物ライフル
 function spawnBGuard(i,near){const sl=guardSlot(i),x=sl.x+(near?0:rnd(-3,3)),z=sl.z+(near?0:rnd(-3,3)),m=makeEscort();scene.add(m.g);
   const u={isP:false,ally:true,ground:true,kind:'jeep',esc:true,fac:2,p:V(x,H(x,z),z),v:V(),yaw:rnd(0,PI*2),sp:0,hp:1600,max:1600,ch:1.25,dead:0,stag:0,skill:.95,tgt:null,see:false,seeT:rnd(0,.5),cool:1e9,burst:0,burstT:0,aimT:0,
     goal:null,goalT:0,walk:0,stuck:0,name:'保護兵の車',tyaw:0,recoil:0,veh:true,vr:1.6,vh:2.6,armor:.4,spd:14,vl:1.9,crew:[],guard:1,gi:i,root:m.g,m,
-    riders:m.riders.map((a,k)=>{const role=BGROLE[k];return{role,a,base:a.base,arc:k<2?1.2:1.8,cool:rnd(0,1.5),burst:0,bt:0,t:null,w:role==='gun'?Object.assign({},GMG,{dmg:28}):role==='sn'?Object.assign({},ALL[59]):Object.assign({},GRIFLE)};})};
+    riders:m.riders.map((a,k)=>{const role=BGROLE[k];return{role,a,base:a.base,arc:k<2?1.2:1.8,cool:rnd(0,1.5),burst:0,bt:0,t:null,w:BGWPN[role]()};})};
   m.g.position.copy(u.p);m.g.rotation.y=u.yaw;bguard[i]=u;return u;}
 function bgAlive(){return bguard.filter(u=>!u.dead).length;}
 function spawnAllBGuards(){for(const u of bguard)if(u)scene.remove(u.root);bguard=[];for(let i=0;i<NBG;i++)spawnBGuard(i,true);}
