@@ -551,9 +551,9 @@ function hurt(c,amt,by,why,from){if(!aliveC(c)||state!=='play')return null;if(c.
   if(by&&by!==P&&!by.ally&&by.fac!==2&&(c.isP||c.ally||c.fac===2))amt*=EDMG;
   if(by&&by!==P&&(by.ally||by.fac===2)&&!c.isP&&!c.ally&&c.fac!==2&&!c.demon)amt*=.35;
   if(c.isP){P.hp-=amt;P.hurtT=.5;P.calm=0;$('vig').style.opacity=.85;if(from)dmgDir(from);SND.hurt();feed(`${why} -${Math.round(amt)}`);if(P.hp<=0){P.hp=0;die(why);}updHud();return null;}
-  c.hp-=amt*(c.demon&&!(by&&by.isP)?.3:1);c.stag=.3;c.calm=0;const foe=by&&!by.isP&&by!==c&&foes(by,c);
+  c.hp-=amt*(c.demon&&!(by&&by.isP)?.15:1);c.stag=.3;c.calm=0;const foe=by&&!by.isP&&by!==c&&foes(by,c);
   if(c.hp<=0){c.dead=.001;c.climb=null;if(c.demon){score+=8000;banner('大戦争悪魔を倒した！','ボーナス +8000');feed('☠ 大戦争悪魔を倒した！ +8000');SND.wave();demonNext=wave+3;}if(c.leader){score+=c.bonus;banner(c.name+'を倒した！','ボーナス +'+c.bonus);feed(`★ ${c.name}を倒した！ +${c.bonus}`);SND.wave();}updHud();if(by&&by.isP)return'kill';if(c.ally){if(!c.ground||c.veh)feed(`${c.name} がやられた！`);}else if(foe){if(!(by.ground&&!by.veh))feed(`${by.name} が ${c.name} を倒した`);if(by.ally)score+=by.ground?20:50;}return null;}
-  if(foe&&!by.dead){c.tgt=by;c.see=true;c.seeT=.8;}return null;}
+  if(foe&&!by.dead&&!c.demon){c.tgt=by;c.see=true;c.seeT=.8;}return null;}
 function playerKill(e,z,how){kills++;let pts=e.veh?(e.kind==='tank'?400:150):100;const dist=Math.round(e.p.distanceTo(P.p));if(z==='head'){heads++;pts+=50;SND.head();}if(dist>80)pts+=dist-80;score+=pts;longest=Math.max(longest,dist);
   feed(`${how||''}${z==='head'?'ヘッドショット！ ':''}${e.name} を倒した ${dist}m +${pts}`);hitMark(true);updHud();}
 function hitChar(c,z,q,dmg,own,from,why){const d=dmg*ZM[z]*(c.isP||c.ally?.6:1)*(c.armor||1);if(own.isP)hits++;if(c.veh){puff(q,'#FFD27A',5,2,.2);SND.thunk(q,.7);}else{puff(q,'#9A2A22',8,1.4,.5);SND.flesh(c.isP?1:clamp(1-c.p.distanceTo(P.p)/90,.08,1));}
@@ -818,20 +818,20 @@ function makeDemon(){const g=new T.Group(),M=(c,r=.6,m=.1,e)=>new T.MeshStandard
   const light=new T.PointLight('#FF5A1A',1.1,40);light.position.set(0,9,2.5);g.add(light);
   return{g,legs,arms,wings,head,tail};}
 function spawnDemon(){const ang=rnd(0,PI*2),r=190;let x=Math.sin(ang)*r,z=Math.cos(ang)*r;if(mansion.alive){x=mansion.x+34;z=mansion.z+rnd(-10,10);}const m=makeDemon();scene.add(m.g);
-  const d={isP:false,demon:true,veh:true,kind:'demon',name:'大戦争悪魔',fac:4,p:V(x,H(x,z),z),v:V(),yaw:ang+PI,hp:12000,max:12000,armor:.5,vr:3.2,vh:16,ch:9,dead:0,stag:0,
+  const d={isP:false,demon:true,veh:true,kind:'demon',name:'大戦争悪魔',fac:4,p:V(x,H(x,z),z),v:V(),yaw:ang+PI,hp:40000,max:40000,armor:.5,vr:3.2,vh:16,ch:9,dead:0,stag:0,
     m,root:m.g,tgt:null,retT:0,cool:3,stompT:6,walk:0,ph:0,roar:0,deadT:0};
   if(mansion.alive)d.yaw=PI/2;demons.push(d);SND.boom(d.p);banner('大戦争悪魔が現れた！',(mansion.alive?'悪魔の大屋敷から出てきた！ ':'')+'どの軍にも襲いかかる巨大な悪魔。火の玉に注意（倒すと +8000）');feed('☠ 大戦争悪魔が現れた！');updHud();return d;}
 function demonFire(d,tg){const sy=Math.sin(d.yaw),cy=Math.cos(d.yaw),from=V(d.p.x+sy*2.2,d.p.y+13.4,d.p.z+cy*2.2),tp=eye(tg);tp.y-=tg.veh?(tg.demon?6:.6):.4;
   for(let i=0;i<3;i++){const dist=from.distanceTo(tp),aim=tp.clone().addScaledVector(tg.v,dist/DFIRE.vel*.7);aim.y+=.5*DFIRE.grav*(dist/DFIRE.vel)**2;const dir=aim.sub(from).normalize();
-    dir.x+=randn()*.035;dir.y+=randn()*.02;dir.z+=randn()*.035;fireBullet(from,dir.normalize(),DFIRE,d);const b=bullets[bullets.length-1];scene.remove(b.m);b.m=new T.Mesh(FIREG,FIREM);b.m.scale.setScalar(1.6);b.m.position.copy(from);scene.add(b.m);}
+    const sp=tg.isP?.018:.035;dir.x+=randn()*sp;dir.y+=randn()*sp*.6;dir.z+=randn()*sp;fireBullet(from,dir.normalize(),DFIRE,d);const b=bullets[bullets.length-1];scene.remove(b.m);b.m=new T.Mesh(FIREG,FIREM);b.m.scale.setScalar(1.6);b.m.position.copy(from);scene.add(b.m);}
   puff(from,'#FF7A1A',14,3,.5,2.5,0);SND.boom(from);d.roar=.6;}
 function demonStep(d,dt){const m=d.m;
   if(d.dead){d.deadT+=dt;m.g.rotation.x=Math.min(PI/2,d.deadT*d.deadT*.6);if(d.deadT<.1){puff(d.p.clone().setY(d.p.y+8),'#FF5A1A',60,8,1.2,6,1);SND.boom(d.p);}
     if(d.deadT>3)m.g.position.y-=dt*1.2;if(d.deadT>9){scene.remove(m.g);d.gone=1;}return;}
-  d.retT-=dt;if(d.retT<=0||!d.tgt||!aliveC(d.tgt)){d.retT=1.5;let best=null,bd=260;for(const o of fighters()){if(o===d||!aliveC(o)||!foes(o,d))continue;const k=o.p.distanceTo(d.p)*(o.isP?.8:1);if(k<bd){bd=k;best=o;}}d.tgt=best;}
+  d.retT-=dt;if(d.retT<=0||!d.tgt||!aliveC(d.tgt)){d.retT=1.5;let best=null,bd=260;if(P.alive&&Math.random()<.92&&Math.hypot(P.p.x-d.p.x,P.p.z-d.p.z)<480){d.tgt=P;}else{for(const o of fighters()){if(o===d||!aliveC(o)||!foes(o,d))continue;const k=o.p.distanceTo(d.p)*(o.isP?.8:1);if(k<bd){bd=k;best=o;}}d.tgt=best;}}
   const tg=d.tgt;let spd=0;
   if(tg){const dx=tg.p.x-d.p.x,dz=tg.p.z-d.p.z,dist=Math.hypot(dx,dz);let dd=Math.atan2(dx,dz)-d.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));d.yaw+=clamp(dd,-dt*.9,dt*.9);
-    if(dist>38)spd=3.4;d.cool-=dt;if(d.cool<=0&&dist<230&&Math.abs(dd)<.5){demonFire(d,tg);d.cool=rnd(2.4,3.4);}}
+    if(dist>38)spd=3.4;d.cool-=dt;if(d.cool<=0&&dist<(tg.isP?320:230)&&Math.abs(dd)<.5){demonFire(d,tg);d.cool=rnd(2.4,3.4);}}
   else{spd=1.5;d.yaw+=dt*.2;}
   const ox=d.p.x,oz=d.p.z;d.p.x+=Math.sin(d.yaw)*spd*dt;d.p.z+=Math.cos(d.yaw)*spd*dt;const rr=Math.hypot(d.p.x,d.p.z);if(rr>RAD-12){d.p.x*=(RAD-12)/rr;d.p.z*=(RAD-12)/rr;}
   d.p.y=H(d.p.x,d.p.z);d.v.set((d.p.x-ox)/dt,0,(d.p.z-oz)/dt);
