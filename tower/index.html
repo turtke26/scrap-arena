@@ -723,7 +723,7 @@ function vParts(root){const wheels=[],misc=[],rs=root.scale.x||1;root.updateMatr
       const sc=o.getWorldScale(V()),rr=o.geometry.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)/rs;if(rr>.1&&rr<1.3)misc.push(o);}}
     for(const c of o.children)walk(c);};
   walk(root);const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};return{wheels:sh(wheels),misc:sh(misc)};}
-function detachPart(v,o,root,pow){if(!o.visible)return;o.updateWorldMatrix(true,true);const d=o.clone(true);o.matrixWorld.decompose(d.position,d.quaternion,d.scale);o.visible=false;scene.add(d);
+function detachPart(v,o,root,pow){if(!o.visible)return;o.updateWorldMatrix(true,true);if(o.userData.wheel){const lp=root.worldToLocal(o.getWorldPosition(V()));v.wSide=(v.wSide||0)+Math.sign(lp.x);v.wLost=(v.wLost||0)+1;if(!v.dead&&(P.inCar&&v===car||P.inV===v))feed('タイヤが外れた！ 運転が不安定になった');}const d=o.clone(true);o.matrixWorld.decompose(d.position,d.quaternion,d.scale);o.visible=false;scene.add(d);
   const c=v.p,out=V(d.position.x-c.x,0,d.position.z-c.z);if(out.lengthSq()<.01)out.set(rnd(-1,1),0,rnd(-1,1));out.normalize();const bv=v.v||V();
   const S=root.scale.x||1,sp=rnd(3,7)*pow;d.userData.dv=V(bv.x*.7+out.x*sp,rnd(4,8)*pow+Math.max(0,bv.y*.5),bv.z*.7+out.z*sp);d.userData.av=V(rnd(-8,8),rnd(-8,8),rnd(-8,8));d.userData.t=0;
   if(!d.geometry){const b=new T.Box3().setFromObject(d);d.userData.r=Math.max(.2,(b.max.y-b.min.y)/2);}else{if(!d.geometry.boundingSphere)d.geometry.computeBoundingSphere();d.userData.r=Math.max(.08,d.geometry.boundingSphere.radius*d.scale.y*.5);}
@@ -736,6 +736,10 @@ function vWear(v,dt){const root=v.m?v.m.g:v.root;if(!root||!root.parent||!v.max)
   const wantM=Math.floor((1-f)*Nm*1.05),wantW=f<.5?Math.ceil((.5-f)/.5*Nw*.5):0;
   if(v.ww<wantW){detachPart(v,P_.wheels[v.ww++],root,1);v.wcool=.15;SND.thunk(v.p,.5);}
   else if(v.wm<wantM){detachPart(v,P_.misc[v.wm++],root,1);v.wcool=.12;}}
+function wheelBal(v,dt){if(!v.wLost||!v.wp){v.wTilt=0;return;}const n=v.wp.wheels.length||4,fr=Math.min(1,v.wLost/n),sd=Math.sign(v.wSide||0),sf=clamp(Math.abs(v.sp)/8,0,1);
+  v.sp-=v.sp*fr*.35*dt;v.wobT=(v.wobT||0)+dt*(2+Math.abs(v.sp)*.4);
+  v.yaw+=(sd*fr*.18+Math.sin(v.wobT*2.3)*fr*.2)*sf*dt*(v.sp<-.5?-1:1);
+  v.wTilt=-sd*fr*.12+Math.sin(v.wobT*3.1)*fr*.025*sf;}
 function debrisStep(dt){for(let i=DEBRIS.length-1;i>=0;i--){const d=DEBRIS[i],u=d.userData;u.t+=dt;
     if(u.t>25){d.scale.multiplyScalar(1-Math.min(1,dt*2));if(u.t>27){scene.remove(d);DEBRIS.splice(i,1);}continue;}
     if(u.rest)continue;u.dv.y-=14*dt;d.position.addScaledVector(u.dv,dt);d.rotation.x+=u.av.x*dt;d.rotation.y+=u.av.y*dt;d.rotation.z+=u.av.z*dt;
@@ -1124,13 +1128,13 @@ function carDrive(dt){const c=car,k=q=>keys.has(q);c.ai='park';c.idleT=0;if(c.de
   let fwd=(k('ArrowUp')||k('KeyW')?1:0)-(k('ArrowDown')||k('KeyS')?1:0),turn=(k('ArrowLeft')||k('KeyA')?1:0)-(k('ArrowRight')||k('KeyD')?1:0);
   if(fwd||turn)c.manT=20;else c.manT=(c.manT||0)-dt;const auto=c.manT<=0;if(auto)[fwd,turn]=autoIn(c,dt,45,260);
   const tgt=fwd>0?(k('ShiftLeft')?26:auto?16:20):fwd<0?-8:0;c.sp+=(tgt-c.sp)*Math.min(1,dt*(fwd?.7:1.6));
-  c.yaw+=turn*1.05*dt*clamp(.4+Math.abs(c.sp)/10,.4,1)*(c.sp<-.5?-1:1);
+  c.yaw+=turn*1.05*dt*clamp(.4+Math.abs(c.sp)/10,.4,1)*(c.sp<-.5?-1:1);wheelBal(c,dt);
   const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),old=c.p.clone();c.p.x+=fx*c.sp*dt;c.p.z+=fz*c.sp*dt;pushOut(c.p,2.2,c.p.y+.4,c.p.y+2.2,true);
   const rr=Math.hypot(c.p.x,c.p.z);if(rr>RAD-5){c.p.x*=(RAD-5)/rr;c.p.z*=(RAD-5)/rr;}
   const mv=Math.hypot(c.p.x-old.x,c.p.z-old.z);if(auto)autoStuck(c,mv,dt);if(Math.abs(c.sp)>2&&mv<Math.abs(c.sp)*dt*.35)c.sp*=1-Math.min(1,dt*5);
   c.p.y=carGround(c.p.x,c.p.z);c.v.set((c.p.x-old.x)/dt,0,(c.p.z-old.z)/dt);
   const f=3,hf=carGround(c.p.x+fx*f,c.p.z+fz*f),hb=carGround(c.p.x-fx*f,c.p.z-fz*f),hr=carGround(c.p.x+fz*1.5,c.p.z-fx*1.5),hl=carGround(c.p.x-fz*1.5,c.p.z+fx*1.5);
-  c.pit+=(-Math.atan2(hf-hb,2*f)-c.pit)*Math.min(1,dt*6);c.roll+=(Math.atan2(hr-hl,3)-c.roll)*Math.min(1,dt*6);
+  c.pit+=(-Math.atan2(hf-hb,2*f)-c.pit)*Math.min(1,dt*6);c.roll+=(Math.atan2(hr-hl,3)+(c.wTilt||0)-c.roll)*Math.min(1,dt*6);
   // ram enemy foot soldiers
   if(Math.abs(c.sp)>5)for(const o of fighters()){if(o.veh||o.isP||!aliveC(o)||!foes(o,c))continue;if(Math.hypot(o.p.x-c.p.x,o.p.z-c.p.z)<2.6&&Math.abs(o.p.y-c.p.y)<2){const r=hurt(o,150,P,'戦争車にはねられた',c.p);if(r==='kill')playerKill(o,'body','体当たりで ');}}
   P.p.set(c.p.x,c.p.y+1.2,c.p.z);P.v.copy(c.v);P.ground=true;P.fallV=0;
@@ -1317,13 +1321,13 @@ function gvDrive(dt){const v=P.inV,D=v.D,k=q=>keys.has(q);v.ai='park';v.idleT=0;
   let fwd=(k('ArrowUp')||k('KeyW')?1:0)-(k('ArrowDown')||k('KeyS')?1:0),turn=(k('ArrowLeft')||k('KeyA')?1:0)-(k('ArrowRight')||k('KeyD')?1:0);
   if(fwd||turn)v.manT=20;else v.manT=(v.manT||0)-dt;const auto=v.manT<=0;if(auto)[fwd,turn]=autoIn(v,dt,D===GVDEF.spg?110:D===GVDEF.mlrs?120:35,D===GVDEF.mrap?230:300);
   const tgt=fwd>0?D.fwd*(k('ShiftLeft')?1.25:auto?.8:1):fwd<0?-D.back:0;v.sp+=(tgt-v.sp)*Math.min(1,dt*(fwd?.6:1.5));
-  v.yaw+=turn*D.turn*dt*clamp(.4+Math.abs(v.sp)/10,.4,1)*(v.sp<-.5?-1:1);
+  v.yaw+=turn*D.turn*dt*clamp(.4+Math.abs(v.sp)/10,.4,1)*(v.sp<-.5?-1:1);wheelBal(v,dt);
   const fx=Math.sin(v.yaw),fz=Math.cos(v.yaw),old=v.p.clone();v.p.x+=fx*v.sp*dt;v.p.z+=fz*v.sp*dt;pushOut(v.p,v.vr,v.p.y+.4,v.p.y+2.2,true);
   const rr=Math.hypot(v.p.x,v.p.z);if(rr>RAD-5){v.p.x*=(RAD-5)/rr;v.p.z*=(RAD-5)/rr;}
   const mv=Math.hypot(v.p.x-old.x,v.p.z-old.z);if(auto)autoStuck(v,mv,dt);if(Math.abs(v.sp)>2&&mv<Math.abs(v.sp)*dt*.35)v.sp*=1-Math.min(1,dt*5);
   v.p.y=vGround(v.p.x,v.p.z);v.v.set((v.p.x-old.x)/dt,0,(v.p.z-old.z)/dt);
   const f=3,hf=vGround(v.p.x+fx*f,v.p.z+fz*f),hb=vGround(v.p.x-fx*f,v.p.z-fz*f),hr=vGround(v.p.x+fz*1.4,v.p.z-fx*1.4),hl=vGround(v.p.x-fz*1.4,v.p.z+fx*1.4);
-  v.pit+=(-Math.atan2(hf-hb,2*f)-v.pit)*Math.min(1,dt*6);v.roll+=(Math.atan2(hr-hl,2.8)-v.roll)*Math.min(1,dt*6);
+  v.pit+=(-Math.atan2(hf-hb,2*f)-v.pit)*Math.min(1,dt*6);v.roll+=(Math.atan2(hr-hl,2.8)+(v.wTilt||0)-v.roll)*Math.min(1,dt*6);
   if(Math.abs(v.sp)>5)for(const o of fighters()){if(o.veh||o.isP||!aliveC(o)||!foes(o,v))continue;if(Math.hypot(o.p.x-v.p.x,o.p.z-v.p.z)<v.vr+.4&&Math.abs(o.p.y-v.p.y)<2){const r=hurt(o,150,P,'はねられた',v.p);if(r==='kill')playerKill(o,'body','体当たりで ');}}
   P.p.set(v.p.x,v.p.y+1.4,v.p.z);P.v.copy(v.v);P.ground=true;P.fallV=0;
   // aim: turret toward the aim point, arcing weapons solve the ballistic angle
@@ -1385,12 +1389,13 @@ function aiDrive(v,goal,stop,maxSp,turnR,gfn,dt){const dx=goal.x-v.p.x,dz=goal.z
   if(v.revT>0){v.revT-=dt;v.sp+=(-6-v.sp)*Math.min(1,dt*2);v.yaw+=v.revD*turnR*dt;}
   else{let dy=Math.atan2(dx,dz)-v.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));v.yaw+=clamp(dy,-turnR*dt,turnR*dt);
     const tgt=d>stop?maxSp*(Math.abs(dy)>1.2?.25:Math.abs(dy)>.5?.6:1)*Math.min(1,(d-stop)/15+.25):0;v.sp+=(tgt-v.sp)*Math.min(1,dt*(tgt>Math.abs(v.sp)?.8:1.6));}
+  wheelBal(v,dt);
   const fx=Math.sin(v.yaw),fz=Math.cos(v.yaw),old=v.p.clone();v.p.x+=fx*v.sp*dt;v.p.z+=fz*v.sp*dt;pushOut(v.p,v.vr,v.p.y+.4,v.p.y+2.2,true);
   const rr=Math.hypot(v.p.x,v.p.z);if(rr>RAD-5){v.p.x*=(RAD-5)/rr;v.p.z*=(RAD-5)/rr;}
   const mv=Math.hypot(v.p.x-old.x,v.p.z-old.z);if(Math.abs(v.sp)>2&&mv<Math.abs(v.sp)*dt*.35&&!(v.revT>0)){v.stuckT=(v.stuckT||0)+dt;if(v.stuckT>1.2){v.stuckT=0;v.revT=1.5;v.revD=Math.random()<.5?-1:1;}}else v.stuckT=0;
   v.p.y=gfn(v.p.x,v.p.z);v.v.set((v.p.x-old.x)/dt,0,(v.p.z-old.z)/dt);
   const f=3,hf=gfn(v.p.x+fx*f,v.p.z+fz*f),hb=gfn(v.p.x-fx*f,v.p.z-fz*f),hr=gfn(v.p.x+fz*1.4,v.p.z-fx*1.4),hl=gfn(v.p.x-fz*1.4,v.p.z+fx*1.4);
-  v.pit+=(-Math.atan2(hf-hb,2*f)-v.pit)*Math.min(1,dt*6);v.roll+=(Math.atan2(hr-hl,2.8)-v.roll)*Math.min(1,dt*6);
+  v.pit+=(-Math.atan2(hf-hb,2*f)-v.pit)*Math.min(1,dt*6);v.roll+=(Math.atan2(hr-hl,2.8)+(v.wTilt||0)-v.roll)*Math.min(1,dt*6);
   if(Math.abs(v.sp)>5)for(const o of fighters()){if(o.veh||o.isP||!aliveC(o)||!foes(o,v))continue;if(Math.hypot(o.p.x-v.p.x,o.p.z-v.p.z)<v.vr+.4&&Math.abs(o.p.y-v.p.y)<2)hurt(o,150,v,'はねられた',v.p);}
   return d;}
 function aiMG(v,from,tg,dmg,dt){v.mcool-=dt;if(v.mcool>0)return;const tp=eye(tg);tp.y-=tg.veh?(tg.demon?6:.7):.35;if(from.distanceTo(tp)>130||!canSee(from,tp)){v.mcool=.5;return;}
