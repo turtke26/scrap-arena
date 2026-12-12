@@ -447,7 +447,7 @@ function wshort(w){return w.throw?`爆発${w.ex.dmg}`:w.flame?`炎・射程${w.r
 const ZM={head:2.5,body:1,legs:.7},ZN={head:'頭',body:'胴体',legs:'足'};
 function zoneOf(c,q){const p=c.p,ch=c.ch||1,dx=q.x-p.x,dz=q.z-p.z,hd=Math.hypot(dx,dz),y=(q.y-p.y)/ch;if(hd>.45||y<0||y>1.85)return null;
   const hy=(y-1.62)*ch;if(hd*hd+hy*hy<.15*.15)return'head';if(y>.85&&y<1.5&&hd<.27)return'body';if(y<=.85&&hd<.2)return'legs';return null;}
-function makeSoldier(col,hcol){const root=new T.Group(),M=(c,r=.85,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+function makeSoldier(col,hcol){const root=new T.Group();root.userData.soldier=1;const M=(c,r=.85,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   const cloth=M(col),dark=M('#3A3A30'),skin=M('#D9B38C',.6),helm=M(hcol||'#4A5236',.6),metal=M('#2A2C30',.4,.6),wood=M('#6A4628',.7);
   const add=(geo,mat,x,y,z,par)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;par.add(m);return m;};
   const legs=[];for(const sx of[-1,1]){const l=new T.Group();l.position.set(sx*.11,.86,0);root.add(l);add(new T.BoxGeometry(.16,.86,.18).translate(0,-.43,0),cloth,0,0,0,l);add(new T.BoxGeometry(.17,.13,.28),dark,0,-.8,.04,l);legs.push(l);}
@@ -715,6 +715,32 @@ function enemyStep(e,dt){const a=e.a;
 let gallies=[],evs=[];
 const GCOMP=[...Array(30).fill('foot'),...Array(8).fill('jeep'),...Array(4).fill('tank')];
 const BURNT=new T.MeshStandardMaterial({color:'#1C1B18',roughness:1});
+/* ---- vehicle wear: parts and tyres fly off as vehicles take damage ---- */
+const DEBRIS=[];
+function vParts(root){const wheels=[],misc=[],rs=root.scale.x||1;root.updateMatrixWorld(true);
+  const walk=o=>{if(o.userData.soldier)return;if(o!==root&&o.userData.wheel){wheels.push(o);return;}
+    if(o.isMesh){const m=o.material,gt=o.geometry.type;if(!m.isMeshBasicMaterial&&!m.transparent&&gt!=='CircleGeometry'&&gt!=='PlaneGeometry'){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
+      const sc=o.getWorldScale(V()),rr=o.geometry.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)/rs;if(rr>.1&&rr<1.3)misc.push(o);}}
+    for(const c of o.children)walk(c);};
+  walk(root);const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};return{wheels:sh(wheels),misc:sh(misc)};}
+function detachPart(v,o,root,pow){if(!o.visible)return;o.updateWorldMatrix(true,true);const d=o.clone(true);o.matrixWorld.decompose(d.position,d.quaternion,d.scale);o.visible=false;scene.add(d);
+  const c=v.p,out=V(d.position.x-c.x,0,d.position.z-c.z);if(out.lengthSq()<.01)out.set(rnd(-1,1),0,rnd(-1,1));out.normalize();const bv=v.v||V();
+  const S=root.scale.x||1,sp=rnd(3,7)*pow;d.userData.dv=V(bv.x*.7+out.x*sp,rnd(4,8)*pow+Math.max(0,bv.y*.5),bv.z*.7+out.z*sp);d.userData.av=V(rnd(-8,8),rnd(-8,8),rnd(-8,8));d.userData.t=0;
+  if(!d.geometry){const b=new T.Box3().setFromObject(d);d.userData.r=Math.max(.2,(b.max.y-b.min.y)/2);}else{if(!d.geometry.boundingSphere)d.geometry.computeBoundingSphere();d.userData.r=Math.max(.08,d.geometry.boundingSphere.radius*d.scale.y*.5);}
+  DEBRIS.push(d);if(DEBRIS.length>140){const x=DEBRIS.shift();scene.remove(x);}
+  puff(d.position.clone(),'#3A3A36',4,1.2,1.2,2.5,-.5);if(Math.random()<.5)puff(d.position.clone(),'#FFB050',4,1,.3,2,0);}
+function vWear(v,dt){const root=v.m?v.m.g:v.root;if(!root||!root.parent||!v.max)return;if(!v.wp){v.wp=vParts(root);v.wm=0;v.ww=0;v.wcool=0;}
+  const P_=v.wp,f=clamp(v.dead?0:v.hp/v.max,0,1),Nm=Math.min(P_.misc.length,12),Nw=P_.wheels.length;v.wcool-=dt;
+  if(v.dead&&!v.wburst){v.wburst=1;for(let i=0;i<4&&v.wm<P_.misc.length;i++)detachPart(v,P_.misc[v.wm++],root,1.6);for(let i=0;i<2&&v.ww<Nw;i++)detachPart(v,P_.wheels[v.ww++],root,1.5);return;}
+  if(v.dead||v.wcool>0)return;
+  const wantM=Math.floor((1-f)*Nm*1.05),wantW=f<.5?Math.ceil((.5-f)/.5*Nw*.5):0;
+  if(v.ww<wantW){detachPart(v,P_.wheels[v.ww++],root,1);v.wcool=.15;SND.thunk(v.p,.5);}
+  else if(v.wm<wantM){detachPart(v,P_.misc[v.wm++],root,1);v.wcool=.12;}}
+function debrisStep(dt){for(let i=DEBRIS.length-1;i>=0;i--){const d=DEBRIS[i],u=d.userData;u.t+=dt;
+    if(u.t>25){d.scale.multiplyScalar(1-Math.min(1,dt*2));if(u.t>27){scene.remove(d);DEBRIS.splice(i,1);}continue;}
+    if(u.rest)continue;u.dv.y-=14*dt;d.position.addScaledVector(u.dv,dt);d.rotation.x+=u.av.x*dt;d.rotation.y+=u.av.y*dt;d.rotation.z+=u.av.z*dt;
+    const g=groundAt(d.position.x,d.position.z,d.position.y)+u.r;if(d.position.y<g){d.position.y=g;if(Math.abs(u.dv.y)>2.5){u.dv.y*=-.32;u.dv.x*=.55;u.dv.z*=.55;u.av.multiplyScalar(.5);}else{u.dv.set(0,0,0);u.rest=1;}}}}
+function vWearAll(dt){for(const v of fighters())if(v.veh&&!v.demon&&!v.isP)vWear(v,dt);debrisStep(dt);}
 const GRIFLE=Object.assign({},ALL[38]),GMG=Object.assign({},ALL[80],{dmg:24}),TSHELL={vel:150,grav:2,rocket:1,ex:{dmg:230,rad:6.5,twd:350},dmg:0,tracer:0},TSHELL_E={vel:150,grav:2,rocket:1,ex:{dmg:100,rad:5.5,twd:300},dmg:0,tracer:0};
 function vehMats(f){const M=(c,r=.7,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});return{body:M(['#4A3E2C','#2F3F26','#3A4A2A'][f],.55,.35),dark:M('#1A1B18',.9,.2),metal:M('#2A2C30',.4,.6),blue:M(['#B02A20','#3A8A2A','#1E4AA0'][f],.5,.2),star:M(f===2?'#F2F2EA':'#151515',.6),glass:M('#9AB4C4',.15,.3)};}
 const VMATS=[vehMats(0),vehMats(1),vehMats(2)];
@@ -722,7 +748,7 @@ function vAdd(par,geo,mat,x,y,z){const m=new T.Mesh(geo,mat);m.position.set(x,y,
 function seat(par,x,y,z,f=2){const s=makeSoldier(FAC[f].u[Math.random()*2|0],FAC[f].h);s.root.position.set(x,y,z);par.add(s.root);return s;}
 function makeJeep(f=2){const g=new T.Group(),V_=VMATS[f];
   vAdd(g,new T.BoxGeometry(1.7,.6,3.4),V_.body,0,.85,0);vAdd(g,new T.BoxGeometry(1.6,.3,1.1),V_.body,0,1.25,1.05);
-  const wh=new T.CylinderGeometry(.42,.42,.32,12).rotateZ(PI/2);for(const sx of[-1,1])for(const sz of[-1.15,1.15])vAdd(g,wh,V_.dark,sx*.86,.42,sz);
+  const wh=new T.CylinderGeometry(.42,.42,.32,12).rotateZ(PI/2);for(const sx of[-1,1])for(const sz of[-1.15,1.15])vAdd(g,wh,V_.dark,sx*.86,.42,sz).userData.wheel=.42;
   vAdd(g,new T.BoxGeometry(1.6,.5,.05),V_.glass,0,1.55,.45);vAdd(g,new T.BoxGeometry(1.72,.08,3.42),V_.blue,0,1.17,0);
   const st=vAdd(g,new T.CircleGeometry(.28,5),V_.star,0,1.41,1.05);st.rotation.x=-PI/2;
   vAdd(g,new T.CylinderGeometry(.045,.045,.75,6),V_.metal,0,1.5,-1.05);const gun=new T.Group();gun.position.set(0,1.9,-1.05);g.add(gun);vAdd(gun,new T.BoxGeometry(.13,.15,.95),V_.metal,0,0,.3);vAdd(gun,new T.BoxGeometry(.3,.25,.04),V_.metal,0,.05,-.05);
@@ -730,7 +756,7 @@ function makeJeep(f=2){const g=new T.Group(),V_=VMATS[f];
   const crew=[seat(g,-.4,.42,.3,f),seat(g,0,.55,-1.5,f)];crew[0].arms.rotation.x=1.1;return{g,gun,crew};}
 function makeTank(f=2){const g=new T.Group(),V_=VMATS[f];
   vAdd(g,new T.BoxGeometry(3,1,5.6),V_.body,0,1.05,0);vAdd(g,new T.BoxGeometry(2.6,.5,1.2),V_.body,0,1.2,2.9).rotation.x=.5;
-  for(const sx of[-1,1]){vAdd(g,new T.BoxGeometry(.7,1,6),V_.dark,sx*1.75,.55,0);for(let k=0;k<6;k++)vAdd(g,new T.CylinderGeometry(.34,.34,.72,10).rotateZ(PI/2),V_.metal,sx*1.75,.45,-2.4+k*.96);vAdd(g,new T.BoxGeometry(.75,.08,6),V_.blue,sx*1.75,1.07,0);}
+  for(const sx of[-1,1]){vAdd(g,new T.BoxGeometry(.7,1,6),V_.dark,sx*1.75,.55,0);for(let k=0;k<6;k++)vAdd(g,new T.CylinderGeometry(.34,.34,.72,10).rotateZ(PI/2),V_.metal,sx*1.75,.45,-2.4+k*.96).userData.wheel=.34;vAdd(g,new T.BoxGeometry(.75,.08,6),V_.blue,sx*1.75,1.07,0);}
   const tur=new T.Group();tur.position.set(0,1.55,-.3);g.add(tur);vAdd(tur,new T.BoxGeometry(2.1,.75,2.6),V_.body,0,.37,0);vAdd(tur,new T.CylinderGeometry(.4,.4,.2,12),V_.metal,.45,.84,-.5);
   const st=vAdd(tur,new T.CircleGeometry(.4,5),V_.star,1.06,.4,0);st.rotation.y=PI/2;const st2=vAdd(tur,new T.CircleGeometry(.4,5),V_.star,-1.06,.4,0);st2.rotation.y=-PI/2;
   const bar=new T.Group();bar.position.set(0,.4,1.3);tur.add(bar);vAdd(bar,new T.CylinderGeometry(.1,.12,3.4,10).rotateX(PI/2),V_.metal,0,0,1.7);vAdd(bar,new T.CylinderGeometry(.16,.16,.4,10).rotateX(PI/2),V_.metal,0,0,3.4);
@@ -1494,8 +1520,8 @@ function makeZero(){const g=new T.Group(),M=(c,r=.55,m=.3,e)=>new T.MeshStandard
   const num=new T.MeshStandardMaterial({transparent:true,roughness:.7,map:canvasTex(128,64,(x,w,h)=>{x.fillStyle='#EEEEE4';x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('AI-102',w/2,h/2);})});
   for(const s of[-1,1])mk(new T.PlaneGeometry(1.0,.45),num,s*.09,.75,-4.25,g,0,s*PI/2).castShadow=false;
   // landing gear (shown on the ground) + drop tank
-  const gear=grp(0,0,0);for(const s of[-1,1]){mk(new T.CylinderGeometry(.05,.05,1.35,8),met,s*1.75,-1.05,.75,gear,0,0,s*.08);mk(new T.CylinderGeometry(.3,.3,.14,16).rotateZ(PI/2),blk,s*1.8,-1.55,.75,gear);mk(new T.BoxGeometry(.04,.9,.45),grn,s*1.68,-1.0,.75,gear);}
-  mk(new T.CylinderGeometry(.03,.03,.5,6),met,0,-.55,-4.1,gear);mk(new T.CylinderGeometry(.12,.12,.08,10).rotateZ(PI/2),blk,0,-.8,-4.1,gear);
+  const gear=grp(0,0,0);for(const s of[-1,1]){mk(new T.CylinderGeometry(.05,.05,1.35,8),met,s*1.75,-1.05,.75,gear,0,0,s*.08);mk(new T.CylinderGeometry(.3,.3,.14,16).rotateZ(PI/2),blk,s*1.8,-1.55,.75,gear).userData.wheel=.3;mk(new T.BoxGeometry(.04,.9,.45),grn,s*1.68,-1.0,.75,gear);}
+  mk(new T.CylinderGeometry(.03,.03,.5,6),met,0,-.55,-4.1,gear);mk(new T.CylinderGeometry(.12,.12,.08,10).rotateZ(PI/2),blk,0,-.8,-4.1,gear).userData.wheel=.12;
   const tank=mk(new T.SphereGeometry(1,16,10),gry,0,-.78,.4);tank.scale.set(.32,.32,1.4);
   const bombs=[];for(const s of[-1,1]){const b=grp(s*2.2,-.7,.4);mk(new T.SphereGeometry(1,10,8),M('#3A3A2A',.6,.3),0,0,0,b).scale.set(.16,.16,.55);mk(new T.BoxGeometry(.3,.02,.18),blk,0,0,-.55,b);mk(new T.BoxGeometry(.02,.3,.18),blk,0,0,-.55,b);bombs.push(b);}
   return{g,prop,disc,gear,bombs,pil};}
@@ -1701,7 +1727,7 @@ function step(dt){time+=dt;
   grenStep(dt);
   for(const e of allies)enemyStep(e,dt);
   for(const e of asnip)enemyStep(e,dt);
-  for(const pl of planes())zeroStep(pl,dt);heliStep(dt);carStep(dt);for(const v of VEHS)gvStep(v,dt);
+  for(const pl of planes())zeroStep(pl,dt);vWearAll(dt);heliStep(dt);carStep(dt);for(const v of VEHS)gvStep(v,dt);
   for(const u of gallies)gStep(u,dt);
   for(const u of evs)gStep(u,dt);
   for(const e of boss)enemyStep(e,dt);
@@ -1733,7 +1759,7 @@ let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state!=='paused')step(dt);placeCam();R.render(scene,cam);requestAnimationFrame(loop);}
 
 /* ================= flow ================= */
-function resetGame(){for(const e of enemies)scene.remove(e.a.root);for(const b of bullets)if(b.m)scene.remove(b.m);for(const g of grenades)scene.remove(g.m);
+function resetGame(){for(const d of DEBRIS)scene.remove(d);DEBRIS.length=0;for(const e of enemies)scene.remove(e.a.root);for(const b of bullets)if(b.m)scene.remove(b.m);for(const g of grenades)scene.remove(g.m);
   for(const a of allies)scene.remove(a.a.root);allies=[];spawnAllGround();
   for(const u of evs)scene.remove(u.root);evs=[];for(const d of demons)scene.remove(d.root);demons=[];demonNext=2;
   enemies=[];bullets=[];grenades=[];score=0;kills=0;heads=0;shots=0;hits=0;longest=0;wave=0;towersDown=0;
@@ -1774,7 +1800,7 @@ addEventListener('keydown',e=>{keys.add(e.code);if(state==='play'&&['ArrowUp','A
 addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyQ'){if(P.trig&&state==='play'&&!P.inHeli&&!P.inCar&&!P.inV&&!P.inZero&&LW[P.wi].throw)throwNow();P.trig=false;}});addEventListener('blur',()=>keys.clear());
 addEventListener('wheel',e=>{if(state!=='play'||!P.alive)return;setWeapon((P.wi+(e.deltaY>0?1:LW.length-1))%LW.length);},{passive:true});
 for(let i=0;i<4;i++)spawnAlly(i);spawnAllGround();spawnBoss();refillDSold(true);refillSnipers(true);P.inHeli=false;P.inCar=false;P.inV=null;P.inZero=false;vm.visible=true;initZero();initGZero();initHeli();initCar();for(const k in GVDEF)initGV(k);$('gvS').textContent='';P.p.set(0,myTower.top,0);P.mag=LW.map(w=>w.mag);P.res=LW.map(w=>w.res);buildVM(LW[0]);updHud();requestAnimationFrame(loop);
-window.G={RW2,inRW2,get zero(){return zero;},get gzero(){return gzero;},initGZero,initPlane,zeroAI,zeroFly,zeroStep,RW,callVehicles,ownVehs,get VEHS(){return VEHS;},initGV,gvDrive,enterGV,exitGV,GVDEF,get car(){return car;},initCar,toggleVeh,carDrive,carStep,CPAD,get heli(){return heli;},initHeli,toggleHeli,heliFly,heliStep,HPAD,myGuards,get asnip(){return asnip;},refillSnipers,mansion,get dsold(){return dsold;},refillDSold,get demons(){return demons;},spawnDemon,demonStep,kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
+window.G={DEBRIS,RW2,inRW2,get zero(){return zero;},get gzero(){return gzero;},initGZero,initPlane,zeroAI,zeroFly,zeroStep,RW,callVehicles,ownVehs,get VEHS(){return VEHS;},initGV,gvDrive,enterGV,exitGV,GVDEF,get car(){return car;},initCar,toggleVeh,carDrive,carStep,CPAD,get heli(){return heli;},initHeli,toggleHeli,heliFly,heliStep,HPAD,myGuards,get asnip(){return asnip;},refillSnipers,mansion,get dsold(){return dsold;},refillDSold,get demons(){return demons;},spawnDemon,demonStep,kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
 })();
 </script>
 </body>
