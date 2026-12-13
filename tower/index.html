@@ -132,7 +132,7 @@ const store={get(k,d){try{const v=localStorage.getItem('tower.'+k);return v==nul
 
 /* ================= renderer ================= */
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+R.setPixelRatio(Math.min(devicePixelRatio,1.25));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
 const scene=new T.Scene();const FOGC=new T.Color('#C9D6DC');scene.background=FOGC;scene.fog=new T.Fog(FOGC,80,420);
 const cam=new T.PerspectiveCamera(72,1,.03,1200);scene.add(cam);
 const SUN=V(.5,.55,-.62).normalize();
@@ -264,7 +264,7 @@ function buildTower(x,z,h,mine,opt={}){const own=mine===true;mine=!!mine||!!opt.
   // flag
   if(mine){mesh(new T.CylinderGeometry(.035,.035,2.6,6),STEEL,0,ph+5.3,0);mesh(new T.SphereGeometry(.09,10,8),GOLD,0,ph+6.65,0);const fl=mesh(new T.PlaneGeometry(1.6,1),MYFLAG,.82,ph+6.05,0);fl.castShadow=false;}
   else{mesh(new T.CylinderGeometry(.03,.03,2,6),WOOD2,0,ph+2.4,0);tw.flag=mesh(new T.PlaneGeometry(.9,.55),new T.MeshStandardMaterial({color:'#B8302A',side:T.DoubleSide,roughness:.8}),.45,ph+3.1,0);}
-  towers.push(tw);return tw;}
+  bakeVC(g);towers.push(tw);return tw;}
 const myTower=buildTower(0,0,14,true);
 // the player's own four guard towers
 const RW={x:82,z:22,len:140,w:16},inRW=(x,z,m)=>Math.abs(x-RW.x)<RW.w/2+m&&Math.abs(z-RW.z)<RW.len/2+m;
@@ -308,7 +308,7 @@ function buildGoldTower(x,z,o={}){const h=o.h||34,half=o.half||8,base=H(x,z),g=n
   for(const [lx,lz,ry] of[[0,-half-.15,PI],[half+.15,0,PI/2],[-half-.15,0,-PI/2],[3.5,half+.15,0],[-3.5,half+.15,0]]){const m=mesh(new T.PlaneGeometry(2.8,6),LEADB,lx,h-3.8,lz);m.rotation.y=ry;m.castShadow=false;}
   const lz=half+.3,lb=Math.min(H(x,z+lz),base)-base-.3;for(const sx of[-.35,.35])mesh(new T.BoxGeometry(.1,h-lb+1,.1),GOLDB,sx,(h+lb+1)/2,lz);
   for(let y=lb+.3;y<h+.9;y+=.32)mesh(new T.BoxGeometry(.7,.06,.06),GOLDB,0,y,lz);tw.ladder={x,z:z+half+.65,top:base+h,tower:tw};
-  towers.push(tw);return tw;}
+  bakeVC(g);towers.push(tw);return tw;}
 const goldTower=buildGoldTower(0,-170);
 // the War Great King's super-giant golden tower
 const kingTower=buildGoldTower(0,165,{h:48,half:11,hp:40000,king:true,lacq:KLACQ,ban:KINGB});
@@ -368,7 +368,7 @@ function buildMansion(x,z){const base=H(x,z)-.5,g=new T.Group();g.position.set(x
   // skull spikes on the plinth corners, fence of bone spikes in front
   for(const sz of[-1,1])for(let i=0;i<6;i++)mesh(new T.ConeGeometry(.18,1.6,6),bone,D+5+i*0,1.6,sz*(5+i*1.6));
   const lt=new T.PointLight('#FF2A10',.6,18);lt.position.set(kx+6,4,0);g.add(lt);
-  tw.ladder=null;towers.push(tw);return tw;}
+  tw.ladder=null;bakeVC(g);towers.push(tw);return tw;}
 const mansion=buildMansion(-165,10);
 // demon army: 100 soldiers guarding the mansion, hostile to every army
 let dsold=[];
@@ -448,6 +448,17 @@ function wshort(w){return w.throw?`爆発${w.ex.dmg}`:w.flame?`炎・射程${w.r
 const ZM={head:2.5,body:1,legs:.7},ZN={head:'頭',body:'胴体',legs:'足'};
 function zoneOf(c,q){const p=c.p,ch=c.ch||1,dx=q.x-p.x,dz=q.z-p.z,hd=Math.hypot(dx,dz),y=(q.y-p.y)/ch;if(hd>.45||y<0||y>1.85)return null;
   const hy=(y-1.62)*ch;if(hd*hd+hy*hy<.15*.15)return'head';if(y>.85&&y<1.5&&hd<.27)return'body';if(y<=.85&&hd<.2)return'legs';return null;}
+/* merge same-kind meshes of a group into one vertex-coloured mesh (fewer draw calls) */
+var VCM;function vcMat(m){VCM=VCM||{};const k=(m.roughness<.5?'a':'b')+(m.metalness<.3?'n':'m');return VCM[k]||(VCM[k]=new T.MeshStandardMaterial({vertexColors:true,roughness:m.roughness<.5?.4:.8,metalness:m.metalness<.3?.05:.6}));}
+function bakeVC(g,keep){const ms=g.children.filter(o=>o.isMesh&&(!keep||keep(o))&&o.material.isMeshStandardMaterial&&!o.material.map&&!o.material.transparent&&o.material.emissive.getHex()===0&&o.material.side===T.FrontSide&&!o.children.length);
+  if(ms.length<2)return;const bins=new Map();for(const o of ms){const k=vcMat(o.material);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(o);}
+  for(const [mat,list] of bins){if(list.length<2)continue;let n=0;const parts=[];
+    for(const o of list){o.updateMatrix();const ge=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();ge.applyMatrix4(o.matrix);parts.push([ge,o.material.color]);n+=ge.attributes.position.count;}
+    const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);let off=0;
+    for(const [ge,c] of parts){const k=ge.attributes.position.count;pos.set(ge.attributes.position.array,off*3);nor.set(ge.attributes.normal.array,off*3);for(let i=0;i<k;i++){col[(off+i)*3]=c.r;col[(off+i)*3+1]=c.g;col[(off+i)*3+2]=c.b;}off+=k;ge.dispose();}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(nor,3));geo.setAttribute('color',new T.BufferAttribute(col,3));geo.computeBoundingSphere();
+    const m=new T.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=list.some(o=>o.receiveShadow);g.add(m);for(const o of list)g.remove(o);}}
+const noMisc=o=>{const gt=o.geometry.type;if(gt==='CircleGeometry'||gt==='PlaneGeometry')return true;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const r=o.geometry.boundingSphere.radius*Math.max(o.scale.x,o.scale.y,o.scale.z);return r>=1.3||r<=.1;};
 function makeSoldier(col,hcol){const root=new T.Group();root.userData.soldier=1;const M=(c,r=.85,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   const cloth=M(col),dark=M('#3A3A30'),skin=M('#D9B38C',.6),helm=M(hcol||'#4A5236',.6),metal=M('#2A2C30',.4,.6),wood=M('#6A4628',.7);
   const add=(geo,mat,x,y,z,par)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;par.add(m);return m;};
@@ -458,6 +469,7 @@ function makeSoldier(col,hcol){const root=new T.Group();root.userData.soldier=1;
   const arms=new T.Group();arms.position.set(0,.55,0);up.add(arms);
   for(const sx of[-1,1])add(new T.BoxGeometry(.1,.1,.5).translate(0,0,.22),cloth,sx*.2,0,0,arms);
   const gun=new T.Group();gun.position.set(.05,.02,.42);arms.add(gun);add(new T.BoxGeometry(.06,.1,.75),metal,0,0,0,gun);add(new T.BoxGeometry(.06,.12,.3),wood,0,-.02,-.4,gun);
+  bakeVC(up);legs.forEach(l=>bakeVC(l));bakeVC(arms);bakeVC(gun);
   return{root,up,legs,arms,gun};}
 function poseSoldier(a,ch,walk,aim,pitch){const crouch=ch<.9;a.up.position.y=.88-(1-ch)*1.6;a.legs.forEach((l,i)=>{l.position.y=crouch?.45:.86;l.rotation.x=crouch?(i?-1.35:.2):Math.sin(walk)*(i?.55:-.55);l.scale.y=crouch?.6:1;});
   a.arms.rotation.x=aim?-pitch:.5;a.up.rotation.x=aim?0:.08;}
@@ -542,7 +554,7 @@ function updHud(){const w=LW[P.wi];$('boss').innerHTML=boss.filter(b=>b.leader).
 
 /* ================= game state ================= */
 let allies=[],boss=[],hudT=0,enemies=[],bullets=[],grenades=[],score=0,kills=0,heads=0,shots=0,hits=0,longest=0,wave=0,waveT=0,state='menu',time=0,towersDown=0;
-const fighters=()=>[P,...planes(),...(rocket?[rocket]:[]),...(heli?[heli]:[]),...(car?[car]:[]),...VEHS,...allies,...asnip,...gallies,...bguard,...aides,...afs,...eafs,...enemies,...evs,...boss,...demons,...dsold];
+let FCACHE=null;const fighters=()=>FCACHE||(FCACHE=[P,...planes(),...(rocket?[rocket]:[]),...(heli?[heli]:[]),...(car?[car]:[]),...VEHS,...allies,...asnip,...gallies,...bguard,...aides,...afs,...eafs,...enemies,...evs,...boss,...demons,...dsold]);
 const foes=(a,b)=>a.fac!==b.fac&&!(a.fac===3&&b.fac!==2||b.fac===3&&a.fac!==2);
 const aliveC=c=>c.isP?P.alive:!c.dead;
 function eye(c){return V(c.p.x,c.p.y+1.62*(c.ch||1),c.p.z);}
@@ -915,7 +927,7 @@ function makeEscort(){const g=new T.Group(),M=(c,r=.6,m=.3,e)=>new T.MeshStandar
   const pole=mk(new T.CylinderGeometry(.02,.02,1.6,4),met,-.9,2.3,-2.2);const fl=mk(new T.PlaneGeometry(.5,.32),gold,-.65,2.9,-2.2);fl.material=fl.material.clone();fl.material.side=T.DoubleSide;
   const seats=[[-.5,1.25,.75,0,true],[.5,1.25,.75,0,true],[-.55,1.15,-1.4,-PI/2,false],[.55,1.15,-1.4,PI/2,false]];
   const riders=seats.map((q,i)=>vRider(g,q[0],q[1],q[2],q[3],q[4],BGROLE[i],'#D4A830'));
-  return{g,riders,mg};}
+  bakeVC(g,noMisc);return{g,riders,mg};}
 const BGWPN={rifle:()=>Object.assign({},ALL[49]),gun:()=>Object.assign({},ALL[89],{dmg:60}),rpg:()=>Object.assign({},ALL[96]),sn:()=>Object.assign({},ALL[69])};// 伝説のバトルライフル・強化伝説の機関銃・重ロケット・伝説の対物ライフル
 function spawnBGuard(i,near){const sl=guardSlot(i),x=sl.x+(near?0:rnd(-3,3)),z=sl.z+(near?0:rnd(-3,3)),m=makeEscort();scene.add(m.g);
   const u={isP:false,ally:true,ground:true,kind:'jeep',esc:true,fac:2,p:V(x,H(x,z),z),v:V(),yaw:rnd(0,PI*2),sp:0,hp:1600,max:1600,ch:1.25,dead:0,stag:0,skill:.95,tgt:null,see:false,seeT:rnd(0,.5),cool:1e9,burst:0,burstT:0,aimT:0,
@@ -1000,7 +1012,7 @@ function makeJet(fac=2){const g=new T.Group(),M=(c,r=.5,m=.4,e)=>new T.MeshStand
   mk(new T.CylinderGeometry(.42,.5,.5,14).rotateX(PI/2),blk,0,0,-5.6);
   const burner=new T.Mesh(new T.ConeGeometry(.38,2.2,12).rotateX(-PI/2).translate(0,0,-1.1),new T.MeshBasicMaterial({color:'#FF9A40',transparent:true,opacity:.7,depthWrite:false}));burner.position.z=-5.85;g.add(burner);
   const hc=fac===2?'#E8E8E8':FAC[fac].h,pilot=vRider(g,0,.5,1.9,0,true,'pilot',hc),gunner=vRider(g,0,.5,.3,PI,true,'gun',hc);
-  return{g,burner,pilot,gunner};}
+  bakeVC(g,noMisc);g.traverse(o=>{o.castShadow=false;});return{g,burner,pilot,gunner};}
 function spawnAF(i,edge){const m=makeJet();scene.add(m.g);const R=60+(i%5)*13,A=42+(i%4)*10,ph=i/NAF*PI*2;let x=P.p.x+Math.sin(ph)*R,z=P.p.z+Math.cos(ph)*R;
   if(edge){const a=rnd(0,PI*2);x=Math.sin(a)*(RAD-30);z=Math.cos(a)*(RAD-30);}
   const a={isP:false,ally:true,veh:true,af:true,guard:1,fac:2,kind:'jet',name:'空軍保護隊の戦闘機',p:V(x,H(x,z)+A,z),v:V(),f:V(Math.cos(ph),0,-Math.sin(ph)),yaw:0,pitch:0,roll:0,spd:48,
@@ -2066,7 +2078,7 @@ function setWeapon(i){if(i===P.wi)return;P.wi=i;P.reloadT=0;P.trig=false;P.zoom=
 function die(why){P.alive=false;P.climb=null;feed('あなたは倒れた');endGame(why);}
 
 /* ================= main step ================= */
-function step(dt){time+=dt;
+function step(dt){time+=dt;FCACHE=null;
   if(state==='play'){if(P.alive){if(P.inRk)rkFly(dt);else if(P.inZero)zeroFly(dt);else if(P.inHeli)heliFly(dt);else if(P.inCar)carDrive(dt);else if(P.inV)gvDrive(dt);else playerStep(dt);}
     if(!enemies.some(e=>!e.dead)&&!evs.some(u=>!u.dead)){waveT+=dt;if(waveT>4&&P.alive){P.hp=Math.min(PMAX,P.hp+70);LW.forEach((w,i)=>{if(w.throw)P.mag[i]=Math.min(w.mag+2,P.mag[i]+2);else P.res[i]=Math.min(Math.round(w.res*(w.ex?2:1.8)),P.res[i]+Math.max(1,Math.round(w.res*(w.ex?.25:.4))));});
         if(myTower.alive)myTower.hp=Math.min(myTower.max,myTower.hp+400);score+=wave*100;feed(`第${wave}波 クリア +${wave*100}（体力・弾・やぐら回復）`);{const d=myTower.door;if(d&&myTower.alive){if(d.broken){resetDoor();feed('扉を修理した');}else d.hp=d.max;}}
