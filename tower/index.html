@@ -583,7 +583,7 @@ let FG=null,FGB=null;const FGC=24;
 function fgrid(){FG=new Map();FGB=[];for(const c of fighters()){if(!aliveC(c))continue;if((c.vr||0)>4||c.demon||(c.vh||0)>8){FGB.push(c);continue;}const k=Math.floor(c.p.x/FGC)*4096+Math.floor(c.p.z/FGC);let l=FG.get(k);if(!l)FG.set(k,l=[]);l.push(c);}}
 function fNear(a,st){if(!FG)fgrid();const out=FGB.slice(),pd=8,x0=Math.floor((Math.min(a.x,a.x+st.x)-pd)/FGC),x1=Math.floor((Math.max(a.x,a.x+st.x)+pd)/FGC),z0=Math.floor((Math.min(a.z,a.z+st.z)-pd)/FGC),z1=Math.floor((Math.max(a.z,a.z+st.z)+pd)/FGC);
   for(let gx=x0;gx<=x1;gx++)for(let gz=z0;gz<=z1;gz++){const l=FG.get(gx*4096+gz);if(l)for(const c of l)out.push(c);}if(P.alive&&!out.includes(P))out.push(P);return out;}
-let FCACHE=null;const fighters=()=>FCACHE||(FCACHE=[P,...planes(),...(rocket?[rocket]:[]),...(heli?[heli]:[]),...(car?[car]:[]),...VEHS,...allies,...asnip,...gallies,...bguard,...aides,...eships,...aships,...afs,...eafs,...enemies,...evs,...boss,...demons,...dsold]);
+let FCACHE=null;const fighters=()=>FCACHE||(FCACHE=[P,...planes(),...(rocket?[rocket]:[]),...(heli?[heli]:[]),...(car?[car]:[]),...VEHS,...allies,...asnip,...gallies,...bguard,...aides,...bwalk,...eships,...aships,...afs,...eafs,...enemies,...evs,...boss,...demons,...dsold]);
 const foes=(a,b)=>a.fac!==b.fac&&!(a.fac===3&&b.fac!==2||b.fac===3&&a.fac!==2);
 const aliveC=c=>c.isP?P.alive:!c.dead;
 function eye(c){return V(c.p.x,c.p.y+1.62*(c.ch||1),c.p.z);}
@@ -968,15 +968,16 @@ function spawnBGuard(i,near){const sl=guardSlot(i),x=sl.x+(near?0:rnd(-3,3)),z=s
     riders:m.riders.map((a,k)=>{const role=BGROLE[k];return{role,a,base:a.base,arc:k<2?1.2:1.8,cool:rnd(0,1.5),burst:0,bt:0,t:null,w:BGWPN[role]()};})};
   m.g.position.copy(u.p);m.g.rotation.y=u.yaw;bguard[i]=u;return u;}
 function bgAlive(){return bguard.filter(u=>!u.dead).length;}
-function spawnAllBGuards(){for(const u of bguard)if(u)scene.remove(u.root);bguard=[];for(let i=0;i<NBG;i++)spawnBGuard(i,true);}
-function refillBGuards(){let n=0;bguard.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnBGuard(i);n++;}else u.hp=u.max;});if(n)feed(`保護兵の車 ${n} 台（${n*BG_PER}人）が補充された`);}
+function spawnAllBGuards(){clearWalkers();for(const u of bguard)if(u)scene.remove(u.root);bguard=[];for(let i=0;i<NBG;i++)spawnBGuard(i,true);}
+function refillBGuards(){for(const u of bwalk)if(u.dead||u.bwCar.dead){scene.remove(u.root);u.gone=true;if(u.dead&&!u.bwCar.dead){u.bwCr.off=false;u.bwCr.walker=null;u.bwCr.a.root.visible=true;}}bwalk=bwalk.filter(u=>!u.gone);let n=0;bguard.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnBGuard(i);n++;}else u.hp=u.max;});if(n)feed(`保護兵の車 ${n} 台（${n*BG_PER}人）が補充された`);}
 /* ---- 最強側近兵: 20 elite aides that stick right beside the player, even up the ladder into the tower top ---- */
-var aides=[],aidePy=0,aideUp=false;const NAIDE=20,AROLE=['sn','gun','rifle','gun','rpg'];
+var aides=[],aidePy=0,aideUp=false;const NAIDE=50,AROLE=['sn','gun','rifle','gun','rpg'];
 const AWPN={sn:()=>Object.assign({},ALL[69]),gun:()=>Object.assign({},ALL[89],{dmg:70}),rifle:()=>Object.assign({},ALL[49]),rpg:()=>Object.assign({},ALL[96])};
 function aideTopSlot(i){const s=myTower.half-.8,o=[-3,-1.8,-.6,.6,1.8,3];let x,z;
-  if(i<6){x=o[i];z=-s;}else if(i<12){x=s;z=o[i-6];}else if(i<18){x=-s;z=o[i-12];}else{x=i===18?-2.8:2.8;z=s;}
+  if(i<6){x=o[i];z=-s;}else if(i<12){x=s;z=o[i-6];}else if(i<18){x=-s;z=o[i-12];}else if(i<20){x=i===18?-2.8:2.8;z=s;}
+  else{const k=(i-20)%64,r=Math.floor((i-20)/64);x=-2.8+(k%8)*.8+r*.4;z=-2.8+Math.floor(k/8)*.75+r*.35;if(Math.abs(x)<.9&&z>2)x+=x<0?-1:1;}
   return V(myTower.x+x,myTower.top,myTower.z+z);}
-function aideGroundSlot(i){const veh=P.inCar||P.inV,ring=i<10?0:1,k=ring?i-10:i,R=(veh?6:2.6)+ring*(veh?2.5:1.6),a=P.yaw+PI*(.38+1.24*(k+(ring?.5:0))/10);
+function aideGroundSlot(i){const veh=P.inCar||P.inV,ring=Math.floor(i/10),k=i%10,R=(veh?6:2.6)+ring*(veh?2.5:1.6),a=P.yaw+PI*(.38+1.24*(k+(ring?.5:0))/10);
   let x=P.p.x+Math.sin(a)*R,z=P.p.z+Math.cos(a)*R;const gl=Math.hypot(x,z);if(gl>RAD-8){x*=(RAD-8)/gl;z*=(RAD-8)/gl;}return V(x,0,z);}
 function spawnAide(i,near){const a=makeSoldier('#141418','#D4A830');scene.add(a.root);
   const gold=new T.MeshStandardMaterial({color:'#E0B030',roughness:.3,metalness:.8,emissive:'#3A2800'});const band=new T.Mesh(new T.BoxGeometry(.47,.08,.3),gold);band.position.y=.5;a.up.add(band);
@@ -987,31 +988,40 @@ function spawnAide(i,near){const a=makeSoldier('#141418','#D4A830');scene.add(a.
 function spawnAllAides(){for(const u of aides)if(u)scene.remove(u.root);aides=[];aidePy=P.p.y;aideUp=false;for(let i=0;i<NAIDE;i++)spawnAide(i,true);}
 function refillAides(){let n=0;aides.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnAide(i);n++;}else u.hp=u.max;});if(n)feed(`最強側近兵 ${n} 人が補充された`);}
 function aideAlive(){return aides.filter(u=>!u.dead).length;}
+var bwalk=[];
+function spawnWalker(car,cr,ri){const a=makeSoldier('#36507E','#D4A830');scene.add(a.root);car.root.updateMatrixWorld();const wp=cr.a.root.getWorldPosition(V()),x=wp.x+rnd(-.6,.6),z=wp.z+rnd(-.6,.6);
+  const u={isP:false,ally:true,ground:true,aide:1,bw:1,kind:'foot',fac:2,a,root:a.root,p:V(x,groundAt(x,z,wp.y+1),z),v:V(),yaw:car.yaw,hp:1500,max:1500,ch:1,dead:0,stag:0,skill:1,guard:1,ai:NAIDE+car.gi*BG_PER+ri,
+    md:'g',role:cr.role,w:BGWPN[cr.role](),cool:rnd(0,1),burst:0,bt:0,t:null,walk:0,name:'保護兵',calm:0,bwCar:car,bwCr:cr};
+  cr.off=true;cr.a.root.visible=false;cr.walker=u;bwalk.push(u);return u;}
+function remount(u){const cr=u.bwCr;cr.off=false;cr.a.root.visible=true;cr.a.root.userData.far=0;cr.walker=null;scene.remove(u.root);u.gone=true;}
+function clearWalkers(){for(const u of bwalk){scene.remove(u.root);if(u.bwCr&&!u.bwCar.dead){u.bwCr.off=false;u.bwCr.walker=null;u.bwCr.a.root.visible=true;}}bwalk=[];}
 function aideStep(dt){const L=myTower.ladder,tw=myTower;
   // does the player want us on the tower top?
   const dy=P.p.y-aidePy;aidePy=P.p.y;
   const onTop=Math.abs(P.p.x-tw.x)<tw.half+.6&&Math.abs(P.p.z-tw.z)<tw.half+.6&&P.p.y>tw.top-1.5;
   if(!tw.alive)aideUp=false;else if(P.inHeli||P.inZero||P.inRk)aideUp=true;else if(P.climb===L){if(dy>.005)aideUp=true;else if(dy<-.005)aideUp=false;}else if(P.alive)aideUp=onTop;
-  const foot=H(L.x,L.z);
-  for(const u of aides){if(!u)continue;
+  const foot=H(L.x,L.z),towerUp=aideUp&&tw.alive&&!(P.inHeli||P.inZero||P.inRk);
+  if(towerUp&&state==='play')for(const car of bguard){if(!car||car.dead)continue;car.riders.forEach((cr,ri)=>{if(!cr.off)spawnWalker(car,cr,ri);});}
+  for(const u of [...aides,...bwalk]){if(!u||u.gone)continue;const up=u.bw?towerUp:aideUp;
     if(u.dead){u.dead+=dt;u.root.rotation.x=Math.max(-PI/2,-u.dead*3);u.root.position.copy(u.p);continue;}
     if(state!=='play'){u.root.position.copy(u.p);continue;}
     u.calm+=dt;if(u.hp<u.max)u.hp=Math.min(u.max,u.hp+(u.calm>4?30:6)*dt);u.stag-=dt;
     if(!tw.alive&&u.md!=='g'){u.md='g';u.p.y=groundAt(u.p.x,u.p.z+1.5,u.p.y);}
     let walk=0,mv=null;
     if(u.md==='g'){
-      let gx,gz;if(aideUp){gx=L.x+(u.ai%3-1)*.5;gz=L.z+.25;}else{const s=aideGroundSlot(u.ai);gx=s.x;gz=s.z;}
+      let gx,gz;const car=u.bw&&!u.bwCar.dead?u.bwCar:null;if(up){gx=L.x+(u.ai%3-1)*.5;gz=L.z+.25;}else if(car){gx=car.p.x;gz=car.p.z;}else{const s=aideGroundSlot(u.ai);gx=s.x;gz=s.z;}
       const d=Math.hypot(gx-u.p.x,gz-u.p.z);
-      if(d>140&&!aideUp){u.p.set(gx,H(gx,gz),gz);}
-      else if(aideUp&&Math.hypot(L.x-u.p.x,L.z-u.p.z)<.9){u.md='up';u.p.x=L.x;u.p.z=L.z;}
+      if(car&&!up&&d<3.2){remount(u);continue;}
+      if(d>140&&!up){u.p.set(gx,H(gx,gz),gz);}
+      else if(up&&Math.hypot(L.x-u.p.x,L.z-u.p.z)<.9){u.md='up';u.p.x=L.x;u.p.z=L.z;}
       else mv=V(gx-u.p.x,0,gz-u.p.z);
       if(mv){const sp=d>30?16:d>10?11:d>3?7:d>.6?3.5:0;if(sp)mv.normalize().multiplyScalar(sp);else mv.set(0,0,0);
         u.v.x+=(mv.x-u.v.x)*Math.min(1,dt*7);u.v.z+=(mv.z-u.v.z)*Math.min(1,dt*7);u.p.addScaledVector(u.v,dt);pushOut(u.p,.32,u.p.y,u.p.y+1.7);u.p.y=groundAt(u.p.x,u.p.z,u.p.y);walk=Math.hypot(u.v.x,u.v.z);}}
-    else if(u.md==='up'){u.p.x=L.x;u.p.z=L.z;u.v.set(0,0,0);if(!aideUp)u.md='dn';else{u.p.y+=4.5*dt;walk=3;if(u.p.y>=L.top){u.p.y=L.top;u.p.z=L.z-1.2;u.md='t';}}}
-    else if(u.md==='dn'){u.p.x=L.x;u.p.z=L.z;u.v.set(0,0,0);if(aideUp)u.md='up';else{u.p.y-=5*dt;walk=3;if(u.p.y<=foot){u.p.y=foot;u.p.z=L.z+.4;u.md='g';}}}
+    else if(u.md==='up'){u.p.x=L.x;u.p.z=L.z;u.v.set(0,0,0);if(!up)u.md='dn';else{u.p.y+=4.5*dt;walk=3;if(u.p.y>=L.top){u.p.y=L.top;u.p.z=L.z-1.2;u.md='t';}}}
+    else if(u.md==='dn'){u.p.x=L.x;u.p.z=L.z;u.v.set(0,0,0);if(up)u.md='up';else{u.p.y-=5*dt;walk=3;if(u.p.y<=foot){u.p.y=foot;u.p.z=L.z+.4;u.md='g';}}}
     else{// on the tower top (inside the room)
-      const s=aideUp?aideTopSlot(u.ai):V(L.x,0,L.z-1.2),d=Math.hypot(s.x-u.p.x,s.z-u.p.z);
-      if(!aideUp&&d<.5){u.md='dn';u.p.x=L.x;u.p.z=L.z;}
+      const s=up?aideTopSlot(u.ai):V(L.x,0,L.z-1.2),d=Math.hypot(s.x-u.p.x,s.z-u.p.z);
+      if(!up&&d<.5){u.md='dn';u.p.x=L.x;u.p.z=L.z;}
       else{mv=V(s.x-u.p.x,0,s.z-u.p.z);if(d>.15)mv.normalize().multiplyScalar(Math.min(4.5,d*4));else mv.set(0,0,0);u.v.copy(mv);u.p.addScaledVector(mv,dt);
         u.p.x=clamp(u.p.x,tw.x-tw.half+.5,tw.x+tw.half-.5);u.p.z=clamp(u.p.z,tw.z-tw.half+.5,tw.z+tw.half-.4);u.p.y=tw.top;walk=Math.hypot(mv.x,mv.z);}}
     u.walk+=dt*walk*2.6;
@@ -1024,7 +1034,8 @@ function aideStep(dt){const L=myTower.ladder,tw=myTower;
     u.root.position.copy(u.p);const tg=u.t,dist=tg?u.p.distanceTo(tg.p):1e9;
     const face=u.md==='up'?PI:u.md==='dn'?PI:tg?Math.atan2(tg.p.x-u.p.x,tg.p.z-u.p.z):walk>.3?Math.atan2(u.v.x,u.v.z):P.yaw;let df=face-u.yaw;df=Math.atan2(Math.sin(df),Math.cos(df));u.yaw+=df*Math.min(1,dt*8);
     u.root.rotation.set(0,u.yaw,0);poseSoldier(u.a,1,walk>.3?u.walk:0,!!tg&&u.md!=='up'&&u.md!=='dn',tg?Math.atan2(eye(tg).y-(u.p.y+1.4),Math.max(3,dist)):0);
-    u.root.visible=!(P.alive&&!P.inCar&&!P.inV&&!P.inHeli&&!P.inZero&&!P.inRk&&u.p.distanceTo(P.p)<1.2);}}
+    u.root.visible=!(P.alive&&!P.inCar&&!P.inV&&!P.inHeli&&!P.inZero&&!P.inRk&&u.p.distanceTo(P.p)<1.2);}
+  if(bwalk.some(u=>u.gone))bwalk=bwalk.filter(u=>!u.gone);}
 /* ---- 空軍保護隊: 25 two-seat escort jets (50 airmen) circling above the player ---- */
 const AFG={n:'30mm機関砲',vel:620,grav:0,dmg:0,scale:.42,ex:{dmg:95,rad:3.2,twd:160},tracer:1},AFR={n:'空対地ロケット',vel:170,grav:.4,rocket:1,dmg:0,scale:1.1,ex:{dmg:320,rad:8.5,twd:1300}};
 function makeJet(fac=2){const g=new T.Group(),M=(c,r=.5,m=.4,e)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:e||'#000'}),JC=[['#8A5048','#80463E','#C42020'],['#56704A','#4E6844','#2E8A3A'],['#7C8A9C','#748294','#2A4AA8']][fac];
@@ -1924,7 +1935,7 @@ function initPlane(kind){const big=kind==='gzero',old=big?gzero:zero;if(old)scen
   if(big){z.crew=GZCREW.map((c,i)=>({...c,a:m.crew[i],cool:rnd(0,1),burst:0,bt:0,t:null,w:c.role==='gun'?Object.assign({},GMG,{dmg:34}):c.role==='sn'?Object.assign({},ALL[59]):Object.assign({},ALL[94])}));gzero=z;}else zero=z;placeZero(z);return z;}
 function initZero(){return initPlane('zero');}
 function initGZero(){return initPlane('gzero');}
-function gzCrew(z,dt,list){for(const cr of list||z.crew){const a=cr.a;if(z.dead){a.root.visible=false;continue;}const wp=a.root.getWorldPosition(V());wp.y+=1.0;
+function gzCrew(z,dt,list){for(const cr of list||z.crew){if(cr.off)continue;const a=cr.a;if(z.dead){a.root.visible=false;continue;}const wp=a.root.getWorldPosition(V());wp.y+=1.0;
     cr.cool-=dt;if(cr.t&&(!aliveC(cr.t)||cr.t.dead))cr.t=null;
     if(cr.burst>0){cr.bt-=dt;if(cr.bt<=0){cr.bt=cr.role==='gun'?.07:.12;if(cr.t)crewShoot(z,cr,wp);cr.burst--;if(!cr.burst)cr.cool=cr.role==='sn'?rnd(1,1.6):cr.role==='rpg'?rnd(3,4.5):rnd(.5,1);}}
     else if(cr.cool<=0){cr.cool=rnd(.3,.5);const R=cr.role==='sn'?300:cr.role==='rpg'?220:200;let best=null,bd=R;
@@ -2211,11 +2222,11 @@ function die(why){P.alive=false;P.climb=null;feed('あなたは倒れた');endGa
 /* ================= main step ================= */
 /* hide far units / riders (fog hides them anyway) */
 let cullT=0;function cullStep(dt){cullT-=dt;if(cullT>0)return;cullT=.2;const cp=cam.position,F2=330*330,R2=60*60,L2=70*70;
-  const units=[...enemies,...evs,...gallies,...bguard,...afs,...eafs,...aides,...boss,...dsold,...asnip,...eships,...aships,...ownVehs().filter(v=>v!==P.inV&&v!==P.inZero&&!(P.inCar&&v===car)&&!(P.inHeli&&v===heli)&&!(P.inRk&&v===rocket))];
+  const units=[...enemies,...evs,...gallies,...bguard,...afs,...eafs,...aides,...bwalk,...boss,...dsold,...asnip,...eships,...aships,...ownVehs().filter(v=>v!==P.inV&&v!==P.inZero&&!(P.inCar&&v===car)&&!(P.inHeli&&v===heli)&&!(P.inRk&&v===rocket))];
   for(const u of units){if(!u||u.dead)continue;const r=u.root||(u.m&&u.m.g)||(u.a&&u.a.root);if(!r)continue;const dx=u.p.x-cp.x,dy=u.p.y-cp.y,dz=u.p.z-cp.z,d2=dx*dx+dy*dy+dz*dz;
     if(d2>F2){if(r.visible){r.visible=false;r.userData.far=1;}}else if(r.userData.far){r.visible=true;r.userData.far=0;}
     if(!u.veh&&u.a&&u.a.up&&!u.aide){const a=u.a,far=d2>L2;if(far!==!!a.lodOn){if(far&&!a.lod)soldierLod(a);a.lodOn=far;if(a.lod){a.lod.visible=far;a.up.visible=!far;a.arms.visible=!far;for(const l of a.legs)l.visible=!far;}}}
-    const rs=u.riders||u.crew;if(rs&&rs.length&&u.veh){const near=d2<R2;for(const c of rs){const a=c.a||c;const ro=a.root;if(!ro)continue;if(!near){if(ro.visible){ro.visible=false;ro.userData.far=1;}}else if(ro.userData.far){ro.visible=true;ro.userData.far=0;}}}}}
+    const rs=u.riders||u.crew;if(rs&&rs.length&&u.veh){const near=d2<R2;for(const c of rs){if(c.off)continue;const a=c.a||c;const ro=a.root;if(!ro)continue;if(!near){if(ro.visible){ro.visible=false;ro.userData.far=1;}}else if(ro.userData.far){ro.visible=true;ro.userData.far=0;}}}}}
 function toggleShadows(){SHADOWS=!SHADOWS;R.shadowMap.enabled=SHADOWS;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true);});try{localStorage.setItem('tw_shadow',SHADOWS?'1':'0');}catch(e){}feed('影 '+(SHADOWS?'ON（きれい・重い）':'OFF（軽い）')+'（L で切りかえ）');}
 function soldierLod(a){const c=a.root.clone(true);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);c.traverse(o=>{if(o!==c&&!o.isMesh)o.visible=true;});bakeDeep(c);const g=new T.Group();for(const o of [...c.children])if(o.isMesh)g.add(o);g.visible=false;a.root.add(g);a.lod=g;}
 function step(dt){time+=dt;cullStep(dt);FCACHE=null;FG=null;
@@ -2308,7 +2319,7 @@ addEventListener('keydown',e=>{keys.add(e.code);if(state==='play'&&['ArrowUp','A
 addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyQ'){if(P.trig&&state==='play'&&!P.inHeli&&!P.inCar&&!P.inV&&!P.inZero&&!P.inRk&&LW[P.wi].throw)throwNow();P.trig=false;}});addEventListener('blur',()=>keys.clear());
 addEventListener('wheel',e=>{if(state!=='play'||!P.alive)return;setWeapon((P.wi+(e.deltaY>0?1:LW.length-1))%LW.length);},{passive:true});
 for(let i=0;i<4;i++)spawnAlly(i);spawnAllGround();spawnAllBGuards();spawnAllAides();spawnAllEShips();spawnAllAShips();spawnAllAF();spawnAllEAF();spawnBoss();refillDSold(true);refillSnipers(true);P.inHeli=false;P.inCar=false;P.inV=null;P.inZero=false;P.inRk=false;vm.visible=true;initZero();initGZero();initRocket();initHeli();initCar();for(const k in GVDEF)initGV(k);$('gvS').textContent='';P.p.set(0,myTower.top,0);P.mag=LW.map(w=>w.mag);P.res=LW.map(w=>w.res);buildVM(LW[0]);updHud();requestAnimationFrame(loop);
-window.G={get aships(){return aships;},get eships(){return eships;},SEA,isSea,seaW,get VEHS(){return VEHS;},enterGV,ufvToggle,VPADS,get aides(){return aides;},aideStep,get aideUp(){return aideUp;},get eafs(){return eafs;},get marches(){return marches;},spawnMarch,get afs(){return afs;},get bguard(){return bguard;},guardSlot,fixGuns,get rocket(){return rocket;},initRocket,rkFly,RKPAD,DEBRIS,RW2,inRW2,get zero(){return zero;},get gzero(){return gzero;},initGZero,initPlane,zeroAI,zeroFly,zeroStep,RW,callVehicles,ownVehs,get VEHS(){return VEHS;},initGV,gvDrive,enterGV,exitGV,GVDEF,get car(){return car;},initCar,toggleVeh,carDrive,carStep,CPAD,get heli(){return heli;},initHeli,toggleHeli,heliFly,heliStep,HPAD,myGuards,get asnip(){return asnip;},refillSnipers,mansion,get dsold(){return dsold;},refillDSold,get demons(){return demons;},spawnDemon,demonStep,kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
+window.G={get bwalk(){return bwalk;},get aships(){return aships;},get eships(){return eships;},SEA,isSea,seaW,get VEHS(){return VEHS;},enterGV,ufvToggle,VPADS,get aides(){return aides;},aideStep,get aideUp(){return aideUp;},get eafs(){return eafs;},get marches(){return marches;},spawnMarch,get afs(){return afs;},get bguard(){return bguard;},guardSlot,fixGuns,get rocket(){return rocket;},initRocket,rkFly,RKPAD,DEBRIS,RW2,inRW2,get zero(){return zero;},get gzero(){return gzero;},initGZero,initPlane,zeroAI,zeroFly,zeroStep,RW,callVehicles,ownVehs,get VEHS(){return VEHS;},initGV,gvDrive,enterGV,exitGV,GVDEF,get car(){return car;},initCar,toggleVeh,carDrive,carStep,CPAD,get heli(){return heli;},initHeli,toggleHeli,heliFly,heliStep,HPAD,myGuards,get asnip(){return asnip;},refillSnipers,mansion,get dsold(){return dsold;},refillDSold,get demons(){return demons;},spawnDemon,demonStep,kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
 })();
 </script>
 </body>
