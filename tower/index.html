@@ -211,12 +211,12 @@ const DOORM=new T.MeshStandardMaterial({roughness:.4,metalness:.45,map:canvasTex
 const EMBLEM=new T.MeshStandardMaterial({roughness:.5,emissive:'#300804',map:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#9A1A14';x.fillRect(0,0,w,h);x.fillStyle='#F2C84A';x.font='bold 84px "Hiragino Mincho ProN",serif';x.textAlign='center';x.textBaseline='middle';x.fillText('守',w/2,h/2+4);})});
 const MYFLAG=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.8,map:canvasTex(256,160,(x,w,h)=>{x.fillStyle='#1E4A9A';x.fillRect(0,0,w,h);x.fillStyle='#E2B13C';x.fillRect(0,h*.4,w,h*.2);x.beginPath();x.arc(w*.3,h/2,34,0,7);x.fill();x.fillStyle='#1E4A9A';x.beginPath();x.arc(w*.3,h/2,22,0,7);x.fill();})});
 let towers=[];
-function buildTower(x,z,h,mine,opt={}){const own=mine===true;mine=!!mine||!!opt.fancy;const base=H(x,z),half=opt.half||(mine?4.5:2.3),g=new T.Group();g.position.set(x,base,z);scene.add(g);
-  const tw={x,z,base,h,top:base+h,half,g,boxes:[],hp:opt.hp||(mine?4000:700),max:opt.hp||(mine?4000:700),alive:true,mine:own,fall:-1,ax:V(),av:0,ang:0,ladder:null};
+function buildTower(x,z,h,mine,opt={}){const own=mine===true;mine=!!mine||!!opt.fancy;const base=H(x,z),half=opt.half||(mine?4.5:2.3),S=opt.scale||1,g=new T.Group();g.position.set(x,base,z);g.scale.setScalar(S);scene.add(g);
+  const tw={x,z,base,h:h*S,top:base+h*S,half:half*S,g,boxes:[],hp:opt.hp||(mine?4000:700),max:opt.hp||(mine?4000:700),alive:true,mine:own,fall:-1,ax:V(),av:0,ang:0,ladder:null};
   const mesh=(geo,mat,lx,ly,lz,rx=0,rz=0)=>{const m=new T.Mesh(geo,mat);m.position.set(lx,ly,lz);m.rotation.set(rx,0,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
-  const box=(lx0,ly0,lz0,lx1,ly1,lz1,kind)=>{const b=addBox({x0:x+lx0,y0:base+ly0,z0:z+lz0,x1:x+lx1,y1:base+ly1,z1:z+lz1,kind,tower:tw});tw.boxes.push(b);return b;};
+  const box=(lx0,ly0,lz0,lx1,ly1,lz1,kind)=>{const b=addBox({x0:x+lx0*S,y0:base+ly0*S,z0:z+lz0*S,x1:x+lx1*S,y1:base+ly1*S,z1:z+lz1*S,kind,tower:tw});tw.boxes.push(b);return b;};
   const pr=half-.15,ph=h+2.7,pt=mine?.4:.28,PM=mine?STEEL:WOOD,BM=mine?STEEL2:WOOD2;
-  for(const sx of[-1,1])for(const sz of[-1,1]){const lowest=Math.min(H(x+sx*pr,z+sz*pr),base)-base-.6;mesh(new T.BoxGeometry(pt,ph-lowest,pt),PM,sx*pr,(ph+lowest)/2,sz*pr);box(sx*pr-pt/2,lowest,sz*pr-pt/2,sx*pr+pt/2,ph,sz*pr+pt/2,'post');
+  for(const sx of[-1,1])for(const sz of[-1,1]){const lowest=(Math.min(H(x+sx*pr*S,z+sz*pr*S),base)-base)/S-.6;mesh(new T.BoxGeometry(pt,ph-lowest,pt),PM,sx*pr,(ph+lowest)/2,sz*pr);box(sx*pr-pt/2,lowest,sz*pr-pt/2,sx*pr+pt/2,ph,sz*pr+pt/2,'post');
     if(mine){// stone footings and gold bands
       mesh(new T.BoxGeometry(1.1,1.2-lowest,1.1),STONE,sx*pr,(1.2+lowest)/2,sz*pr);box(sx*pr-.55,lowest,sz*pr-.55,sx*pr+.55,1.2,sz*pr+.55,'post');mesh(new T.BoxGeometry(1.16,.1,1.16),GOLD,sx*pr,1.2,sz*pr);
       for(const yy of[h*.33,h*.66,h-.4,ph-.3])mesh(new T.BoxGeometry(pt+.08,.12,pt+.08),GOLD,sx*pr,yy,sz*pr);}}
@@ -263,9 +263,9 @@ function buildTower(x,z,h,mine,opt={}){const own=mine===true;mine=!!mine||!!opt.
       const rod=mesh(new T.BoxGeometry(1.7,.07,.07),GOLD,lx,h-.48,lz);rod.rotation.y=ry;}}
   else{const rf=mesh(new T.ConeGeometry(half*1.62,1.7,4),ROOF,0,ph+.8,0);rf.rotation.y=PI/4;box(-half-.3,ph-.1,-half-.3,half+.3,ph+.9,half+.3,'roof');}
   // ladder (+z side)
-  const lz=half+.22,lb=Math.min(H(x,z+lz),base)-base-.3;for(const sx of[-.32,.32])mesh(new T.BoxGeometry(.07,h-lb+1,.07),BM,sx,(h+lb+1)/2,lz);
+  const lz=half+.22,lb=(Math.min(H(x,z+lz*S),base)-base)/S-.3;for(const sx of[-.32,.32])mesh(new T.BoxGeometry(.07,h-lb+1,.07),BM,sx,(h+lb+1)/2,lz);
   for(let y=lb+.3;y<h+.9;y+=.32)mesh(new T.BoxGeometry(.64,.05,.05),BM,0,y,lz);
-  tw.ladder={x,z:z+half+.55,top:base+h,tower:tw};
+  tw.ladder={x,z:z+lz*S+.33,top:base+h*S,tower:tw};
   // flag
   if(mine){mesh(new T.CylinderGeometry(.035,.035,2.6,6),STEEL,0,ph+5.3,0);mesh(new T.SphereGeometry(.09,10,8),GOLD,0,ph+6.65,0);const fl=mesh(new T.PlaneGeometry(1.6,1),MYFLAG,.82,ph+6.05,0);fl.castShadow=false;}
   else{mesh(new T.CylinderGeometry(.03,.03,2,6),WOOD2,0,ph+2.4,0);tw.flag=mesh(new T.PlaneGeometry(.9,.55),new T.MeshStandardMaterial({color:'#B8302A',side:T.DoubleSide,roughness:.8}),.45,ph+3.1,0);}
@@ -316,7 +316,8 @@ function buildGoldTower(x,z,o={}){const h=o.h||34,half=o.half||8,base=H(x,z),g=n
   bakeDeep(g,o=>tw.door&&o===tw.door.g);towers.push(tw);return tw;}
 const goldTower=buildGoldTower(0,-170);
 // the War Great King's super-giant golden tower
-const kingTower=buildGoldTower(0,165,{h:48,half:11,hp:40000,king:true,lacq:KLACQ,ban:KINGB});
+const kingTower=(()=>{const t=buildTower(0,165,14,false,{fancy:true,scale:3.2,hp:40000});t.gold=true;t.king=true;t.fac=3;
+  const KF=new T.MeshStandardMaterial({color:'#4A1470',side:T.DoubleSide,roughness:.7});t.g.traverse(o=>{if(!o.isMesh)return;if(o.material===MYFLAG)o.material=KF;else if(o.material===BANNER)o.material=KINGB;});return t;})();
 const FAC=[{n:'赤軍',u:['#7A4A3A','#6E4436'],h:'#B8302A'},{n:'緑軍',u:['#4E6A3A','#56703E'],h:'#3E8A2E'},{n:'味方',u:['#3A4E7A','#36507E'],h:'#2E5AA8'},{n:'親衛隊',u:['#8A6A20','#7A5C1A'],h:'#D4A537'},{n:'悪魔軍',u:['#3A0E10','#2C0A0E'],h:'#7A1010'}];
 // two guard towers that protect the supreme leader
 function decorateGuardTower(t,hp=3000,ban=LEADB0){t.fac=3;t.guardT=true;t.hp=t.max=hp;t.flag.material=new T.MeshStandardMaterial({color:'#D4A537',side:T.DoubleSide,roughness:.6});
@@ -690,9 +691,9 @@ function spawnGuard(tw,B){const g=spawnEnemy('tower',tw);enemies.pop();Object.as
 function refillGuards(){for(let i=boss.length-1;i>=0;i--)if(boss[i].dead&&!boss[i].leader){scene.remove(boss[i].a.root);boss.splice(i,1);}
   for(const B of BOSSES){const L=boss.find(b=>b.leader&&b.B===B);if(!L||L.dead)continue;
     for(const [tw,n] of [[B.tw,B.n],...B.guards.map(t=>[t,B.gn])]){if(!tw.alive)continue;let have=boss.filter(b=>!b.leader&&b.tw===tw).length;while(have<n){spawnGuard(tw,B);have++;}}}}
-function pickTarget(e){const ey=eye(Object.assign({},e,{ch:1})),c=[];
+function pickTarget(e,maxN=3,R=230){const ey=eye(Object.assign({},e,{ch:1})),c=[];
   for(const o of fighters()){if(o===e||!aliveC(o)||!foes(o,e))continue;c.push({t:o,d:e.p.distanceTo(o.p)*(o.isP?.75:1)});}
-  c.sort((a,b)=>a.d-b.d);let n=0;for(const x of c){if(x.d>230||n>=3)break;n++;if(canSee(ey,eye(x.t)))return x.t;}return null;}
+  c.sort((a,b)=>a.d-b.d);let n=0;for(const x of c){if(x.d>R||n>=maxN)break;n++;if(canSee(ey,eye(x.t)))return x.t;}return null;}
 const ANAME=['ケン','ユウ','ハル','ソラ'],AWK=['sn','ar','amr','mg'],AGUN=()=>[ALL[59],ALL[39],ALL[69],ALL[89]],ASHORT={sn:'狙撃',ar:'突撃銃',amr:'対物',mg:'機関銃'},ABURST={sn:1,ar:3,amr:1,mg:5};
 function spawnAlly(i){const F=FAC[2],a=makeSoldier(F.u[i%2],F.h);scene.add(a.root);const s=myTower.half-.55,ps=[[-s,-s],[s,-s],[-s,s],[s,s]][i],lx=myTower.x+ps[0]*16,lz=myTower.z+ps[1]*16;
   const e={isP:false,ally:true,slot:i,kind:'tower',wk:AWK[i],gw:AGUN()[i],a,p:V(myTower.x+ps[0],myTower.top,myTower.z+ps[1]),v:V(),yaw:Math.atan2(ps[0],ps[1]),hp:200,max:200,ch:.55,dead:0,stag:0,skill:.95,st:'hide',stT:rnd(.5,2),cool:0,burst:0,burstT:0,
@@ -1030,7 +1031,7 @@ function aideStep(dt){const L=myTower.ladder,tw=myTower;
     const from=eye(u);u.cool-=dt;if(u.t&&!aliveC(u.t))u.t=null;
     if(u.md==='up'||u.md==='dn'){u.burst=0;}
     else if(u.burst>0){u.bt-=dt;if(u.bt<=0){u.bt=u.role==='gun'?.07:.12;if(u.t)crewShoot(u,u,from);u.burst--;if(!u.burst)u.cool=u.role==='sn'?rnd(1,1.6):u.role==='rpg'?rnd(3,4.5):rnd(.5,1);}}
-    else if(u.cool<=0){u.cool=rnd(.3,.5);const t=pickTarget(u);u.t=t&&!(u.role==='rpg'&&t.p.distanceTo(u.p)<15)?t:null;if(u.t){u.burst=u.role==='gun'?8:u.role==='rifle'?3:1;u.bt=0;}}
+    else if(u.cool<=0){const onT=u.md==='t';u.cool=onT?rnd(.12,.25):rnd(.3,.5);const t=pickTarget(u,onT?10:5,onT?360:260);u.t=t&&!(u.role==='rpg'&&t.p.distanceTo(u.p)<15)?t:null;if(u.t){u.burst=u.role==='gun'?8:u.role==='rifle'?3:1;u.bt=0;}}
     // visuals
     u.root.position.copy(u.p);const tg=u.t,dist=tg?u.p.distanceTo(tg.p):1e9;
     const face=u.md==='up'?PI:u.md==='dn'?PI:tg?Math.atan2(tg.p.x-u.p.x,tg.p.z-u.p.z):walk>.3?Math.atan2(u.v.x,u.v.z):P.yaw;let df=face-u.yaw;df=Math.atan2(Math.sin(df),Math.cos(df));u.yaw+=df*Math.min(1,dt*8);
