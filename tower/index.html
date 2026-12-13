@@ -764,7 +764,7 @@ const BURNT=new T.MeshStandardMaterial({color:'#1C1B18',roughness:1});
 /* ---- vehicle wear: parts and tyres fly off as vehicles take damage ---- */
 const DEBRIS=[];
 function vParts(root){const wheels=[],misc=[],guns=[],rs=root.scale.x||1;root.updateMatrixWorld(true);
-  const walk=o=>{if(o.userData.soldier)return;if(o!==root&&o.userData.gun){guns.push(o);return;}if(o!==root&&o.userData.wheel){wheels.push(o);return;}
+  const walk=o=>{if(o.userData.soldier||o!==root&&!o.visible)return;if(o!==root&&o.userData.gun){guns.push(o);return;}if(o!==root&&o.userData.wheel){wheels.push(o);return;}
     if(o.isMesh){const m=o.material,gt=o.geometry.type;if(!m.isMeshBasicMaterial&&!m.transparent&&gt!=='CircleGeometry'&&gt!=='PlaneGeometry'){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
       const sc=o.getWorldScale(V()),rr=o.geometry.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)/rs;if(rr>.1&&rr<1.3)misc.push(o);}}
     for(const c of o.children)walk(c);};
@@ -1597,8 +1597,20 @@ function shipArms(v,dt){if(!v.ship||v.dead)return;v.hp=Math.min(v.max,v.hp+150*d
     if(!L.length){v.mslT=.5;feed('ミサイルの目標がいない');return;}v.mslT=6;v.m.g.updateMatrixWorld();
     for(let i=0;i<8;i++){const tg=L[i%Math.min(L.length,8)].o,from=v.m.g.localToWorld(V((i%2?1:-1)*1.6,2.2,-8+(i>>1)*.6));fireBullet(from,V(randn()*.2,1,randn()*.2).normalize(),SHIPMSL,P,tg);puff(from,'#D8D4CC',8,2,.9,2.4,-.5);}
     SND.boom(v.p);feed('艦対艦ミサイル8発 発射！');}}
+function makeNavyCar(){const g=new T.Group(),M=(c,r=.6,m=.4)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),body=M('#3E5274'),dark=M('#1E2634',.6,.5),gold=M('#D4A830',.3,.8),rub=M('#151515',.9,0),met=M('#8A8E90',.3,.8);
+  const mk=(geo,mat,x,y,z,par=g,rx=0)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.x=rx;o.castShadow=true;par.add(o);return o;};
+  mk(new T.BoxGeometry(2.8,1.1,6.4),body,0,1.3,0);mk(new T.BoxGeometry(2.84,.1,6.44),gold,0,1.6,0);mk(new T.BoxGeometry(2.4,.7,4.0),body,0,2.15,-.5);mk(new T.BoxGeometry(2.6,.8,1.3),body,0,1.05,3.5,g,.5);
+  mk(new T.BoxGeometry(2.0,.5,.08),dark,0,2.2,1.52);for(const s of[-1,1])mk(new T.BoxGeometry(.3,.15,.06),new T.MeshStandardMaterial({color:'#FFF4C0',emissive:'#FFE080'}),s*.9,1.5,3.95);
+  const wheels=[];for(const sx of[-1,1])for(const z of[-2.2,0,2.2]){const w=new T.Group();w.position.set(sx*1.45,.7,z);g.add(w);mk(new T.CylinderGeometry(.7,.7,.5,16).rotateZ(PI/2),rub,0,0,0,w);mk(new T.CylinderGeometry(.38,.38,.52,10).rotateZ(PI/2),met,0,0,0,w);w.userData.wheel=.7;wheels.push(w);}
+  const tur=new T.Group();tur.position.set(0,2.5,-.3);g.add(tur);mk(new T.CylinderGeometry(1.0,1.1,.35,14),dark,0,.15,0,tur);mk(new T.BoxGeometry(1.6,.6,1.8),body,0,.55,0,tur);for(const s of[-1,1])mk(new T.CylinderGeometry(.09,.11,3,8).rotateX(PI/2),dark,s*.25,.55,2.2,tur);tur.userData.mz=V(0,.55,3.7);
+  mk(new T.CylinderGeometry(.03,.03,2,5),met,-1,3.4,-2.6);const fl=mk(new T.PlaneGeometry(.9,.55),new T.MeshStandardMaterial({color:'#2E5AA8',side:T.DoubleSide}),-.55,4.1,-2.6);fl.castShadow=false;
+  bakeDeep(g,o=>o===tur||o.userData.wheel);bakeDeep(tur);return{g,tur,wheels};}
+function makeNavy(){const root=new T.Group(),sh=makeWarship(2),car=makeNavyCar();root.add(sh.g);root.add(car.g);car.g.visible=false;return{g:root,turs:sh.turs,cturs:[car.tur],shipG:sh.g,carG:car.g,cwheels:car.wheels};}
+let navyMsgT=-99;
+function landSlot(s){const onTw=Math.hypot(P.p.x-myTower.x,P.p.z-myTower.z)<myTower.half+3&&P.p.y>H(P.p.x,P.p.z)+3,air=P.inHeli||P.inZero||P.inRk;let ax=P.p.x,az=P.p.z,R=24+(s.i%2)*8;if(onTw||air){ax=myTower.x;az=myTower.z;R=myTower.half+32+(s.i%2)*8;}
+  const a=s.i/NAS*PI*2+.3;let x=ax+Math.sin(a)*R,z=az+Math.cos(a)*R;const gl=Math.hypot(x,z);if(gl>RAD-12){x*=(RAD-12)/gl;z*=(RAD-12)/gl;}return V(x,0,z);}
 let aships=[];const NAS=6;
-function spawnAShip(i){const m=makeWarship(2);scene.add(m.g);const p=seaPoint(RAD+40,RAD+170);p.y=SEA+.8;
+function spawnAShip(i){const m=makeNavy();scene.add(m.g);const p=seaPoint(RAD+40,RAD+170);p.y=SEA+.8;
   const s={isP:false,veh:true,eship:1,aship:1,ally:true,guard:1,fac:2,kind:'ship',name:'味方の戦艦',p,v:V(),yaw:rnd(0,PI*2),sp:0,hp:15000,max:15000,armor:.3,vr:4.2,vh:4.2,ch:1.5,dead:0,stag:0,calm:0,root:m.g,m,cool:rnd(1,3),tgt:null,retT:0,goal:null,i};
   m.g.position.copy(p);aships[i]=s;return s;}
 function spawnAllAShips(){for(const s of aships)if(s)scene.remove(s.root);aships=[];for(let i=0;i<NAS;i++)spawnAShip(i);}
@@ -1619,25 +1631,31 @@ function spawnAllEShips(){for(const s of eships)if(s)scene.remove(s.root);eships
 function refillEShips(){let n=0;eships.forEach((s,i)=>{if(s.dead){scene.remove(s.root);spawnEShip(i);n++;}else s.hp=s.max;});if(n)feed(`敵の戦艦 ${n} 隻が海にあらわれた`);}
 function eshipAlive(){return eships.filter(s=>s&&!s.dead).length;}
 function eshipStep(dt){const pShip=P.inV&&P.inV.ship&&!P.inV.dead;for(const s of [...eships,...aships]){if(!s)continue;const g=s.root;
-    if(s.dead){if(!s.sunk){s.sunk=1;SND.boom(s.p);puff(s.p.clone().setY(SEA+2),'#FF7A1A',50,8,1,5,1.5);feed(s.name+'が沈んでいく！');}s.dead+=dt;s.p.y-=dt*.45;g.rotation.z=Math.min(.5,s.dead*.04);g.rotation.x=Math.min(.25,s.dead*.02);g.position.copy(s.p);
+    if(s.dead){if(!s.sunk){s.sunk=1;SND.boom(s.p);puff(s.p.clone().setY(s.p.y+2),'#FF7A1A',50,8,1,5,1.5);feed(s.name+(s.land?'（車）が撃破された！':'が沈んでいく！'));}s.dead+=dt;if(s.land)s.p.y=H(s.p.x,s.p.z);else s.p.y-=dt*.45;g.rotation.z=Math.min(.5,s.dead*.04);g.rotation.x=Math.min(.25,s.dead*.02);g.position.copy(s.p);
       if(s.dead<14&&Math.random()<dt*8)puff(s.p.clone().add(V(rnd(-2,2),3,rnd(-4,4))),'#2E2E2C',1,.6,2.5,4,-1.2);if(s.dead>28)g.visible=false;continue;}
     if(state!=='play'){g.position.copy(s.p);continue;}
     s.retT-=dt;if(s.retT<=0||s.tgt&&!aliveC(s.tgt)){s.retT=rnd(.8,1.4);let best=null,bd=380;for(const o of fighters()){if(o===s||!aliveC(o)||!foes(o,s)||o.af||o.plane)continue;const d=Math.hypot(o.p.x-s.p.x,o.p.z-s.p.z)*(s.aship?(o.eship?.5:1):(o.isP||o.fac===2?.6:1));if(d<bd){bd=d;best=o;}}s.tgt=best;}
-    const tg=s.tgt;let want,spd=9;
+    const tg=s.tgt;let want,spd=9;s.goLand=false;
     if(s.aship&&pShip&&(!tg||Math.hypot(P.p.x-s.p.x,P.p.z-s.p.z)>90)){const sl=navySlot(s),dd2=Math.hypot(sl.x-s.p.x,sl.z-s.p.z);want=dd2>6?Math.atan2(sl.x-s.p.x,sl.z-s.p.z):P.inV.yaw;spd=dd2>60?36:dd2>25?Math.abs(P.inV.sp)+8:Math.max(4,Math.abs(P.inV.sp));}
+    else if(s.aship&&P.alive&&!pShip&&!isSea(P.p.x,P.p.z)){s.goLand=true;const sl=landSlot(s),d2=Math.hypot(sl.x-s.p.x,sl.z-s.p.z);want=d2>3?Math.atan2(sl.x-s.p.x,sl.z-s.p.z):s.yaw;spd=d2>60?30:d2>15?18:d2>4?7:0;}
     else if(tg){const dx=tg.p.x-s.p.x,dz=tg.p.z-s.p.z,dist=Math.hypot(dx,dz),to=Math.atan2(dx,dz);want=dist>230?to:dist<110?to+PI:to+PI/2*(s.i%2?1:-1);}
     else{if(!s.goal||Math.hypot(s.goal.x-s.p.x,s.goal.z-s.p.z)<20)s.goal=s.aship?seaPoint(RAD+40,RAD+200):seaPoint(RAD+60,RAD+420);want=Math.atan2(s.goal.x-s.p.x,s.goal.z-s.p.z);}
-    {const ax=s.p.x+Math.sin(s.yaw)*28,az=s.p.z+Math.cos(s.yaw)*28,ar=Math.hypot(ax,az);if(H(ax,az)>SEA-4||seaW(ax,az)<.75||ar>SEAMAX-30||ar<RAD+30)want=Math.atan2(RAD+260-s.p.x,-s.p.z);}
-    let dd=want-s.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));s.yaw+=clamp(dd,-(s.aship?.8:.45)*dt,(s.aship?.8:.45)*dt);s.sp+=(spd-s.sp)*Math.min(1,dt*(s.aship?1.2:.6));
-    const ox=s.p.x,oz=s.p.z;s.p.x+=Math.sin(s.yaw)*s.sp*dt;s.p.z+=Math.cos(s.yaw)*s.sp*dt;if(H(s.p.x,s.p.z)>SEA-3){s.p.x=ox;s.p.z=oz;s.yaw+=dt*.8;}
-    for(const o of [...eships,...aships,...(pShip?[P.inV]:[])]){if(o===s||!o||o.dead)continue;const qx=s.p.x-o.p.x,qz=s.p.z-o.p.z,qd=Math.hypot(qx,qz);if(qd<14&&qd>1e-3){s.p.x+=qx/qd*(14-qd)*.3;s.p.z+=qz/qd*(14-qd)*.3;}}
-    s.v.set(Math.sin(s.yaw)*s.sp,0,Math.cos(s.yaw)*s.sp);s.p.y=SEA+.8+Math.sin(time*1.1+s.i)*.15;
-    g.position.copy(s.p);g.rotation.set(Math.sin(time*.8+s.i)*.02,s.yaw,Math.sin(time*1.0+s.i)*.035,'YXZ');
-    if(Math.random()<dt*10)puff(g.localToWorld(V(rnd(-2,2),-.8,12)),'#F2FAFF',1,1.2,.8,1,3);
+    if(!s.goLand&&!s.land){const ax=s.p.x+Math.sin(s.yaw)*28,az=s.p.z+Math.cos(s.yaw)*28,ar=Math.hypot(ax,az);if(H(ax,az)>SEA-4||seaW(ax,az)<.75||ar>SEAMAX-30||ar<RAD+30)want=Math.atan2(RAD+260-s.p.x,-s.p.z);}
+    let dd=want-s.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));s.yaw+=clamp(dd,-(s.land?1.6:s.aship?.8:.45)*dt,(s.land?1.6:s.aship?.8:.45)*dt);s.sp+=(spd-s.sp)*Math.min(1,dt*(s.aship?1.2:.6));
+    const ox=s.p.x,oz=s.p.z;s.p.x+=Math.sin(s.yaw)*s.sp*dt;s.p.z+=Math.cos(s.yaw)*s.sp*dt;if(!s.aship&&H(s.p.x,s.p.z)>SEA-3){s.p.x=ox;s.p.z=oz;s.yaw+=dt*.8;}
+    if(s.aship){const land=H(s.p.x,s.p.z)>SEA-1.5;
+      if(land!==!!s.land){s.land=land;s.m.shipG.visible=!land;s.m.carG.visible=land;s.vr=land?2:4.2;s.vh=land?3:4.2;s.wp=null;puff(s.p.clone().setY(H(s.p.x,s.p.z)+1),land?'#C8B890':'#EAF6FF',30,5,1,2.5,3);
+        if(time-navyMsgT>8){navyMsgT=time;feed(land?'味方の戦艦が上陸して車になった！':'味方の車が海に入って戦艦にもどった！');}}
+      if(s.land){pushOut(s.p,2,s.p.y+.3,s.p.y+2.6,true,true);const pd=Math.hypot(s.p.x-P.p.x,s.p.z-P.p.z);if(pd<5&&pd>1e-3){s.p.x+=(s.p.x-P.p.x)/pd*(5-pd);s.p.z+=(s.p.z-P.p.z)/pd*(5-pd);}
+        if(s.sp>3&&Math.hypot(s.p.x-ox,s.p.z-oz)<s.sp*dt*.3){s.stuck=(s.stuck||0)+dt;if(s.stuck>1){s.stuck=0;s.yaw+=rnd(-1.5,1.5);}}else s.stuck=0;}}
+    for(const o of [...eships,...aships,...(pShip?[P.inV]:[])]){if(o===s||!o||o.dead)continue;const qx=s.p.x-o.p.x,qz=s.p.z-o.p.z,qd=Math.hypot(qx,qz),md=s.land&&o.land?6:14;if(qd<md&&qd>1e-3){s.p.x+=qx/qd*(md-qd)*.3;s.p.z+=qz/qd*(md-qd)*.3;}}
+    s.v.set(Math.sin(s.yaw)*s.sp,0,Math.cos(s.yaw)*s.sp);if(s.land){s.p.y=H(s.p.x,s.p.z);g.position.copy(s.p);g.rotation.set(0,s.yaw,0);for(const w of s.m.cwheels)w.rotation.x+=s.sp*dt/.7;}else{s.p.y=SEA+.8+Math.sin(time*1.1+s.i)*.15;
+    g.position.copy(s.p);g.rotation.set(Math.sin(time*.8+s.i)*.02,s.yaw,Math.sin(time*1.0+s.i)*.035,'YXZ');}
+    if(!s.land&&Math.random()<dt*10)puff(g.localToWorld(V(rnd(-2,2),-.8,12)),'#F2FAFF',1,1.2,.8,1,3);
     s.cool-=dt;
-    for(const t of s.m.turs){let ta=tg?Math.atan2(tg.p.x-s.p.x,tg.p.z-s.p.z)-s.yaw:(t.position.z<0?PI:0);let td=ta-t.rotation.y;td=Math.atan2(Math.sin(td),Math.cos(td));t.rotation.y+=clamp(td,-.8*dt,.8*dt);}
+    const TL=s.land?s.m.cturs:s.m.turs;for(const t of TL){let ta=tg?Math.atan2(tg.p.x-s.p.x,tg.p.z-s.p.z)-s.yaw:(t.position.z<0?PI:0);let td=ta-t.rotation.y;td=Math.atan2(Math.sin(td),Math.cos(td));t.rotation.y+=clamp(td,-.8*dt,.8*dt);}
     if(tg&&s.cool<=0){const dist=s.p.distanceTo(tg.p);if(dist<400){s.cool=rnd(2.6,4.2);g.updateMatrixWorld();
-      for(const t of s.m.turs){const from=t.localToWorld(V(0,.95,6)),tp=eye(tg);tp.y-=tg.veh?.7:.4;tp.addScaledVector(tg.v||V(),dist/ESHELL.vel*.8);const dx=Math.hypot(tp.x-from.x,tp.z-from.z),el=solveEl(dx,tp.y-from.y,ESHELL.vel,ESHELL.grav),ya=Math.atan2(tp.x-from.x,tp.z-from.z);
+      for(const t of TL){const from=t.localToWorld(t.userData.mz?t.userData.mz.clone():V(0,.95,6)),tp=eye(tg);tp.y-=tg.veh?.7:.4;tp.addScaledVector(tg.v||V(),dist/ESHELL.vel*.8);const dx=Math.hypot(tp.x-from.x,tp.z-from.z),el=solveEl(dx,tp.y-from.y,ESHELL.vel,ESHELL.grav),ya=Math.atan2(tp.x-from.x,tp.z-from.z);
         for(let b=0;b<2;b++){const d=V(Math.sin(ya)*Math.cos(el),Math.sin(el),Math.cos(ya)*Math.cos(el));d.x+=randn()*.012;d.y+=randn()*.008;d.z+=randn()*.012;fireBullet(from,d.normalize(),ESHELL,s);}
         puff(from,'#FFB050',6,3,.3,2.2,0);}SND.boom(s.p);}}}}
 const GVDEF={
