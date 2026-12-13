@@ -971,12 +971,12 @@ function bgAlive(){return bguard.filter(u=>!u.dead).length;}
 function spawnAllBGuards(){clearWalkers();for(const u of bguard)if(u)scene.remove(u.root);bguard=[];for(let i=0;i<NBG;i++)spawnBGuard(i,true);}
 function refillBGuards(){for(const u of bwalk)if(u.dead||u.bwCar.dead){scene.remove(u.root);u.gone=true;if(u.dead&&!u.bwCar.dead){u.bwCr.off=false;u.bwCr.walker=null;u.bwCr.a.root.visible=true;}}bwalk=bwalk.filter(u=>!u.gone);let n=0;bguard.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnBGuard(i);n++;}else u.hp=u.max;});if(n)feed(`保護兵の車 ${n} 台（${n*BG_PER}人）が補充された`);}
 /* ---- 最強側近兵: 20 elite aides that stick right beside the player, even up the ladder into the tower top ---- */
-var aides=[],aidePy=0,aideUp=false;const NAIDE=50,AROLE=['sn','gun','rifle','gun','rpg'];
+var aides=[],aidePy=0,aideUp=false,aideTw=null;const NAIDE=50,AROLE=['sn','gun','rifle','gun','rpg'];
 const AWPN={sn:()=>Object.assign({},ALL[69]),gun:()=>Object.assign({},ALL[89],{dmg:70}),rifle:()=>Object.assign({},ALL[49]),rpg:()=>Object.assign({},ALL[96])};
-function aideTopSlot(i){const s=myTower.half-.8,o=[-3,-1.8,-.6,.6,1.8,3];let x,z;
+function aideTopSlot(i,T=myTower){const s=4.5-.8,o=[-3,-1.8,-.6,.6,1.8,3];let x,z;
   if(i<6){x=o[i];z=-s;}else if(i<12){x=s;z=o[i-6];}else if(i<18){x=-s;z=o[i-12];}else if(i<20){x=i===18?-2.8:2.8;z=s;}
   else{const k=(i-20)%64,r=Math.floor((i-20)/64);x=-2.8+(k%8)*.8+r*.4;z=-2.8+Math.floor(k/8)*.75+r*.35;if(Math.abs(x)<.9&&z>2)x+=x<0?-1:1;}
-  return V(myTower.x+x,myTower.top,myTower.z+z);}
+  const f=T.half/4.5;return V(T.x+x*f,T.top,T.z+z*f);}
 function aideGroundSlot(i){const veh=P.inCar||P.inV,ring=Math.floor(i/10),k=i%10,R=(veh?6:2.6)+ring*(veh?2.5:1.6),a=P.yaw+PI*(.38+1.24*(k+(ring?.5:0))/10);
   let x=P.p.x+Math.sin(a)*R,z=P.p.z+Math.cos(a)*R;const gl=Math.hypot(x,z);if(gl>RAD-8){x*=(RAD-8)/gl;z*=(RAD-8)/gl;}return V(x,0,z);}
 function spawnAide(i,near){const a=makeSoldier('#141418','#D4A830');scene.add(a.root);
@@ -998,32 +998,33 @@ function clearWalkers(){for(const u of bwalk){scene.remove(u.root);if(u.bwCr&&!u
 function aideStep(dt){const L=myTower.ladder,tw=myTower;
   // does the player want us on the tower top?
   const dy=P.p.y-aidePy;aidePy=P.p.y;
-  const onTop=Math.abs(P.p.x-tw.x)<tw.half+.6&&Math.abs(P.p.z-tw.z)<tw.half+.6&&P.p.y>tw.top-1.5;
-  if(!tw.alive)aideUp=false;else if(P.inHeli||P.inZero||P.inRk)aideUp=true;else if(P.climb===L){if(dy>.005)aideUp=true;else if(dy<-.005)aideUp=false;}else if(P.alive)aideUp=onTop;
-  const foot=H(L.x,L.z),towerUp=aideUp&&tw.alive&&!(P.inHeli||P.inZero||P.inRk);
+  let curT=null;for(const t of towers){if(!t.alive||!t.ladder)continue;if(P.climb===t.ladder||Math.abs(P.p.x-t.x)<t.half+.6&&Math.abs(P.p.z-t.z)<t.half+.6&&P.p.y>t.top-1.5){curT=t;break;}}
+  if(P.inHeli||P.inZero||P.inRk){aideUp=tw.alive;aideTw=tw;}else if(P.climb&&curT){if(dy>.005){aideUp=true;aideTw=curT;}else if(dy<-.005)aideUp=false;}else if(P.alive){aideUp=!!curT;if(curT)aideTw=curT;}
+  if(aideTw&&!aideTw.alive)aideUp=false;
+  const TT=aideUp?aideTw:null,LT=TT&&TT.ladder,towerUp=!!TT&&!(P.inHeli||P.inZero||P.inRk);
   if(towerUp&&state==='play')for(const car of bguard){if(!car||car.dead)continue;car.riders.forEach((cr,ri)=>{if(!cr.off)spawnWalker(car,cr,ri);});}
-  for(const u of [...aides,...bwalk]){if(!u||u.gone)continue;const up=u.bw?towerUp:aideUp;
+  for(const u of [...aides,...bwalk]){if(!u||u.gone)continue;const up=(u.bw?towerUp:aideUp)&&!!TT;
     if(u.dead){u.dead+=dt;u.root.rotation.x=Math.max(-PI/2,-u.dead*3);u.root.position.copy(u.p);continue;}
     if(state!=='play'){u.root.position.copy(u.p);continue;}
     u.calm+=dt;if(u.hp<u.max)u.hp=Math.min(u.max,u.hp+(u.calm>4?30:6)*dt);u.stag-=dt;
-    if(!tw.alive&&u.md!=='g'){u.md='g';u.p.y=groundAt(u.p.x,u.p.z+1.5,u.p.y);}
+    if(u.md!=='g'&&(!u.tw||!u.tw.alive)){u.md='g';u.p.y=groundAt(u.p.x,u.p.z+1.5,u.p.y);}
     let walk=0,mv=null;
     if(u.md==='g'){
-      let gx,gz;const car=u.bw&&!u.bwCar.dead?u.bwCar:null;if(up){gx=L.x+(u.ai%3-1)*.5;gz=L.z+.25;}else if(car){gx=car.p.x;gz=car.p.z;}else{const s=aideGroundSlot(u.ai);gx=s.x;gz=s.z;}
+      let gx,gz;const car=u.bw&&!u.bwCar.dead?u.bwCar:null;if(up){gx=LT.x+(u.ai%3-1)*.5;gz=LT.z+.25;}else if(car){gx=car.p.x;gz=car.p.z;}else{const s=aideGroundSlot(u.ai);gx=s.x;gz=s.z;}
       const d=Math.hypot(gx-u.p.x,gz-u.p.z);
       if(car&&!up&&d<3.2){remount(u);continue;}
       if(d>140&&!up){u.p.set(gx,H(gx,gz),gz);}
-      else if(up&&Math.hypot(L.x-u.p.x,L.z-u.p.z)<.9){u.md='up';u.p.x=L.x;u.p.z=L.z;}
+      else if(up&&Math.hypot(LT.x-u.p.x,LT.z-u.p.z)<.9){u.md='up';u.tw=TT;u.p.x=LT.x;u.p.z=LT.z;}
       else mv=V(gx-u.p.x,0,gz-u.p.z);
       if(mv){const sp=d>30?16:d>10?11:d>3?7:d>.6?3.5:0;if(sp)mv.normalize().multiplyScalar(sp);else mv.set(0,0,0);
         u.v.x+=(mv.x-u.v.x)*Math.min(1,dt*7);u.v.z+=(mv.z-u.v.z)*Math.min(1,dt*7);u.p.addScaledVector(u.v,dt);pushOut(u.p,.32,u.p.y,u.p.y+1.7);u.p.y=groundAt(u.p.x,u.p.z,u.p.y);walk=Math.hypot(u.v.x,u.v.z);}}
-    else if(u.md==='up'){u.p.x=L.x;u.p.z=L.z;u.v.set(0,0,0);if(!up)u.md='dn';else{u.p.y+=4.5*dt;walk=3;if(u.p.y>=L.top){u.p.y=L.top;u.p.z=L.z-1.2;u.md='t';}}}
-    else if(u.md==='dn'){u.p.x=L.x;u.p.z=L.z;u.v.set(0,0,0);if(up)u.md='up';else{u.p.y-=5*dt;walk=3;if(u.p.y<=foot){u.p.y=foot;u.p.z=L.z+.4;u.md='g';}}}
+    else if(u.md==='up'){const LU=u.tw.ladder;u.p.x=LU.x;u.p.z=LU.z;u.v.set(0,0,0);if(!up||TT!==u.tw)u.md='dn';else{u.p.y+=4.5*dt;walk=3;if(u.p.y>=LU.top){u.p.y=LU.top;u.p.z=LU.z-1.2;u.md='t';}}}
+    else if(u.md==='dn'){const LU=u.tw.ladder,ft=H(LU.x,LU.z);u.p.x=LU.x;u.p.z=LU.z;u.v.set(0,0,0);if(up&&TT===u.tw)u.md='up';else{u.p.y-=5*dt;walk=3;if(u.p.y<=ft){u.p.y=ft;u.p.z=LU.z+.4;u.md='g';}}}
     else{// on the tower top (inside the room)
-      const s=up?aideTopSlot(u.ai):V(L.x,0,L.z-1.2),d=Math.hypot(s.x-u.p.x,s.z-u.p.z);
-      if(!up&&d<.5){u.md='dn';u.p.x=L.x;u.p.z=L.z;}
+      const T2=u.tw,LU=T2.ladder,stay=up&&TT===T2,s=stay?aideTopSlot(u.ai,T2):V(LU.x,0,LU.z-1.2),d=Math.hypot(s.x-u.p.x,s.z-u.p.z);
+      if(!stay&&d<.5){u.md='dn';u.p.x=LU.x;u.p.z=LU.z;}
       else{mv=V(s.x-u.p.x,0,s.z-u.p.z);if(d>.15)mv.normalize().multiplyScalar(Math.min(4.5,d*4));else mv.set(0,0,0);u.v.copy(mv);u.p.addScaledVector(mv,dt);
-        u.p.x=clamp(u.p.x,tw.x-tw.half+.5,tw.x+tw.half-.5);u.p.z=clamp(u.p.z,tw.z-tw.half+.5,tw.z+tw.half-.4);u.p.y=tw.top;walk=Math.hypot(mv.x,mv.z);}}
+        u.p.x=clamp(u.p.x,T2.x-T2.half+.4,T2.x+T2.half-.4);u.p.z=clamp(u.p.z,T2.z-T2.half+.4,T2.z+T2.half-.3);u.p.y=T2.top;walk=Math.hypot(mv.x,mv.z);}}
     u.walk+=dt*walk*2.6;
     // shooting
     const from=eye(u);u.cool-=dt;if(u.t&&!aliveC(u.t))u.t=null;
