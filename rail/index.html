@@ -75,7 +75,7 @@ ST.forEach((s,i)=>{const t=s[3],n=[0,3,4,5,6][t],g=GEN[t].slice(),list=[[s[4],tr
  for(const [nm,sp] of list){let price,rate;
   if(sp){price=[0,700,1500,3000,6000][t]*(.6+R()*.9);rate=Math.round(t>=3?10+R()*30:30+R()*70);}
   else{price=[0,900,4000,15000,60000][t]*(.3+R()*1.8);rate=Math.round(t===1?10+R()*30:t===2?5+R()*15:t===3?3+R()*10:1+R()*6);}
-  price=price<10000?Math.max(100,r100(price)):Math.round(price/1000)*1000;rate*=2;PROPS.push({st:i,nm,price,rate,sp});}});
+  price=price<10000?Math.max(100,r100(price)):Math.round(price/1000)*1000;rate*=2;if(t<=2&&R()<(sp?.4:.08))rate=300;PROPS.push({st:i,nm,price,rate,sp});}});
 const STP=ST.map((_,i)=>PROPS.map((p,j)=>j).filter(j=>PROPS[j].st===i));
 const CARDS={kyu:{n:'急行カード',d:'サイコロを2個振れる',dice:2,w:30,pr:400},tok:{n:'特急カード',d:'サイコロを3個振れる',dice:3,w:18,pr:1200},shin:{n:'新幹線カード',d:'サイコロを4個振れる',dice:4,w:6,pr:3000},
  warp:{n:'ワープカード',d:'どこかの駅へワープ',w:12,pr:600},stop:{n:'足止めカード',d:'ライバル1人を1回休みに',w:10,pr:800},rin:{n:'臨時収入カード',d:'すぐにお金がもらえる',w:10},debt:{n:'帳消しカード',d:'借金をゼロにする',w:5},neko:{n:'猫よけカード',d:'ヤミネコを追い払う',w:9,pr:1500}};
@@ -463,7 +463,7 @@ function drawDlg(d){const w=Math.min(d.wide?620:420,W-24),ih=d.info?d.info.lengt
  let yy=y+th;if(d.info){for(const l of d.info){txt(l.t,x+22,yy+12,14,l.col||'#e8ecff');if(l.r)txt(l.r,x+w-22,yy+12,13,'#fff','right');yy+=24;}yy+=10;}
  d.opts.forEach((o,i)=>{const oy=yy+i*38,s=i===d.sel;if(s){const g=cx.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'rgba(255,214,90,.45)');g.addColorStop(1,'rgba(255,214,90,.05)');rr(x+10,oy+2,w-20,34,7);cx.fillStyle=g;cx.fill();}
   if(o.col){cx.fillStyle=o.col;cx.fillRect(x+14,oy+8,5,22);}
-  txt((s?'▶ ':'　')+o.l,x+22,oy+19,16,o.dis?'#7d86a8':s?'#fff':'#dfe5ff');if(o.sub)txt(o.sub,x+w-22,oy+19,12.5,o.dis?'#6c7595':'#c9d2f2','right',null,false);
+  txt((s?'▶ ':'　')+o.l,x+22,oy+19,16,o.dis?'#7d86a8':s?'#fff':'#dfe5ff');if(o.sub)txt(o.sub,x+w-22,oy+19,12.5,/収益300%/.test(o.sub)?'#ffd34d':o.dis?'#6c7595':'#c9d2f2','right',null,!/収益300%/.test(o.sub));
   UI.hit.push({x:x+10,y:oy+2,w:w-20,h:34,f:()=>{if(d.sel===i||o.dis)pickOpt(i);else{d.sel=i;sfx('sel');}}});});}
 function drawTitle(t){const g=cx.createLinearGradient(0,0,0,Hh);g.addColorStop(0,'rgba(8,16,44,.75)');g.addColorStop(.6,'rgba(8,16,44,.35)');g.addColorStop(1,'rgba(8,16,44,.8)');cx.fillStyle=g;cx.fillRect(0,0,W,Hh);
  const s=Math.min(1,W/720);txt('ぐるっと日本',W/2,Hh*.17,26*s,'#fff','center','#123');
