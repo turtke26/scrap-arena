@@ -75,10 +75,11 @@ ST.forEach((s,i)=>{const t=s[3],n=[0,3,4,5,6][t],g=GEN[t].slice(),list=[[s[4],tr
  for(const [nm,sp] of list){let price,rate;
   if(sp){price=[0,700,1500,3000,6000][t]*(.6+R()*.9);rate=Math.round(t>=3?10+R()*30:30+R()*70);}
   else{price=[0,900,4000,15000,60000][t]*(.3+R()*1.8);rate=Math.round(t===1?10+R()*30:t===2?5+R()*15:t===3?3+R()*10:1+R()*6);}
-  price=price<10000?Math.max(100,r100(price)):Math.round(price/1000)*1000;PROPS.push({st:i,nm,price,rate,sp});}});
+  price=price<10000?Math.max(100,r100(price)):Math.round(price/1000)*1000;rate*=2;PROPS.push({st:i,nm,price,rate,sp});}});
 const STP=ST.map((_,i)=>PROPS.map((p,j)=>j).filter(j=>PROPS[j].st===i));
 const CARDS={kyu:{n:'急行カード',d:'サイコロを2個振れる',dice:2,w:30,pr:400},tok:{n:'特急カード',d:'サイコロを3個振れる',dice:3,w:18,pr:1200},shin:{n:'新幹線カード',d:'サイコロを4個振れる',dice:4,w:6,pr:3000},
  warp:{n:'ワープカード',d:'どこかの駅へワープ',w:12,pr:600},stop:{n:'足止めカード',d:'ライバル1人を1回休みに',w:10,pr:800},rin:{n:'臨時収入カード',d:'すぐにお金がもらえる',w:10},debt:{n:'帳消しカード',d:'借金をゼロにする',w:5},neko:{n:'猫よけカード',d:'ヤミネコを追い払う',w:9,pr:1500}};
+const REGS=[{n:'北海道',st:'札幌',m:10000},{n:'東北',st:'仙台',m:10000},{n:'関東',st:'東京',m:100000},{n:'中部',st:'名古屋',m:10000},{n:'近畿',st:'大阪',m:10000},{n:'中国',st:'広島',m:10000},{n:'四国',st:'高松',m:10000},{n:'九州',st:'博多',m:10000}];
 const MON=['4月','5月','6月','7月','8月','9月','10月','11月','12月','1月','2月','3月'];
 const COLS=['#e53935','#1e88e5','#2e9e4a','#f08a00'],CPUN=['さくら社長','ごんた社長','みやび社長','てつお社長'];
 const BOUND=(()=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const n of N){a=Math.min(a,n.x);b=Math.min(b,n.y);c=Math.max(c,n.x);d=Math.max(d,n.y);}return{x0:a,y0:b,x1:c,y1:d};})();
@@ -96,7 +97,7 @@ const owned=pi=>PROPS.map((_,j)=>j).filter(j=>S.owner[j]===pi);
 const assets=pi=>S.players[pi].money+owned(pi).reduce((a,j)=>a+PROPS[j].price,0);
 const mono=(st,pi)=>STP[st].every(j=>S.owner[j]===pi);
 const yf=()=>1+.35*(S.year-1);
-function newState(years,hum){const ps=[];for(let i=0;i<4;i++){const h=i<hum;ps.push({name:h?(hum===1?'あなた社長':'P'+(i+1)+'社長'):CPUN[i],col:COLS[i],human:h,node:SI['東京'],prev:-1,money:10000,cards:['kyu'],skip:0,face:1});}
+function newState(years,hum,regs){const ps=[];for(let i=0;i<4;i++){const h=i<hum,rg=REGS[regs[i]];ps.push({name:h?(hum===1?'あなた社長':'P'+(i+1)+'社長'):CPUN[i],col:COLS[i],human:h,reg:rg.n,node:SI[rg.st],prev:-1,money:rg.m,cards:['kyu'],skip:0,face:1});}
  return{players:ps,owner:PROPS.map(()=>-1),cur:0,mi:0,year:1,years,dest:SI['東京'],destDist:0,cat:-1,fuku:null,over:false};}
 function save(){if(AUTO||!S)return;try{localStorage.setItem('railSave',JSON.stringify(S));}catch(e){}}
 function loadRaw(){try{return localStorage.getItem('railSave');}catch(e){return null;}}
@@ -139,10 +140,12 @@ async function main(){
   const YS=[1,3,5,10,20];
   const years=AUTO?(+Q.get('y')||2):YS[await menu('何年プレイしますか？',YS.map(y=>({l:y+'年',sub:y===1?'おためし':y===3?'短め':y===5?'ふつう':y===10?'じっくり':'超ロング'})),{sel:2,big:true})];
   const hum=AUTO?0:1+await menu('人間のプレイヤーは何人？（残りはCPU社長）',[1,2,3,4].map(n=>({l:n+'人',sub:n===1?'CPU 3人と対戦':n===4?'CPUなし':'CPU '+(4-n)+'人'})),{big:true});
-  S=newState(years,hum);UI.title=false;cam.x=N[SI['東京']].x;cam.y=N[SI['東京']].y;
-  await banner('出発進行！','全員 東京駅からスタート','#ffe27a');
+  const regs=[];for(let i=0;i<4;i++){if(i<hum&&!AUTO)regs.push(await menu(`${hum===1?'あなた':'P'+(i+1)}社長のスタート地方を選んでください`,REGS.map(r=>({l:r.n+'地方',sub:`${r.st}駅から　所持金 ${fmt(r.m)}`})),{big:true,sel:2}));else regs.push(ri(0,REGS.length-1));}
+  S=newState(years,hum,regs);UI.title=false;cam.x=N[S.players[0].node].x;cam.y=N[S.players[0].node].y;
+  await banner('出発進行！','それぞれの地方からスタート','#ffe27a');
+  await say(S.players.map(p=>`${p.name}：${p.reg}地方（${ST[N[p.node].st][0]}駅）${fmt(p.money)}`).join('\n'),'駅長',{auto:AUTO,ms:3000});
   await say(`${years}年間で、いちばん総資産の多い社長が優勝です！ 目的地に一番乗りすると援助金がもらえます。`,'駅長',{auto:AUTO});
-  await newDest(SI['東京']);
+  await newDest(SI['名古屋']);
   await loop();
   if(AUTO)return;
  }
@@ -295,7 +298,7 @@ async function fukuEvent(p){const pi=idx(p),f=yf();S.fuku.left--;sfx('card');
  else if(r<.92){const a=r100(rnd(4000,9000)*f);p.money+=a;sfx('fan');await say(`なんと宝くじが大当たり！ ${fmt(a)} もらった！`,'福神');}
  else{const a=r100(rnd(800,2000)*f);p.money+=a;sfx('coin');await say(`福神のお賽銭！ ${fmt(a)} もらった！`,'福神');}
  if(S.fuku&&S.fuku.left<=0){S.fuku=null;await say(`福神フクマル「ほっほっほ、満足じゃ。また会おうぞ」\n福神は天へ帰っていった。`,'福神');}}
-async function assetView(){const info=S.players.map((q,i)=>({t:`${q.name}${S.cat===i?' 🐈‍⬛':''}${S.fuku&&S.fuku.p===i?' ✨福神':''}`,col:q.col,r:`所持金 ${fmt(q.money)}　総資産 ${fmt(assets(i))}　物件${owned(i).length}　カード${q.cards.length}`}));
+async function assetView(){const info=S.players.map((q,i)=>({t:`${q.name}${q.reg?'（'+q.reg+'）':''}${S.cat===i?' 🐈‍⬛':''}${S.fuku&&S.fuku.p===i?' ✨福神':''}`,col:q.col,r:`所持金 ${fmt(q.money)}　総資産 ${fmt(assets(i))}　物件${owned(i).length}　カード${q.cards.length}`}));
  const me=cur(),mi=idx(me),sts=ST.map((_,s)=>s).filter(s=>STP[s].some(j=>S.owner[j]===mi));
  info.push({t:''});info.push({t:`${me.name}の物件がある駅`,col:'#ffd34d'});
  const line=sts.map(s=>ST[s][0]+(mono(s,mi)?'★':'')).join('　')||'まだありません';for(let k=0;k<line.length;k+=34)info.push({t:line.slice(k,k+34)});
@@ -448,10 +451,10 @@ function drawHUD(t){cx.setTransform(DPR,0,0,DPR,0,0);UI.hit=[];
  if(UI.map){const w=Math.min(420,W-24);panel((W-w)/2,Hh-62,w,46);txt('矢印：移動　＋/−・ホイール：拡大縮小　Enter：もどる',W/2,Hh-39,Math.min(14,w/30),'#fff','center');}
  if(UI.dlg)drawDlg(UI.dlg);
  if(UI.msg)drawMsg(UI.msg);}
-function drawMsg(m){const w=Math.min(780,W-24),h=112,x=(W-w)/2,y=Hh-h-14;panel(x,y,w,h);
+function drawMsg(m){const w=Math.min(780,W-24),nl=m.text.split('\n').reduce((a,p)=>a+Math.max(1,Math.ceil(p.length/Math.max(10,Math.floor((w-48)/19)))),0),h=Math.max(112,36+Math.min(nl,6)*28),x=(W-w)/2,y=Hh-h-14;panel(x,y,w,h);
  if(m.who){cx.fillStyle=m.who==='ヤミネコ'?'#4b1f78':m.who==='福神'?'#b07a00':'#8a1c1c';rr(x+18,y-16,cx.measureText?Math.max(90,m.who.length*18+28):110,30,8);cx.fill();cx.lineWidth=2;cx.strokeStyle='#f3d27a';cx.stroke();txt(m.who,x+32,y-1,15,'#fff');}
  const n=Math.floor((now()-m.t0)/22),s=m.text.slice(0,n),lines=[];for(const para of s.split('\n')){const per=Math.max(10,Math.floor((w-48)/19));for(let k=0;k<para.length||k===0;k+=per)lines.push(para.slice(k,k+per));}
- lines.slice(0,3).forEach((l,i)=>txt(l,x+24,y+30+i*28,18,m.col||'#fff'));
+ lines.slice(0,6).forEach((l,i)=>txt(l,x+24,y+30+i*28,18,m.col||'#fff'));
  if(n>=m.text.length&&Math.sin(now()/150)>0)txt('▼',x+w-28,y+h-20,14,'#f3d27a','center');
  UI.hit.push({x,y,w,h,f:closeMsg});}
 function drawDlg(d){const w=Math.min(d.wide?620:420,W-24),ih=d.info?d.info.length*24+10:0,oh=d.opts.length*38,th=d.title?46:12,h=th+ih+oh+14;
