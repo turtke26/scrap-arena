@@ -30,15 +30,15 @@ const wait=ms=>new Promise(r=>setTimeout(r,dur(ms)));
 function fmt(m){const s=m<0?'-':'';m=Math.abs(Math.round(m));const o=Math.floor(m/10000),r=m%10000;return s+(o?o+'億'+(r?r+'万':''):r+'万')+'円';}
 
 /* ================= map data (real geography, stylised) ================= */
-const K=100,proj=(lon,lat)=>[(lon-128)*K*.82,(46-lat)*K];
-const LAND=[
+let MS=1;const K=100,proj=(lon,lat)=>[(lon-128)*K*.82*MS,(46-lat)*K*MS];
+const LANDRAW=[
  [[140.1,41.4],[140.7,41.75],[141.2,41.8],[141.0,42.3],[141.6,42.6],[142.5,42.2],[143.25,41.92],[143.3,42.3],[144.4,42.97],[145.0,42.98],[145.6,43.3],[145.1,43.6],[145.3,44.3],[144.3,44.0],[143.4,44.35],[142.4,44.9],[141.9,45.5],[141.6,45.35],[141.75,44.7],[141.6,43.95],[141.35,43.3],[141.0,43.2],[140.4,43.35],[140.5,42.98],[139.85,42.45],[140.1,41.87]],
  [[140.35,41.25],[140.75,40.9],[140.9,41.1],[140.9,41.53],[141.46,41.43],[141.55,40.5],[141.8,40.2],[142.05,39.6],[141.9,39.27],[141.65,38.88],[141.5,38.3],[141.0,38.2],[140.95,37.8],[140.95,37.0],[140.65,36.6],[140.85,35.7],[140.3,35.15],[139.85,34.9],[139.8,35.3],[140.05,35.6],[139.8,35.65],[139.65,35.45],[139.65,35.15],[139.15,35.25],[139.1,34.9],[138.85,34.6],[138.85,35.05],[138.4,34.95],[138.2,34.6],[137.7,34.65],[137.0,34.6],[136.85,35.05],[136.65,34.95],[136.55,34.7],[136.85,34.45],[136.85,34.3],[136.2,34.07],[135.75,33.45],[135.35,33.7],[135.1,34.2],[135.4,34.65],[135.0,34.65],[134.7,34.75],[134.0,34.55],[133.4,34.45],[132.45,34.3],[132.2,34.15],[131.5,34.0],[130.9,33.95],[131.0,34.35],[131.4,34.42],[132.1,34.9],[132.65,35.45],[133.25,35.55],[134.2,35.55],[134.6,35.65],[135.2,35.75],[135.7,35.55],[136.05,35.68],[136.1,36.2],[136.6,36.6],[136.75,36.9],[137.3,37.5],[137.0,37.05],[136.95,36.85],[137.2,36.8],[137.85,37.05],[138.25,37.2],[138.55,37.4],[139.05,37.95],[139.45,38.25],[139.85,38.9],[139.7,39.95],[140.0,40.2],[140.2,40.8]],
  [[132.0,33.35],[132.7,33.85],[133.0,34.1],[133.6,34.25],[134.05,34.35],[134.6,34.2],[134.6,34.05],[134.75,33.8],[134.2,33.25],[133.55,33.5],[133.0,32.7],[132.55,33.2]],
  [[130.9,33.9],[130.4,33.6],[130.0,33.45],[129.5,33.35],[129.85,32.7],[130.0,32.3],[130.2,32.0],[130.2,31.3],[130.55,31.25],[130.7,31.0],[131.1,31.45],[131.45,31.9],[131.7,32.6],[131.95,32.95],[131.6,33.2],[131.75,33.6],[131.3,33.55]],
  [[138.2,37.85],[138.55,37.85],[138.55,38.3],[138.25,38.2]],
  [[134.9,34.6],[135.0,34.55],[134.85,34.2],[134.7,34.3]]
-].map(poly=>poly.map(([a,b])=>proj(a,b)));
+];let LAND=[];
 const REGION=[['北海道',143.2,43.6],['東北',140.9,39.0],['関東',139.6,36.2],['中部',137.6,36.0],['近畿',135.7,34.3],['中国',132.6,34.8],['四国',133.4,33.7],['九州',130.9,32.3]];
 // [name, lon, lat, tier(1-4), specialty]
 const ST=[
@@ -52,21 +52,51 @@ const ST=[
  ['伊勢',136.72,34.49,2,'真珠養殖場'],['京都',135.76,35.0,4,'和菓子屋'],['大阪',135.5,34.69,4,'たこ焼き屋'],['神戸',135.19,34.69,3,'ステーキ屋'],['奈良',135.83,34.68,2,'柿の葉寿司屋'],['和歌山',135.17,34.23,2,'みかん園'],['新宮',135.99,33.72,1,'熊野の宿'],['白浜',135.38,33.68,1,'温泉ホテル'],['姫路',134.69,34.82,2,'城下町の店'],
  ['岡山',133.93,34.66,3,'マスカット園'],['広島',132.46,34.4,3,'お好み焼き屋'],['鳥取',134.24,35.5,1,'梨園'],['松江',133.05,35.47,2,'しじみ漁'],['山口',131.47,34.18,2,'外郎屋'],['下関',130.94,33.96,2,'ふぐ料理屋'],['尾道',133.2,34.41,1,'造船所'],
  ['高松',134.05,34.34,2,'うどん屋'],['徳島',134.55,34.07,2,'すだち園'],['高知',133.53,33.56,2,'かつお漁船'],['松山',132.77,33.84,2,'温泉旅館'],['宇和島',132.56,33.22,1,'鯛めし屋'],
- ['北九州',130.88,33.88,3,'製鉄所'],['博多',130.42,33.59,4,'屋台ラーメン'],['佐賀',130.3,33.25,1,'焼き物の窯元'],['長崎',129.87,32.75,2,'カステラ屋'],['熊本',130.71,32.8,3,'馬刺し屋'],['大分',131.61,33.24,2,'地獄めぐり温泉'],['宮崎',131.42,31.91,2,'マンゴー園'],['鹿児島',130.56,31.6,3,'黒豚料理屋']
+ ['北九州',130.88,33.88,3,'製鉄所'],['博多',130.42,33.59,4,'屋台ラーメン'],['佐賀',130.3,33.25,1,'焼き物の窯元'],['長崎',129.87,32.75,2,'カステラ屋'],['熊本',130.71,32.8,3,'馬刺し屋'],['大分',131.61,33.24,2,'地獄めぐり温泉'],['宮崎',131.42,31.91,2,'マンゴー園'],['鹿児島',130.56,31.6,3,'黒豚料理屋'],
+ // region-only stations (used when playing a single region)
+ ['日光',139.6,36.75,1,'湯葉料理屋',1],['鎌倉',139.55,35.32,2,'しらす丼屋',1],['成田',140.32,35.78,2,'門前町のようかん屋',1],['八王子',139.32,35.66,2,'絹織物工房',1],['小田原',139.15,35.26,2,'かまぼこ工場',1],['草津',138.6,36.62,1,'湯畑の温泉宿',1],['銚子',140.83,35.73,1,'しょうゆ蔵',1],['館山',139.87,34.99,1,'びわ園',1],['土浦',140.2,36.08,1,'れんこん畑',1],['秩父',139.08,35.99,1,'夜祭りの屋台',1],
+ ['今治',133.0,34.07,2,'タオル工場',1],['室戸',134.15,33.29,1,'海洋深層水工場',1],['四万十',132.93,32.99,1,'川えび漁',1],['丸亀',133.8,34.29,1,'うちわ工房',1],['鳴門',134.6,34.17,1,'わかめ漁',1],['祖谷',133.83,33.87,1,'かずら橋の宿',1],
+ ['倉敷',133.77,34.6,2,'デニム工場',1],['津山',134.0,35.07,1,'ホルモンうどん屋',1],['出雲',132.75,35.37,1,'出雲そば屋',1],['萩',131.4,34.41,1,'夏みかん園',1],['岩国',132.22,34.17,1,'れんこん畑',1],['呉',132.57,34.25,2,'海軍カレー屋',1],['米子',133.33,35.43,2,'温泉宿',1],
+ ['大津',135.87,35.0,2,'湖の遊覧船',1],['彦根',136.26,35.27,1,'城下町の宿',1],['舞鶴',135.38,35.47,1,'赤れんが倉庫',1],['豊岡',134.82,35.54,1,'かばん工場',1],['高野山',135.59,34.21,1,'宿坊',1],
+ ['弘前',140.46,40.6,1,'アップルパイ屋',1],['角館',140.56,39.6,1,'武家屋敷の茶屋',1],['石巻',141.3,38.43,1,'かき養殖場',1],['会津',139.93,37.49,1,'赤べこ工房',1],
+ ['輪島',136.9,37.39,1,'漆器工房',1],['上越',138.25,37.15,1,'笹団子屋',1],['熱海',139.07,35.1,2,'温泉ホテル',1],
+ ['佐世保',129.72,33.17,2,'ハンバーガー屋',1],['阿蘇',131.1,32.95,1,'あか牛牧場',1],['指宿',130.63,31.24,1,'砂むし温泉',1],['由布院',131.37,33.26,1,'高級旅館',1],['延岡',131.66,32.58,1,'化学工場',1],['人吉',130.76,32.21,1,'焼酎蔵',1],['唐津',129.97,33.45,1,'いか料理屋',1],
+ ['室蘭',140.97,42.32,2,'製鉄所',1],['知床',145.0,44.05,1,'観光クルーズ船',1],['ニセコ',140.69,42.86,2,'スキーリゾート',1]
 ];
+const EXTRA=[['宇都宮','日光'],['日光','前橋'],['前橋','草津'],['前橋','秩父'],['秩父','八王子'],['八王子','東京'],['八王子','小田原'],['横浜','鎌倉'],['鎌倉','小田原'],['千葉','館山'],['千葉','成田'],['成田','銚子'],['水戸','土浦'],['土浦','成田'],['宇都宮','水戸'],['前橋','宇都宮'],['大宮','秩父'],
+ ['松山','今治'],['今治','丸亀'],['丸亀','高松'],['丸亀','祖谷'],['祖谷','高知'],['祖谷','徳島'],['徳島','鳴門'],['鳴門','高松'],['高知','室戸'],['室戸','徳島'],['高知','四万十'],['四万十','宇和島'],
+ ['岡山','倉敷'],['倉敷','尾道'],['岡山','津山'],['津山','鳥取'],['松江','米子'],['米子','鳥取'],['松江','出雲'],['出雲','萩'],['萩','山口'],['萩','下関'],['広島','呉'],['呉','尾道'],['広島','岩国'],['岩国','山口'],['津山','米子'],
+ ['京都','大津'],['大津','彦根'],['大津','伊勢'],['京都','舞鶴'],['舞鶴','豊岡'],['豊岡','姫路'],['和歌山','高野山'],['高野山','奈良'],['高野山','新宮'],['彦根','福井'],
+ ['青森','弘前'],['弘前','秋田'],['秋田','角館'],['角館','盛岡'],['仙台','石巻'],['石巻','盛岡'],['郡山','会津'],['会津','山形'],['会津','新潟'],
+ ['金沢','輪島'],['輪島','富山'],['新潟','上越'],['上越','長野'],['上越','富山'],['静岡','熱海'],['熱海','甲府'],
+ ['長崎','佐世保'],['佐世保','唐津'],['唐津','博多'],['熊本','阿蘇'],['阿蘇','由布院'],['由布院','大分'],['由布院','博多'],['鹿児島','指宿'],['熊本','人吉'],['人吉','鹿児島'],['人吉','宮崎'],['大分','延岡'],['延岡','宮崎'],['阿蘇','延岡'],
+ ['苫小牧','室蘭'],['室蘭','函館'],['網走','知床'],['知床','根室'],['小樽','ニセコ'],['ニセコ','室蘭']];
+const RLIST=[['稚内','旭川','富良野','札幌','小樽','網走','釧路','根室','帯広','苫小牧','函館','室蘭','知床','ニセコ'],['青森','八戸','秋田','盛岡','酒田','山形','仙台','福島','郡山','いわき','弘前','角館','石巻','会津'],
+ ['宇都宮','水戸','前橋','大宮','東京','横浜','千葉','日光','鎌倉','成田','八王子','小田原','草津','銚子','館山','土浦','秩父'],['新潟','長野','松本','甲府','静岡','浜松','名古屋','岐阜','富山','金沢','福井','高山','輪島','上越','熱海'],
+ ['伊勢','京都','大阪','神戸','奈良','和歌山','新宮','白浜','姫路','大津','彦根','舞鶴','豊岡','高野山'],['岡山','広島','鳥取','松江','山口','下関','尾道','倉敷','津山','出雲','萩','岩国','呉','米子'],
+ ['高松','徳島','高知','松山','宇和島','今治','室戸','四万十','丸亀','鳴門','祖谷'],['北九州','博多','佐賀','長崎','熊本','大分','宮崎','鹿児島','佐世保','阿蘇','指宿','由布院','延岡','人吉','唐津']];
 const EDGES=[['稚内','旭川'],['旭川','札幌'],['旭川','網走'],['旭川','富良野'],['富良野','帯広'],['網走','釧路'],['釧路','根室'],['釧路','帯広'],['帯広','苫小牧'],['札幌','小樽'],['札幌','苫小牧'],['苫小牧','函館'],['小樽','函館'],
  ['函館','青森'],['青森','八戸'],['青森','秋田'],['八戸','盛岡'],['秋田','盛岡'],['秋田','酒田'],['盛岡','仙台'],['酒田','山形'],['酒田','新潟'],['山形','仙台'],['仙台','福島'],['福島','郡山'],['山形','福島'],['郡山','いわき'],['いわき','水戸'],['郡山','宇都宮'],['郡山','新潟'],
  ['宇都宮','大宮'],['水戸','東京'],['前橋','大宮'],['大宮','東京'],['東京','千葉'],['東京','横浜'],['前橋','長野'],['前橋','新潟'],['東京','甲府'],['甲府','松本'],['長野','松本'],['新潟','富山'],['長野','富山'],['富山','金沢'],['金沢','福井'],['富山','高山'],['高山','岐阜'],['松本','名古屋'],
  ['横浜','静岡'],['甲府','静岡'],['静岡','浜松'],['浜松','名古屋'],['名古屋','岐阜'],['名古屋','伊勢'],['岐阜','京都'],['福井','京都'],['伊勢','奈良'],['伊勢','新宮'],['新宮','白浜'],['白浜','和歌山'],['和歌山','大阪'],['京都','大阪'],['京都','奈良'],['奈良','大阪'],['大阪','神戸'],['神戸','姫路'],
  ['姫路','岡山'],['姫路','鳥取'],['鳥取','松江'],['岡山','松江'],['岡山','尾道'],['尾道','広島'],['広島','山口'],['松江','山口'],['山口','下関'],['下関','北九州'],['岡山','高松'],['高松','徳島'],['高松','松山'],['高松','高知'],['徳島','高知'],['松山','宇和島'],['宇和島','高知'],
  ['北九州','博多'],['北九州','大分'],['博多','佐賀'],['佐賀','長崎'],['博多','熊本'],['熊本','鹿児島'],['大分','宮崎'],['宮崎','鹿児島'],['熊本','大分']];
-const N=[],SEG=[],SI={};
-ST.forEach((s,i)=>{const [x,y]=proj(s[1],s[2]);N.push({x,y,t:'st',st:i,adj:[]});SI[s[0]]=i;});
+const N=[],SEG=[],SI={};ST.forEach((s,i)=>SI[s[0]]=i);
+const REGOF=ST.map(()=>-1);RLIST.forEach((l,r)=>l.forEach(n=>{if(SI[n]==null)throw Error('region '+n);REGOF[SI[n]]=r;}));
+let ACT=[],BOUND={x0:0,y0:0,x1:1,y1:1},CURRG=-1;
 const link=(a,b)=>{N[a].adj.push(b);N[b].adj.push(a);SEG.push([a,b]);};
-for(const [a,b] of EDGES){const ia=SI[a],ib=SI[b];if(ia==null||ib==null)throw Error('edge '+a+b);const A=N[ia],B=N[ib],d=Math.hypot(B.x-A.x,B.y-A.y),k=Math.max(1,Math.round(d/46)),nx=-(B.y-A.y)/d,ny=(B.x-A.x)/d,bend=(R()-.5)*d*.16;
- let prev=ia;for(let j=1;j<=k;j++){const f=j/(k+1),o=Math.sin(f*Math.PI)*bend,r=R(),t=r<.46?'blue':r<.76?'red':'yel';N.push({x:A.x+(B.x-A.x)*f+nx*o,y:A.y+(B.y-A.y)*f+ny*o,t,adj:[]});const id=N.length-1;link(prev,id);prev=id;}
- link(prev,ib);}
-const latOf=n=>46-N[n].y/K;
+const rngFor=rg=>mul(20261213+(rg+1)*7919);
+function buildGraph(rg,rng){CURRG=rg;N.length=0;SEG.length=0;ACT=ST.map((s,i)=>rg<0?!s[5]:REGOF[i]===rg);
+ MS=1;if(rg>=0){let a=1e9,b=1e9,c=-1e9,d=-1e9;ST.forEach((s,i)=>{if(!ACT[i])return;const [x,y]=proj(s[1],s[2]);a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y);});MS=Math.max(1,Math.min(6.5,950/Math.max(c-a,d-b)));}
+ ST.forEach((s,i)=>{const [x,y]=proj(s[1],s[2]);N.push({x,y,t:'st',st:i,adj:[]});});
+ const E=rg<0?EDGES:EDGES.concat(EXTRA).filter(([a,b])=>ACT[SI[a]]&&ACT[SI[b]]),SP=rg<0?46:42;
+ for(const [a,b] of E){const ia=SI[a],ib=SI[b];if(ia==null||ib==null)throw Error('edge '+a+b);const A=N[ia],B=N[ib],d=Math.hypot(B.x-A.x,B.y-A.y),k=Math.max(1,Math.round(d/SP)),nx=-(B.y-A.y)/d,ny=(B.x-A.x)/d,bend=(rng()-.5)*d*.16;
+  let prev=ia;for(let j=1;j<=k;j++){const f=j/(k+1),o=Math.sin(f*Math.PI)*bend,r=rng(),t=r<.46?'blue':r<.76?'red':'yel';N.push({x:A.x+(B.x-A.x)*f+nx*o,y:A.y+(B.y-A.y)*f+ny*o,t,adj:[]});const id=N.length-1;link(prev,id);prev=id;}
+  link(prev,ib);}
+ LAND=LANDRAW.map(poly=>poly.map(([a,b])=>proj(a,b)));
+ let a=1e9,b=1e9,c=-1e9,d=-1e9;N.forEach((n,i)=>{if(i<ST.length&&!ACT[i])return;if(!n.adj.length&&i>=ST.length)return;a=Math.min(a,n.x);b=Math.min(b,n.y);c=Math.max(c,n.x);d=Math.max(d,n.y);});BOUND={x0:a,y0:b,x1:c,y1:d};}
+buildGraph(-1,R);
+const latOf=n=>46-N[n].y/(K*MS);
 // properties
 const GEN={1:['駅弁屋','民宿','土産物屋','牧場','漁協の市場','日帰り温泉','そば打ち道場'],2:['駅前食堂','商店街','ビジネスホテル','地酒の蔵元','ボウリング場','映画館','地元新聞社','ケーキ屋'],
  3:['デパート','遊園地','サッカーチーム','シティホテル','ショッピングモール','地方銀行','テレビ局','水族館'],4:['高層ホテル','大手デパート','テレビ局','ドーム球場','国際ホテル','証券会社','自動車工場','本社ビル','タワー展望台']};
@@ -82,8 +112,8 @@ const CARDS={kyu:{n:'急行カード',d:'サイコロを2個振れる',dice:2,w:
 const REGS=[{n:'北海道',st:'札幌',m:10000},{n:'東北',st:'仙台',m:10000},{n:'関東',st:'東京',m:100000},{n:'中部',st:'名古屋',m:10000},{n:'近畿',st:'大阪',m:10000},{n:'中国',st:'広島',m:10000},{n:'四国',st:'高松',m:10000},{n:'九州',st:'博多',m:10000}];
 const MON=['4月','5月','6月','7月','8月','9月','10月','11月','12月','1月','2月','3月'];
 const COLS=['#e53935','#1e88e5','#2e9e4a','#f08a00'],CPUN=['さくら社長','ごんた社長','みやび社長','てつお社長'];
-const BOUND=(()=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const n of N){a=Math.min(a,n.x);b=Math.min(b,n.y);c=Math.max(c,n.x);d=Math.max(d,n.y);}return{x0:a,y0:b,x1:c,y1:d};})();
 
+const actSt=()=>ST.map((_,i)=>i).filter(i=>ACT[i]);
 function bfs(src){const d=new Array(N.length).fill(1e9);d[src]=0;const q=[src];for(let h=0;h<q.length;h++){const u=q[h];for(const v of N[u].adj)if(d[v]>d[u]+1){d[v]=d[u]+1;q.push(v);}}return d;}
 
 /* ================= state ================= */
@@ -97,8 +127,8 @@ const owned=pi=>PROPS.map((_,j)=>j).filter(j=>S.owner[j]===pi);
 const assets=pi=>S.players[pi].money+owned(pi).reduce((a,j)=>a+PROPS[j].price,0);
 const mono=(st,pi)=>STP[st].every(j=>S.owner[j]===pi);
 const yf=()=>1+.35*(S.year-1);
-function newState(years,hum,regs){const ps=[];for(let i=0;i<4;i++){const h=i<hum,rg=REGS[regs[i]];ps.push({name:h?(hum===1?'あなた社長':'P'+(i+1)+'社長'):CPUN[i],col:COLS[i],human:h,reg:rg.n,node:SI[rg.st],prev:-1,money:rg.m,cards:['kyu'],skip:0,face:1});}
- return{players:ps,owner:PROPS.map(()=>-1),cur:0,mi:0,year:1,years,dest:SI['東京'],destDist:0,cat:-1,fuku:null,over:false};}
+function newState(years,hum,regs,region){const ps=[];for(let i=0;i<4;i++){const h=i<hum,rg=REGS[regs[i]];ps.push({name:h?(hum===1?'あなた社長':'P'+(i+1)+'社長'):CPUN[i],col:COLS[i],human:h,reg:rg.n,node:SI[rg.st],prev:-1,money:rg.m,cards:['kyu'],skip:0,face:1});}
+ return{region,players:ps,owner:PROPS.map(()=>-1),cur:0,mi:0,year:1,years,dest:SI['東京'],destDist:0,cat:-1,fuku:null,over:false};}
 function save(){if(AUTO||!S)return;try{localStorage.setItem('railSave',JSON.stringify(S));}catch(e){}}
 function loadRaw(){try{return localStorage.getItem('railSave');}catch(e){return null;}}
 function clearSave(){try{localStorage.removeItem('railSave');}catch(e){}}
@@ -133,15 +163,20 @@ function closeMap(){const m=UI.map;if(!m)return;UI.map=false;cam.free=false;cam.
 /* ================= game flow ================= */
 async function main(){
  for(;;){
-  UI.title=true;S=null;
+  UI.title=true;S=null;if(CURRG!==-1)buildGraph(-1,rngFor(-1));
   const has=!!loadRaw();
   const k=AUTO?0:await menu('',[{l:'はじめから'},{l:'つづきから',dis:!has}],{big:true});
-  if(k===1){try{S=JSON.parse(loadRaw());DD=bfs(S.dest);}catch(e){clearSave();continue;}UI.title=false;await say('前回の続きから再開します。','駅長',{auto:false});await loop();continue;}
+  if(k===1){try{S=JSON.parse(loadRaw());buildGraph(S.region>=0?S.region:-1,rngFor(S.region>=0?S.region:-1));DD=bfs(S.dest);}catch(e){clearSave();continue;}UI.title=false;await say('前回の続きから再開します。','駅長',{auto:false});await loop();continue;}
   const YS=[1,3,5,10,20];
   const years=AUTO?(+Q.get('y')||2):YS[await menu('何年プレイしますか？',YS.map(y=>({l:y+'年',sub:y===1?'おためし':y===3?'短め':y===5?'ふつう':y===10?'じっくり':'超ロング'})),{sel:2,big:true})];
   const hum=AUTO?0:1+await menu('人間のプレイヤーは何人？（残りはCPU社長）',[1,2,3,4].map(n=>({l:n+'人',sub:n===1?'CPU 3人と対戦':n===4?'CPUなし':'CPU '+(4-n)+'人'})),{big:true});
+  const RQ=Q.get('r'),mode=AUTO?(RQ!=null?+RQ:-1):await menu('どこで遊びますか？',[{l:'全国（日本全体）',sub:'スタート地方を選んで日本中をめぐる'}].concat(REGS.map(r=>({l:r.n+'地方だけ',sub:`${r.st}駅スタート　所持金 ${fmt(r.m)}`}))),{big:true})-1;
+  if(mode>=0){buildGraph(mode,rngFor(mode));S=newState(years,hum,[mode,mode,mode,mode],mode);UI.title=false;cam.x=N[S.players[0].node].x;cam.y=N[S.players[0].node].y;cam.z=cam.tz=1.3;
+   await banner(`${REGS[mode].n}編 出発進行！`,`${REGS[mode].n}地方だけで遊びます　${REGS[mode].st}駅からスタート`,'#ffe27a');
+   await say(`${years}年間、${REGS[mode].n}地方の${actSt().length}駅で勝負！ 全員 ${REGS[mode].st}駅から 所持金 ${fmt(REGS[mode].m)} でスタートです。`,'駅長',{auto:AUTO});
+   await newDest(SI[REGS[mode].st]);await loop();if(AUTO)return;continue;}
   const regs=[];for(let i=0;i<4;i++){if(i<hum&&!AUTO)regs.push(await menu(`${hum===1?'あなた':'P'+(i+1)}社長のスタート地方を選んでください`,REGS.map(r=>({l:r.n+'地方',sub:`${r.st}駅から　所持金 ${fmt(r.m)}`})),{big:true,sel:2}));else regs.push(ri(0,REGS.length-1));}
-  S=newState(years,hum,regs);UI.title=false;cam.x=N[S.players[0].node].x;cam.y=N[S.players[0].node].y;
+  S=newState(years,hum,regs,-1);UI.title=false;cam.x=N[S.players[0].node].x;cam.y=N[S.players[0].node].y;
   await banner('出発進行！','それぞれの地方からスタート','#ffe27a');
   await say(S.players.map(p=>`${p.name}：${p.reg}地方（${ST[N[p.node].st][0]}駅）${fmt(p.money)}`).join('\n'),'駅長',{auto:AUTO,ms:3000});
   await say(`${years}年間で、いちばん総資産の多い社長が優勝です！ 目的地に一番乗りすると援助金がもらえます。`,'駅長',{auto:AUTO});
@@ -219,8 +254,8 @@ async function arrive(p){const pi=idx(p);sfx('fan');STAT.arr++;
  await say(`ヤミネコ「いちばん遠くにいる ${far.name}にとりついてやるニャ～」`,'ヤミネコ');
  if(!S.fuku&&Math.random()<.3)await fukuAppear(p);
  await newDest(S.dest);}
-async function newDest(from){const dist=bfs(from),cand=ST.map((_,i)=>i).filter(i=>dist[i]>=18);const tgt=pick(cand.length?cand:ST.map((_,i)=>i).filter(i=>i!==from));
- UI.roul={name:'',fin:false};let d=45;for(let k=0;k<24;k++){UI.roul.name=ST[ri(0,ST.length-1)][0];sfx('dice');await wait(d);d*=1.1;}
+async function newDest(from){const dist=bfs(from),as=actSt().filter(i=>dist[i]<1e9),md=Math.max(...as.map(i=>dist[i])),thr=Math.min(18,Math.floor(md*.55)),cand=as.filter(i=>dist[i]>=thr&&i!==from);const tgt=pick(cand.length?cand:as.filter(i=>i!==from));
+ UI.roul={name:'',fin:false};let d=45;for(let k=0;k<24;k++){UI.roul.name=ST[pick(actSt())][0];sfx('dice');await wait(d);d*=1.1;}
  UI.roul.name=ST[tgt][0];UI.roul.fin=true;sfx('fan');await wait(1100);UI.roul=null;
  S.dest=tgt;S.destDist=dist[tgt];DD=bfs(tgt);UI.look=tgt;
  await say(`次の目的地は ${ST[tgt][0]}駅 です！ がんばって向かってください！`,'駅長',{auto:AUTO||humans()===0});UI.look=null;}
@@ -252,7 +287,7 @@ async function useCard(p,i,arg){const id=p.cards[i],C=CARDS[id],pi=idx(p);
  let tgt=arg;if(id==='stop'&&!tgt){const os=S.players.filter(q=>q!==p);const k=await menu('だれを足止めしますか？',os.map(q=>({l:q.name,sub:`目的地まで あと${DD[q.node]}マス`})).concat([{l:'やめる'}]),{cancel:true});if(k<0||k===os.length)return null;tgt=os[k];}
  p.cards.splice(i,1);sfx('card');await say(`${p.name}は ${C.n} を使った！`,'駅長',{ms:1000});
  if(C.dice)return C.dice;
- if(id==='warp'){const st=ri(0,ST.length-1);UI.dice=null;p.node=st;p.prev=-1;await say(`ビューン！ ${ST[st][0]}駅へワープした！`,'駅長');await land(p);return 'warp';}
+ if(id==='warp'){const st=pick(actSt());UI.dice=null;p.node=st;p.prev=-1;await say(`ビューン！ ${ST[st][0]}駅へワープした！`,'駅長');await land(p);return 'warp';}
  if(id==='stop'){tgt.skip=1;sfx('bad');await say(`${tgt.name}は次の番 動けなくなった！`,'駅長');}
  if(id==='rin'){const a=r100(rnd(1000,3000)*(1+.3*(S.year-1)));p.money+=a;sfx('coin');await say(`臨時収入！ ${fmt(a)} もらった！`,'駅長');}
  if(id==='debt'){if(p.money<0){p.money=0;sfx('coin');await say('借金がきれいさっぱり帳消しになった！','駅長');}else await say('借金がないので、何も起きなかった…','駅長');}
@@ -289,7 +324,7 @@ async function fukuEvent(p){const pi=idx(p),f=yf();S.fuku.left--;sfx('card');
  await say('福神フクマル「ほっほっほ、今日も福を授けるぞい」','福神',{ms:1100});
  const r=Math.random();
  if(r<.3){const a=r100(rnd(1000,3000)*f);p.money+=a;sfx('coin');await say(`福神のお賽銭！ ${fmt(a)} もらった！`,'福神');}
- else if(r<.52){const c=PROPS.map((_,j)=>j).filter(j=>S.owner[j]<0&&PROPS[j].price<=8000*f);
+ else if(r<.52){const c=PROPS.map((_,j)=>j).filter(j=>S.owner[j]<0&&ACT[PROPS[j].st]&&PROPS[j].price<=8000*f);
   if(c.length){const j=pick(c);S.owner[j]=pi;sfx('buy');await say(`福神が ${ST[PROPS[j].st][0]}の「${PROPS[j].nm}」（${fmt(PROPS[j].price)}）をプレゼントしてくれた！`,'福神');
    if(mono(PROPS[j].st,pi)){sfx('fan');await say(`★ ${ST[PROPS[j].st][0]}駅を独占！ 決算の収益が2倍になります！`,'駅長',{col:'#ffd34d'});}}
   else{const a=r100(rnd(1500,3000)*f);p.money+=a;sfx('coin');await say(`福神のお賽銭！ ${fmt(a)} もらった！`,'福神');}}
@@ -382,8 +417,8 @@ function drawWorld(t){const z=cam.z;
  // land
  for(const poly of LAND){cx.beginPath();poly.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.closePath();cx.lineJoin='round';cx.lineWidth=14;cx.strokeStyle='rgba(255,255,255,.18)';cx.stroke();cx.lineWidth=6;cx.strokeStyle='#e9dca8';cx.stroke();}
  for(const poly of LAND){cx.beginPath();poly.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.closePath();const g=cx.createLinearGradient(0,BOUND.y0,0,BOUND.y1);g.addColorStop(0,'#9fd08a');g.addColorStop(.5,'#86c46e');g.addColorStop(1,'#a3cf75');cx.fillStyle=g;cx.fill();}
- cx.fillStyle='#8cc775';for(let i=0;i<ST.length;i++){cx.beginPath();cx.arc(N[i].x,N[i].y,16,0,Math.PI*2);cx.fill();}
- for(const [nm,lo,la] of REGION){const [x,y]=proj(lo,la);txt(nm,x,y,40,'rgba(40,90,40,.22)','center');}
+ cx.fillStyle='#8cc775';for(let i=0;i<ST.length;i++){if(!ACT[i])continue;cx.beginPath();cx.arc(N[i].x,N[i].y,16,0,Math.PI*2);cx.fill();}
+ for(const [nm,lo,la] of REGION){const [x,y]=proj(lo,la);txt(nm,x,y,40*Math.min(MS,3),'rgba(40,90,40,.22)','center');}
  // rails
  cx.lineCap='round';cx.beginPath();for(const [a,b] of SEG){cx.moveTo(N[a].x,N[a].y);cx.lineTo(N[b].x,N[b].y);}cx.lineWidth=6;cx.strokeStyle='#3a3a3a';cx.stroke();
  cx.setLineDash([7,7]);cx.lineWidth=3;cx.strokeStyle='#f4f4f4';cx.stroke();cx.setLineDash([]);
@@ -395,7 +430,7 @@ function drawWorld(t){const z=cam.z;
   if(z>.7){cx.fillStyle=n.t==='yel'?'#5a4300':'#fff';cx.font='bold 11px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n.t==='blue'?'+':n.t==='red'?'−':'?',n.x,n.y+.5);}}
  // stations
  const ls=Math.max(11,12/Math.min(z,1.3));
- for(let i=0;i<ST.length;i++){const n=N[i];if(n.x<vx0-60||n.x>vx1+60||n.y<vy0-40||n.y>vy1+40)continue;const isD=S&&i===S.dest;
+ for(let i=0;i<ST.length;i++){const n=N[i];if(!ACT[i])continue;if(n.x<vx0-60||n.x>vx1+60||n.y<vy0-40||n.y>vy1+40)continue;const isD=S&&i===S.dest;
   cx.fillStyle='rgba(0,0,0,.25)';rr(n.x-14,n.y-8,30,18,4);cx.fill();rr(n.x-15,n.y-10,30,18,4);cx.fillStyle='#fff';cx.fill();cx.lineWidth=2;cx.strokeStyle=isD?'#e0201a':'#2a3550';cx.stroke();
   cx.fillStyle=isD?'#e0201a':'#2a3550';cx.fillRect(n.x-13,n.y-8,26,4);
   if(S){const ids=STP[i],w=ids.length*6;let mo=-1;if(ids.every(j=>S.owner[j]>=0&&S.owner[j]===S.owner[ids[0]]))mo=S.owner[ids[0]];
@@ -424,7 +459,7 @@ function drawHUD(t){cx.setTransform(DPR,0,0,DPR,0,0);UI.hit=[];
  if(!S)return;
  // date
  const season=S.mi<=1?'🌸':S.mi<=4?'☀️':S.mi<=7?'🍁':S.mi<=10?'❄️':'🌸';
- panel(12,12,190,58);txt(`${S.year}年目`,30,32,15,'#ffe9a8');txt(`${season} ${MON[S.mi]}`,30,54,19,'#fff');txt(`/ ${S.years}年`,190,32,12,'#b8c4e8','right',null,false);
+ panel(12,12,190,58);txt(`${S.year}年目`,30,32,15,'#ffe9a8');txt(`${season} ${MON[S.mi]}`,30,54,19,'#fff');txt(`/ ${S.years}年`,190,32,12,'#b8c4e8','right',null,false);txt(S.region>=0?REGS[S.region].n+'編':'全国編',190,54,12,'#ffd34d','right');
  // destination
  const p=cur(),dw=Math.min(340,W-430);if(dw>200){panel(212,12,dw,58);txt('目的地',230,32,12,'#ffb0a8');txt(ST[S.dest][0]+'駅',230,54,20,'#fff');txt(`${p.name} あと`,212+dw-18,32,12,'#cfd6f0','right',null,false);txt(`${DD[p.node]} マス`,212+dw-18,54,19,'#ffe27a','right');}
  // players
@@ -483,7 +518,7 @@ function frame(){const t=now()-T0;
  drawWorld(t);drawHUD(t);
  requestAnimationFrame(frame);}
 window.onerror=(m,s,l,c,e)=>{document.body.setAttribute('data-err',(document.body.getAttribute('data-err')||'')+m+' @'+l+':'+c+'|');};
-window.RAIL={get S(){return S;},N,ST,PROPS,bfs,reach};
+window.RAIL={get S(){return S;},N,ST,PROPS,bfs,reach,buildGraph,rngFor,get ACT(){return ACT;},get BOUND(){return BOUND;}};
 requestAnimationFrame(frame);
 main().catch(e=>{document.body.setAttribute('data-err',(document.body.getAttribute('data-err')||'')+(e.stack||e)+'|');console.error(e);});
 })();
