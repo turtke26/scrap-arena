@@ -275,7 +275,53 @@ const myTower=buildTower(0,0,14,true);
 const RW={x:82,z:22,len:140,w:16},inRW=(x,z,m)=>Math.abs(x-RW.x)<RW.w/2+m&&Math.abs(z-RW.z)<RW.len/2+m;
 const RKPAD={x:-72,z:-8},GZPAD={x:0,z:-44,ry:-PI*.75},RW2=(()=>{const ry=-Math.PI*.75,len=150,w=30,o=17+len/2;return{ry,len,w,x:Math.sin(ry)*o,z:-44+Math.cos(ry)*o};})(),
   inRW2=(x,z,m)=>{const dx=x-RW2.x,dz=z-RW2.z,a=dx*Math.sin(RW2.ry)+dz*Math.cos(RW2.ry),sd=dx*Math.cos(RW2.ry)-dz*Math.sin(RW2.ry);return Math.abs(a)<RW2.len/2+m&&Math.abs(sd)<RW2.w/2+m;},HPAD={x:0,z:36},CPAD={x:-36,z:6},VPADS=[{x:38,z:6,ry:0},{x:36,z:-36,ry:0},{x:-36,z:-34,ry:0},{x:-11,z:0,ry:0}];
-const myGuards=[[-18,-18],[18,-18],[-18,18],[18,18]].map(([x,z])=>{const t=buildTower(x,z,12,false,{fancy:true,half:3.5,hp:2500});t.fac=2;t.allyT=true;return t;});
+const myGuards=[[-29,-12],[29,-12],[-18,18],[18,18]].map(([x,z])=>{const t=buildTower(x,z,12,false,{fancy:true,half:3.5,hp:2500});t.fac=2;t.allyT=true;return t;});
+/* ================= 自分の巨大屋敷 : the player's giant mansion, with the tower as its keep ================= */
+const MYMAN={x0:-23,x1:23,z0:-33,z1:-6.5},inMyMan=(x,z,m=0)=>x>MYMAN.x0-m&&x<MYMAN.x1+m&&z>MYMAN.z0-m&&z<MYMAN.z1+m;
+function myManRoof(x,z){if(!inMyMan(x,z,2))return -1e9;const b=myTower.base;if(Math.abs(x)<10.5&&z>-26.8&&z<-12.2)return b+27.5;if(Math.abs(x)<17&&z>-29.5&&z<-9.5)return b+20.5;return b+13.5;}
+const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,base,0);scene.add(g);
+  const M=(c,r=.8,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+  const WALL=M('#EEE7D6',.85),WD=M('#2C1C14',.7),STN=M('#858078',.95),STN2=M('#6C675F',.95),SHOJI=new T.MeshStandardMaterial({color:'#FFF0C4',emissive:'#4A3410',roughness:.9}),LAC=M('#7A1A12',.55),DOOR=M('#3A2416',.6);
+  const mesh=(geo,mat,x,y,z,ry=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
+  const box=(x0,y0,z0,x1,y1,z1)=>addBox({x0,y0:base+y0,z0,x1,y1:base+y1,z1,kind:'post',tower:myTower});
+  const hip=(cx,cz,hx,hz,y,h)=>{const r=mesh(new T.CylinderGeometry(.28,1,1,4,1).rotateY(PI/4),ROOFR,cx,y+h/2,cz);r.scale.set(hx/.7071,h,hz/.7071);
+    for(const sz of[-1,1])mesh(new T.BoxGeometry(2*hx+.2,.22,.22),GOLD,cx,y+.05,cz+sz*hz);for(const sx of[-1,1])mesh(new T.BoxGeometry(.22,.22,2*hz+.2),GOLD,cx+sx*hx,y+.05,cz);
+    mesh(new T.BoxGeometry(2*hx*.2+.6,.45,Math.max(.5,2*hz*.2*.35)),GOLD,cx,y+h+.18,cz);
+    for(const sx of[-1,1])for(const sz of[-1,1]){const k=mesh(new T.ConeGeometry(.22,1.1,6),GOLD,cx+sx*(hx+.1),y+.45,cz+sz*(hz+.1));k.rotation.z=-sx*.5;k.rotation.x=sz*.5;}};
+  const floor=(hx,hz,cz,y0,y1)=>{const hh=y1-y0,my=(y0+y1)/2;mesh(new T.BoxGeometry(2*hx,hh,2*hz),WALL,0,my,cz);
+    for(const y of[y0+.25,y1-.3])mesh(new T.BoxGeometry(2*hx+.3,.45,2*hz+.3),WD,0,y,cz);
+    const nx=Math.max(2,Math.round(2*hx/3.6)),nz=Math.max(2,Math.round(2*hz/3.6));
+    for(let i=0;i<=nx;i++){const x=-hx+i*2*hx/nx;for(const sz of[-1,1])mesh(new T.BoxGeometry(.45,hh,.45),WD,x,my,cz+sz*(hz+.08));
+      if(i<nx){const xm=x+hx/nx;for(const sz of[-1,1]){const w=mesh(new T.PlaneGeometry(2*hx/nx*.62,hh*.42),SHOJI,xm,my+.3,cz+sz*(hz+.04),sz>0?0:PI);w.castShadow=false;
+        for(let k=1;k<4;k++)mesh(new T.BoxGeometry(.06,hh*.42,.06),WD,xm-2*hx/nx*.31+k*2*hx/nx*.155,my+.3,cz+sz*(hz+.07));}}}
+    for(let i=0;i<=nz;i++){const z=cz-hz+i*2*hz/nz;for(const sx of[-1,1])mesh(new T.BoxGeometry(.45,hh,.45),WD,sx*(hx+.08),my,z);
+      if(i<nz){const zm=z+hz/nz;for(const sx of[-1,1]){const w=mesh(new T.PlaneGeometry(2*hz/nz*.62,hh*.42),SHOJI,sx*(hx+.04),my+.3,zm,sx>0?PI/2:-PI/2);w.castShadow=false;}}}};
+  // stone base (石垣) + veranda rail
+  mesh(new T.BoxGeometry(46,5.3,26.5),STN,0,-.35,-19.75);mesh(new T.BoxGeometry(46.8,.4,27.3),STN2,0,2.1,-19.75);box(-23,-4,-33,23,2.3,-6.5);
+  for(let i=0;i<14;i++)for(let j=0;j<3;j++)mesh(new T.BoxGeometry(3.1,1.4,.25),j%2?STN2:STN,-21.5+i*3.3+(j%2)*1.6,-1.6+j*1.45,-6.45);
+  mesh(new T.BoxGeometry(44,.18,.18),LAC,0,3.3,-7.1);for(let i=0;i<=22;i++)mesh(new T.BoxGeometry(.2,1.1,.2),LAC,-22+i*2,2.8,-7.1);
+  // main hall, 2nd and 3rd floors with hip roofs
+  floor(20,10.5,-19.5,2.3,9);hip(0,-19.5,22.6,13,9,4.2);
+  floor(14,7,-19.5,11,16.5);hip(0,-19.5,16.6,9.6,16.5,3.6);
+  floor(7.5,4.6,-19.5,18.6,22.6);hip(0,-19.5,10.2,6.8,22.6,4.2);
+  box(-20.3,2,-30.3,20.3,27,-8.7);
+  // gold crown on the top ridge + the player's flag
+  for(const sx of[-1,1]){mesh(new T.ConeGeometry(.55,2.4,8),GOLD,sx*2.6,28.3,-19.5);mesh(new T.SphereGeometry(.45,12,10),GOLD,sx*2.6,27.3,-19.5);}
+  mesh(new T.SphereGeometry(.8,14,12),GOLD,0,27.7,-19.5);mesh(new T.CylinderGeometry(.08,.08,6,8),STEEL,0,30.5,-19.5);const fl=mesh(new T.PlaneGeometry(3.6,2.2),MYFLAG,1.85,32.2,-19.5);fl.castShadow=false;
+  // crest and banners on the front
+  mesh(new T.CircleGeometry(2.1,32),EMBLEM,0,13.9,-12.42);mesh(new T.TorusGeometry(2.15,.16,8,32),GOLD,0,13.9,-12.4);
+  for(const x of[-17,-6,6,17]){const b=mesh(new T.PlaneGeometry(1.7,4.2),BANNER,x,5.9,-8.84);b.castShadow=false;mesh(new T.BoxGeometry(2,.1,.1),GOLD,x,8.05,-8.84);}
+  // two front porches (玄関) with gold-trimmed roofs, doors and steps
+  for(const px of[-12,12]){for(const sx of[-1,1])mesh(new T.BoxGeometry(.5,5,.5),LAC,px+sx*2.4,4.8,-7.2);hip(px,-8,3.2,2.2,7.3,1.7);
+    mesh(new T.PlaneGeometry(3.6,4.4),DOOR,px,4.5,-8.82);for(let k=0;k<3;k++)for(const yy of[3.2,4.6,6])mesh(new T.SphereGeometry(.09,6,4),GOLD,px-1.2+k*1.2,yy,-8.78);
+    for(let k=0;k<4;k++)mesh(new T.BoxGeometry(5,.55,.7),STN2,px,1.85-k*.55,-6.1+k*.7);}
+  // stone lanterns in the courtyard
+  for(const lx of[-16,16])for(const lz of[-3,9]){mesh(new T.CylinderGeometry(.35,.5,1.6,8),STN,lx,H(lx,lz)-base+.8,lz);mesh(new T.BoxGeometry(1.1,.8,1.1),LANT,lx,H(lx,lz)-base+2,lz).castShadow=false;
+    mesh(new T.ConeGeometry(1.05,.9,4).rotateY(PI/4),STN2,lx,H(lx,lz)-base+2.85,lz);mesh(new T.SphereGeometry(.18,8,6),STN2,lx,H(lx,lz)-base+3.4,lz);box(lx-.5,-3,lz-.5,lx+.5,H(lx,lz)-base+3.4,lz+.5);}
+  // front gate (門)
+  {const gz=21,gy=H(0,gz)-base;for(const sx of[-1,1]){mesh(new T.BoxGeometry(.7,6,.7),LAC,sx*5,gy+3,gz);box(sx*5-.4,-3,gz-.4,sx*5+.4,gy+6,gz+.4);mesh(new T.BoxGeometry(.9,.25,.9),GOLD,sx*5,gy+.2,gz);}
+    mesh(new T.BoxGeometry(11.4,.6,.8),LAC,0,gy+5.4,gz);mesh(new T.BoxGeometry(11.8,.12,.9),GOLD,0,gy+5.1,gz);hip(0,gz,6.6,1.9,gy+6,1.6);mesh(new T.CircleGeometry(.75,24),EMBLEM,0,gy+5.4,gz+.42);}
+  bakeDeep(g);return g;})();
 /* ================= the enemy supreme leader's giant golden tower ================= */
 const GOLDB=new T.MeshStandardMaterial({color:'#E8B830',roughness:.28,metalness:.5,emissive:'#3A2600'}),LACQ0=new T.MeshStandardMaterial({color:'#8E1410',roughness:.5});
 const LEADB0=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.7,map:canvasTex(128,256,(x,w,h)=>{x.fillStyle='#8E1410';x.fillRect(0,0,w,h);x.strokeStyle='#F2C84A';x.lineWidth=8;x.strokeRect(8,8,w-16,h-16);
@@ -330,7 +376,7 @@ const kingGuards=[[-34,-22],[34,-22],[-34,18],[34,18]].map(([dx,dz])=>{const t=b
 const BOSSES=[{name:'最高指導者',where:'金色の櫓',tw:goldTower,guards:guardTowers,n:6,gn:3,hp:1500,bonus:5000,gname:'親衛隊の狙撃兵',gun:59,dmg:75,cape:'#A8101C'},
   {name:'戦争大王',where:'黄金の超デカ級櫓',tw:kingTower,guards:kingGuards,n:8,gn:3,hp:2500,bonus:10000,gname:'大王の近衛兵',gun:69,dmg:95,cape:'#4A1470',king:true}];
 // is (x,z) free for a new tower? (away from other towers, trees and rocks)
-function towerSpotOk(x,z,gap=16){if(Math.hypot(x,z)>RAD-30||Math.hypot(x,z)<40||Math.hypot(x-HPAD.x,z-HPAD.z)<28||Math.hypot(x-CPAD.x,z-CPAD.z)<26||VPADS.some(p=>Math.hypot(x-p.x,z-p.z)<26)||Math.hypot(x-GZPAD.x,z-GZPAD.z)<36||Math.hypot(x-RKPAD.x,z-RKPAD.z)<34||inRW(x,z,22)||inRW2(x,z,22))return false;for(const t of towers)if(Math.hypot(t.x-x,t.z-z)<gap+t.half)return false;
+function towerSpotOk(x,z,gap=16){if(inMyMan(x,z,25)||Math.hypot(x,z)>RAD-30||Math.hypot(x,z)<40||Math.hypot(x-HPAD.x,z-HPAD.z)<28||Math.hypot(x-CPAD.x,z-CPAD.z)<26||VPADS.some(p=>Math.hypot(x-p.x,z-p.z)<26)||Math.hypot(x-GZPAD.x,z-GZPAD.z)<36||Math.hypot(x-RKPAD.x,z-RKPAD.z)<34||inRW(x,z,22)||inRW2(x,z,22))return false;for(const t of towers)if(Math.hypot(t.x-x,t.z-z)<gap+t.half)return false;
   for(const b of nearBoxes(x,z,4))if(b.kind==='tree'||b.kind==='rock')return false;return true;}
 /* ================= 悪魔の大屋敷 : the demon's great mansion ================= */
 const MAZB=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.7,map:canvasTex(128,256,(x,w,h)=>{x.fillStyle='#120608';x.fillRect(0,0,w,h);x.strokeStyle='#C81818';x.lineWidth=6;x.strokeRect(8,8,w-16,h-16);
@@ -399,7 +445,7 @@ const put=(im,x,y,z,ry,sx=1,sy=1,sz=1,rx=0,rz=0)=>{if(im.count>=im.instanceMatri
   blob=IM(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:'#fff',roughness:.9,flatShading:true}),720),
   rock=IM(new T.DodecahedronGeometry(1,0),new T.MeshStandardMaterial({color:'#8A8880',roughness:.95,flatShading:true}),90);
   const lc=['#4E7A34','#5A8A3A','#3E6A2C'].map(c=>new T.Color(c).convertSRGBToLinear());const PINE=['#24482A','#2C5430'].map(c=>new T.Color(c).convertSRGBToLinear());
-  const clear=(x,z,r)=>towers.every(t=>Math.hypot(t.x-x,t.z-z)>t.half+r+3)&&Math.hypot(x-HPAD.x,z-HPAD.z)>12+r&&Math.hypot(x-CPAD.x,z-CPAD.z)>11+r&&VPADS.every(p=>Math.hypot(x-p.x,z-p.z)>11+r)&&Math.hypot(x-GZPAD.x,z-GZPAD.z)>19+r&&Math.hypot(x-RKPAD.x,z-RKPAD.z)>17+r&&!inRW(x,z,r+4)&&!inRW2(x,z,r+4);
+  const clear=(x,z,r)=>!inMyMan(x,z,r+3)&&Math.hypot(x,z-21)>7+r&&towers.every(t=>Math.hypot(t.x-x,t.z-z)>t.half+r+3)&&Math.hypot(x-HPAD.x,z-HPAD.z)>12+r&&Math.hypot(x-CPAD.x,z-CPAD.z)>11+r&&VPADS.every(p=>Math.hypot(x-p.x,z-p.z)>11+r)&&Math.hypot(x-GZPAD.x,z-GZPAD.z)>19+r&&Math.hypot(x-RKPAD.x,z-RKPAD.z)>17+r&&!inRW(x,z,r+4)&&!inRW2(x,z,r+4);
   for(let i=0;i<340;i++){const a=rnd(0,PI*2),d=Math.sqrt(Math.random())*(RAD-10);const x=Math.sin(a)*d,z=Math.cos(a)*d;if(!clear(x,z,2.5))continue;const y=H(x,z)-.2,h=rnd(4,9);
     put(trunk,x,y,z,rnd(0,7),1,h,1);addBox({x0:x-.25,y0:y,z0:z-.25,x1:x+.25,y1:y+h,z1:z+.25,kind:'tree'});
     if(Math.random()<.5){const w=rnd(1.8,2.6);for(let k=0;k<3;k++){put(cone,x,y+h*.4+k*h*.25,z,rnd(0,7),w*(1-k*.25),h*.5,w*(1-k*.25));cone.setColorAt(cone.count-1,PINE[(i+k)%2]);}}
@@ -1220,7 +1266,7 @@ function initHeli(){if(heli)scene.remove(heli.m.g);const m=makeHeli();scene.add(
     crew:HCREW.map((c,i)=>({...c,a:m.crew[i],cool:rnd(0,1),burst:0,bt:0,t:null,w:c.role==='gun'?Object.assign({},GMG,{dmg:26}):c.role==='sn'?Object.assign({},ALL[59]):Object.assign({},ALL[94])}))};
   m.pilot.root.visible=false;placeHeli();return heli;}
 function placeHeli(){const h=heli,g=h.m.g;g.position.copy(h.p);g.rotation.set(h.tx,h.yaw,h.tz,'YXZ');}
-function heliGround(x,z){return Math.hypot(x-HPAD.x,z-HPAD.z)<9?Math.max(PADY,H(x,z)):H(x,z);}
+function heliGround(x,z){return Math.max(myManRoof(x,z),Math.hypot(x-HPAD.x,z-HPAD.z)<9?Math.max(PADY,H(x,z)):H(x,z));}
 function toggleHeli(){const h=heli;if(!h||h.dead)return;
   if(P.inHeli){const alt=h.p.y-heliGround(h.p.x,h.p.z);if(alt>2.5||Math.hypot(h.v.x,h.v.z)>6){feed('高度を下げて止まってから降りよう（H）');return;}
     P.inHeli=false;const lx=Math.cos(h.yaw),lz=-Math.sin(h.yaw);P.p.set(h.p.x+lx*3.4,0,h.p.z+lz*3.4);P.p.y=groundAt(P.p.x,P.p.z,h.p.y+1);P.v.set(0,0,0);P.ground=true;P.fallV=0;vm.visible=true;h.m.pilot.root.visible=false;feed('ビッグヘリから降りた');updHud();return;}
@@ -1575,7 +1621,7 @@ function ufvToggle(){const v=P.inV;if(!v||!v.D.fly||v.dead)return;
   else if(v.fly===true){v.fly='land';feed('着陸する…');}else{v.fly=true;feed('着陸をやめた');}}
 /* ---- 戦艦モードと敵の戦艦 ---- */
 const SHIPGUN={n:'戦艦主砲',vel:280,grav:1,rocket:1,dmg:0,scale:2.2,ex:{dmg:2200,rad:16,twd:7000},tracer:1},ESHELL={n:'艦砲弾',vel:190,grav:6,rocket:1,dmg:0,scale:1.4,ex:{dmg:380,rad:9,twd:1800},tracer:1};
-function ufvFloor(x,z){const g=vGround(x,z);return g<SEA-1.5?SEA+1.0:g;}
+function ufvFloor(x,z){const g=vGround(x,z);return Math.max(myManRoof(x,z),g<SEA-1.5?SEA+1.0:g);}
 function vClamp(v,old){const rr=Math.hypot(v.p.x,v.p.z);if(v.D&&v.D.fly){if(rr>RAD-5&&(seaW(v.p.x,v.p.z)<.6||rr>SEAMAX)){v.p.x=old.x;v.p.z=old.z;v.sp*=.5;}}else if(rr>RAD-5){v.p.x*=(RAD-5)/rr;v.p.z*=(RAD-5)/rr;}}
 function shipUpd(v,dt,turn){const gy=vGround(v.p.x,v.p.z);
   if(gy<SEA-1.5){if(!v.ship){v.ship=true;feed(v.D.name+'が戦艦に変形した！（P 主砲・副砲は自動・F ミサイル8発・Q ガトリング）');SND.thunk(v.p,1.2);puff(v.p.clone().setY(SEA+.3),'#EAF6FF',40,6,1,2.5,4);}}
@@ -2321,7 +2367,7 @@ addEventListener('keydown',e=>{keys.add(e.code);if(state==='play'&&['ArrowUp','A
 addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyQ'){if(P.trig&&state==='play'&&!P.inHeli&&!P.inCar&&!P.inV&&!P.inZero&&!P.inRk&&LW[P.wi].throw)throwNow();P.trig=false;}});addEventListener('blur',()=>keys.clear());
 addEventListener('wheel',e=>{if(state!=='play'||!P.alive)return;setWeapon((P.wi+(e.deltaY>0?1:LW.length-1))%LW.length);},{passive:true});
 for(let i=0;i<4;i++)spawnAlly(i);spawnAllGround();spawnAllBGuards();spawnAllAides();spawnAllEShips();spawnAllAShips();spawnAllAF();spawnAllEAF();spawnBoss();refillDSold(true);refillSnipers(true);P.inHeli=false;P.inCar=false;P.inV=null;P.inZero=false;P.inRk=false;vm.visible=true;initZero();initGZero();initRocket();initHeli();initCar();for(const k in GVDEF)initGV(k);$('gvS').textContent='';P.p.set(0,myTower.top,0);P.mag=LW.map(w=>w.mag);P.res=LW.map(w=>w.res);buildVM(LW[0]);updHud();requestAnimationFrame(loop);
-window.G={get bwalk(){return bwalk;},get aships(){return aships;},get eships(){return eships;},SEA,isSea,seaW,get VEHS(){return VEHS;},enterGV,ufvToggle,VPADS,get aides(){return aides;},aideStep,get aideUp(){return aideUp;},get eafs(){return eafs;},get marches(){return marches;},spawnMarch,get afs(){return afs;},get bguard(){return bguard;},guardSlot,fixGuns,get rocket(){return rocket;},initRocket,rkFly,RKPAD,DEBRIS,RW2,inRW2,get zero(){return zero;},get gzero(){return gzero;},initGZero,initPlane,zeroAI,zeroFly,zeroStep,RW,callVehicles,ownVehs,get VEHS(){return VEHS;},initGV,gvDrive,enterGV,exitGV,GVDEF,get car(){return car;},initCar,toggleVeh,carDrive,carStep,CPAD,get heli(){return heli;},initHeli,toggleHeli,heliFly,heliStep,HPAD,myGuards,get asnip(){return asnip;},refillSnipers,mansion,get dsold(){return dsold;},refillDSold,get demons(){return demons;},spawnDemon,demonStep,kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
+window.G={myMansion,inMyMan,get bwalk(){return bwalk;},get aships(){return aships;},get eships(){return eships;},SEA,isSea,seaW,get VEHS(){return VEHS;},enterGV,ufvToggle,VPADS,get aides(){return aides;},aideStep,get aideUp(){return aideUp;},get eafs(){return eafs;},get marches(){return marches;},spawnMarch,get afs(){return afs;},get bguard(){return bguard;},guardSlot,fixGuns,get rocket(){return rocket;},initRocket,rkFly,RKPAD,DEBRIS,RW2,inRW2,get zero(){return zero;},get gzero(){return gzero;},initGZero,initPlane,zeroAI,zeroFly,zeroStep,RW,callVehicles,ownVehs,get VEHS(){return VEHS;},initGV,gvDrive,enterGV,exitGV,GVDEF,get car(){return car;},initCar,toggleVeh,carDrive,carStep,CPAD,get heli(){return heli;},initHeli,toggleHeli,heliFly,heliStep,HPAD,myGuards,get asnip(){return asnip;},refillSnipers,mansion,get dsold(){return dsold;},refillDSold,get demons(){return demons;},spawnDemon,demonStep,kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
 })();
 </script>
 </body>
