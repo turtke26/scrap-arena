@@ -128,7 +128,7 @@ ST.forEach((s,i)=>{const t=s[3],n=[0,3,4,5,6][t],g=GEN[t].slice(),list=[[s[4],tr
   price=price<10000?Math.max(100,r100(price)):Math.round(price/1000)*1000;rate*=2;if(t<=2&&R()<(sp?.4:.08))rate=300;PROPS.push({st:i,nm,price,rate,sp});}});
 const STP=ST.map((_,i)=>PROPS.map((p,j)=>j).filter(j=>PROPS[j].st===i));
 const CARDS={kyu:{n:'急行カード',d:'サイコロを2個振れる',dice:2,w:30,pr:400},tok:{n:'特急カード',d:'サイコロを3個振れる',dice:3,w:18,pr:1200},shin:{n:'新幹線カード',d:'サイコロを4個振れる',dice:4,w:6,pr:3000},
- warp:{n:'ワープカード',d:'どこかの駅へワープ',w:12,pr:600},stop:{n:'足止めカード',d:'ライバル1人を1回休みに',w:10,pr:800},rin:{n:'臨時収入カード',d:'すぐにお金がもらえる',w:10},debt:{n:'帳消しカード',d:'借金をゼロにする',w:5},neko:{n:'猫よけカード',d:'ヤミネコを追い払う',w:9,pr:1500}};
+ warp:{n:'ワープカード',d:'どこかの駅へワープ',w:12,pr:600},stop:{n:'足止めカード',d:'ライバル1人を1回休みに',w:10,pr:800},rin:{n:'臨時収入カード',d:'すぐにお金がもらえる',w:10},debt:{n:'帳消しカード',d:'借金をゼロにする',w:5},neko:{n:'猫よけカード',d:'ヤミネコを追い払う',w:9,pr:1500},fukuyobi:{n:'福神呼びカード',d:'福神フクマルを呼んで自分につける',w:5,pr:5000}};
 const REGS=[{n:'北海道',st:'札幌',m:10000},{n:'東北',st:'仙台',m:10000},{n:'関東',st:'東京',m:100000},{n:'中部',st:'名古屋',m:10000},{n:'近畿',st:'大阪',m:10000},{n:'中国',st:'広島',m:10000},{n:'四国',st:'高松',m:10000},{n:'九州',st:'博多',m:10000}];
 const MON=['4月','5月','6月','7月','8月','9月','10月','11月','12月','1月','2月','3月'];
 const COLS=['#e53935','#1e88e5','#2e9e4a','#f08a00'],CPUN=['さくら社長','ごんた社長','みやび社長','てつお社長'];
@@ -298,7 +298,7 @@ async function buy(p,j){const pi=idx(p),P=PROPS[j];p.money-=P.price;S.owner[j]=p
  await say(`${p.name}は ${ST[P.st][0]}の「${P.nm}」を ${fmt(P.price)} で買った！`,'駅長',{ms:1000});
  if(mono(P.st,pi)){sfx('fan');await say(`★ ${ST[P.st][0]}駅を独占！ 決算の収益が2倍になります！`,'駅長',{col:'#ffd34d'});}}
 const cprice=id=>r100(CARDS[id].pr*(1+.2*(S.year-1)));
-async function cardShop(p){const ids=['kyu','tok','shin','warp','stop','neko'];
+async function cardShop(p){const ids=['kyu','tok','shin','warp','stop','neko','fukuyobi'];
  for(;;){const k=await menu(`カード売り場　所持金 ${fmt(p.money)}`,ids.map(id=>({l:CARDS[id].n,sub:fmt(cprice(id))+'　'+CARDS[id].d,dis:p.money<cprice(id)||p.cards.length>=8})).concat([{l:'やめる'}]),{cancel:true,wide:true,info:[{t:`持っているカード ${p.cards.length}/8 枚`}]});
   if(k<0||k===ids.length)return;const id=ids[k];p.money-=cprice(id);p.cards.push(id);sfx('coin');}}
 async function cardMenu(p){const k=await menu('どのカードを使いますか？',p.cards.map(id=>({l:CARDS[id].n,sub:CARDS[id].d})).concat([{l:'やめる'}]),{cancel:true,wide:true});
@@ -311,12 +311,16 @@ async function useCard(p,i,arg){const id=p.cards[i],C=CARDS[id],pi=idx(p);
  if(id==='stop'){tgt.skip=1;sfx('bad');await say(`${tgt.name}は次の番 動けなくなった！`,'駅長');}
  if(id==='rin'){const a=r100(rnd(1000,3000)*(1+.3*(S.year-1)));p.money+=a;sfx('coin');await say(`臨時収入！ ${fmt(a)} もらった！`,'駅長');}
  if(id==='debt'){if(p.money<0){p.money=0;sfx('coin');await say('借金がきれいさっぱり帳消しになった！','駅長');}else await say('借金がないので、何も起きなかった…','駅長');}
+ if(id==='fukuyobi'){if(S.fuku&&S.fuku.p===pi){S.fuku.left+=4;sfx('fan');await say(`福神フクマル「ほっほっほ、まだまだ一緒にいてやるぞい」\n福神がいてくれる期間が のびた！`,'福神');}
+  else if(S.fuku){const old=S.players[S.fuku.p];S.fuku={p:pi,left:ri(5,8)};sfx('fan');await say(`福神フクマル「呼ばれては仕方ないのう」\n福神が ${old.name}から ${p.name}にやってきた！`,'福神');}
+  else await fukuAppear(p);}
  if(id==='neko'){if(S.cat===pi){const q=pick(S.players.filter(q=>q!==p));S.cat=idx(q);sfx('cat');await say(`ヤミネコ「ニャ、ニャんだこの匂いは～！」\nヤミネコは ${q.name}のところへ逃げていった！`,'ヤミネコ');}else await say('ヤミネコはとりついていない…カードはむだになった。','駅長');}
  return 'ok';}
 async function aiCards(p){const pi=idx(p),has=id=>p.cards.indexOf(id);let i;
  if((i=has('rin'))>=0)await useCard(p,i);
  if(p.money<-1500&&(i=has('debt'))>=0)await useCard(p,i);
  if(S.cat===pi&&(i=has('neko'))>=0)await useCard(p,i);
+ if(!(S.fuku&&S.fuku.p===pi)&&(i=has('fukuyobi'))>=0)await useCard(p,i);
  if((i=has('stop'))>=0){const q=S.players.filter(q=>q!==p&&!q.skip&&DD[q.node]<=8&&DD[q.node]<DD[p.node]).sort((a,b)=>DD[a.node]-DD[b.node])[0];if(q)await useCard(p,i,q);}
  const d=DD[p.node];
  if(d>28&&(i=has('warp'))>=0&&Math.random()<.5)return await useCard(p,i);
