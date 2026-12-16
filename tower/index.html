@@ -278,7 +278,7 @@ const RKPAD={x:-72,z:-8},GZPAD={x:0,z:-44,ry:-PI*.75},RW2=(()=>{const ry=-Math.P
 const myGuards=[[-29,-12],[29,-12],[-18,18],[18,18]].map(([x,z])=>{const t=buildTower(x,z,12,false,{fancy:true,half:3.5,hp:2500});t.fac=2;t.allyT=true;return t;});
 /* ================= 自分の巨大屋敷 : the player's giant mansion, with the tower as its keep ================= */
 const MYMAN={x0:-23,x1:23,z0:-33,z1:-6.5},inMyMan=(x,z,m=0)=>x>MYMAN.x0-m&&x<MYMAN.x1+m&&z>MYMAN.z0-m&&z<MYMAN.z1+m;
-function myManRoof(x,z){if(!inMyMan(x,z,2))return -1e9;const b=myTower.base;if(Math.abs(x)<10.5&&z>-26.8&&z<-12.2)return b+27.5;if(Math.abs(x)<17&&z>-29.5&&z<-9.5)return b+20.5;return b+13.5;}
+function myManRoof(x,z){if(!inMyMan(x,z,2))return -1e9;const b=myTower.base;if(Math.abs(x)<8.5&&z>-25&&z<-14)return b+27.5;if(Math.abs(x)<15&&z>-27.5&&z<-11.5)return b+19;return b+12;}
 const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,base,0);scene.add(g);
   const M=(c,r=.8,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   const WALL=M('#EEE7D6',.85),WD=M('#2C1C14',.7),STN=M('#858078',.95),STN2=M('#6C675F',.95),SHOJI=new T.MeshStandardMaterial({color:'#FFF0C4',emissive:'#4A3410',roughness:.9}),LAC=M('#7A1A12',.55),DOOR=M('#3A2416',.6);
@@ -288,6 +288,35 @@ const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,b
     for(const sz of[-1,1])mesh(new T.BoxGeometry(2*hx+.2,.22,.22),GOLD,cx,y+.05,cz+sz*hz);for(const sx of[-1,1])mesh(new T.BoxGeometry(.22,.22,2*hz+.2),GOLD,cx+sx*hx,y+.05,cz);
     mesh(new T.BoxGeometry(2*hx*.2+.6,.45,Math.max(.5,2*hz*.2*.35)),GOLD,cx,y+h+.18,cz);
     for(const sx of[-1,1])for(const sz of[-1,1]){const k=mesh(new T.ConeGeometry(.22,1.1,6),GOLD,cx+sx*(hx+.1),y+.45,cz+sz*(hz+.1));k.rotation.z=-sx*.5;k.rotation.x=sz*.5;}};
+  const FLR=M('#8A6440',.75),ROOFD=ROOFR.clone();ROOFD.side=T.DoubleSide;
+  // a floor/ceiling slab with an optional rectangular stairwell hole [hx0,hx1,hz0,hz1]
+  const slabH=(x0,x1,z0,z1,yb,yt,h)=>{const pc=h?[[x0,x1,z0,h[2]],[x0,x1,h[3],z1],[x0,h[0],h[2],h[3]],[h[1],x1,h[2],h[3]]]:[[x0,x1,z0,z1]];
+    for(const [a,b,c,d] of pc){if(b-a<.05||d-c<.05)continue;mesh(new T.BoxGeometry(b-a,yt-yb,d-c),FLR,(a+b)/2,(yb+yt)/2,(c+d)/2);box(a,yb,c,b,yt,d,'floor');}
+    if(h){for(const zz of[h[2],h[3]]){mesh(new T.BoxGeometry(h[1]-h[0],.08,.08),LAC,(h[0]+h[1])/2,yt+1.05,zz);mesh(new T.BoxGeometry(h[1]-h[0],1.1,.06),WD,(h[0]+h[1])/2,yt+.55,zz).visible=false;box(h[0],yt,zz-.06,h[1],yt+1.1,zz+.06);
+      for(let x=h[0];x<=h[1]+.01;x+=1.2)mesh(new T.BoxGeometry(.1,1.1,.1),LAC,x,yt+.55,zz);}
+     const ex=h[1]>0?h[1]:h[1];mesh(new T.BoxGeometry(.08,.08,h[3]-h[2]),LAC,ex,yt+1.05,(h[2]+h[3])/2);box(ex-.06,yt,h[2],ex+.06,yt+1.1,h[3]);}};
+  // a straight staircase of 18 steps running toward -x (dir<0) or +x, 2 m wide, centred on z
+  const stairs=(xs,run,zc,yb,rise)=>{for(let k=0;k<18;k++){const xa=xs+run*k,xb=xa+run,top=yb+(k+1)*rise,x0=Math.min(xa,xb),x1=Math.max(xa,xb);
+      mesh(new T.BoxGeometry(x1-x0,top-yb,2),k%2?WD:FLR,(x0+x1)/2,(yb+top)/2,zc);box(x0,yb,zc-1,x1,top,zc+1,'floor');}
+    const L=Math.abs(run)*18,ang=Math.atan2(18*rise,L);for(const sz of[-1,1]){const r=mesh(new T.BoxGeometry(Math.hypot(L,18*rise),.1,.1),LAC,xs+run*9,yb+9*rise+1,zc+sz*1.02);r.rotation.z=run<0?-ang:ang;}};
+  // an upper-floor room: walls with open windows you can shoot through, pillars, plank floor
+  const room=(hx,hz,cz,y0,y1)=>{const ws=y0+1.1,wt=Math.min(y1-.9,y0+3.9),T2=.4;
+    const bayG=(ax,az,bx,bz)=>{const L=Math.hypot(bx-ax,bz-az),mx=(ax+bx)/2,mz=(az+bz)/2,X=Math.abs(bx-ax)>Math.abs(bz-az),ry=X?0:PI/2;
+      mesh(new T.BoxGeometry(L,ws-y0,T2),WALL,mx,(y0+ws)/2,mz,ry);mesh(new T.BoxGeometry(L,y1-wt,T2),WALL,mx,(wt+y1)/2,mz,ry);mesh(new T.BoxGeometry(L,.12,T2+.12),WD,mx,ws,mz,ry);mesh(new T.BoxGeometry(L,.14,T2+.12),WD,mx,wt,mz,ry);
+      for(const f of[-.25,.25])mesh(new T.BoxGeometry(.07,wt-ws,.07),WD,mx+(X?f*L:0),(ws+wt)/2,mz+(X?0:f*L));
+      if(X){box(Math.min(ax,bx),y0,mz-T2/2,Math.max(ax,bx),ws,mz+T2/2);box(Math.min(ax,bx),wt,mz-T2/2,Math.max(ax,bx),y1,mz+T2/2);}else{box(mx-T2/2,y0,Math.min(az,bz),mx+T2/2,ws,Math.max(az,bz));box(mx-T2/2,wt,Math.min(az,bz),mx+T2/2,y1,Math.max(az,bz));}};
+    const nx=Math.max(2,Math.round(2*hx/3.6)),nz=Math.max(2,Math.round(2*hz/3.6));
+    for(let i=0;i<nx;i++){const a=-hx+i*2*hx/nx,b=a+2*hx/nx;bayG(a,cz+hz,b,cz+hz);bayG(a,cz-hz,b,cz-hz);}for(let i=0;i<nz;i++){const a=cz-hz+i*2*hz/nz,b=a+2*hz/nz;bayG(-hx,a,-hx,b);bayG(hx,a,hx,b);}
+    const pil=(x,z)=>{mesh(new T.BoxGeometry(.5,y1-y0,.5),WD,x,(y0+y1)/2,z);box(x-.25,y0,z-.25,x+.25,y1,z+.25);};
+    for(let i=0;i<=nx;i++){const x=-hx+i*2*hx/nx;pil(x,cz+hz);pil(x,cz-hz);}for(let i=1;i<nz;i++){const z=cz-hz+i*2*hz/nz;pil(-hx,z);pil(hx,z);}
+    mesh(new T.BoxGeometry(2*hx+.3,.4,2*hz+.3),WD,0,y1+.05,cz);
+    for(const x of[-hx*.5,0,hx*.5])if(Math.abs(x)>1){mesh(new T.CylinderGeometry(.02,.02,.6,4),WD,x,y1-.5,cz);mesh(new T.CylinderGeometry(.3,.3,.6,10),LANT,x,y1-1.1,cz).castShadow=false;}};
+  // a sloped roof skirt between an outer eave rectangle and the wall line of the floor above
+  const skirt=(ox,oz,ix,iz,cz,y0,y1)=>{const g2=new T.BufferGeometry(),P=[],o=[[-ox,-oz],[ox,-oz],[ox,oz],[-ox,oz]],q=[[-ix,-iz],[ix,-iz],[ix,iz],[-ix,iz]];
+    for(let k=0;k<4;k++){const a=o[k],b=o[(k+1)%4],c=q[(k+1)%4],d=q[k];P.push(a[0],y0,a[1],b[0],y0,b[1],c[0],y1,c[1],a[0],y0,a[1],c[0],y1,c[1],d[0],y1,d[1]);}
+    g2.setAttribute('position',new T.Float32BufferAttribute(P,3));g2.computeVertexNormals();mesh(g2,ROOFD,0,0,cz);
+    for(const sz of[-1,1])mesh(new T.BoxGeometry(2*ox+.2,.22,.22),GOLD,0,y0+.05,cz+sz*oz);for(const sx of[-1,1])mesh(new T.BoxGeometry(.22,.22,2*oz+.2),GOLD,sx*ox,y0+.05,cz);
+    for(const sx of[-1,1])for(const sz of[-1,1]){const k=mesh(new T.ConeGeometry(.22,1.1,6),GOLD,sx*(ox+.1),y0+.45,cz+sz*(oz+.1));k.rotation.z=-sx*.5;k.rotation.x=sz*.5;}};
   const floor=(hx,hz,cz,y0,y1)=>{const hh=y1-y0,my=(y0+y1)/2;mesh(new T.BoxGeometry(2*hx,hh,2*hz),WALL,0,my,cz);
     for(const y of[y0+.25,y1-.3])mesh(new T.BoxGeometry(2*hx+.3,.45,2*hz+.3),WD,0,y,cz);
     const nx=Math.max(2,Math.round(2*hx/3.6)),nz=Math.max(2,Math.round(2*hz/3.6));
@@ -312,11 +341,12 @@ const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,b
    const nx=11,nz=6;for(let i=0;i<nx;i++){const a=-hx+i*2*hx/nx,b=a+2*hx/nx,c=(a+b)/2,door=Math.abs(Math.abs(c)-12)<2;bay(a,cz+hz,b,cz+hz,door);bay(a,cz-hz,b,cz-hz,false);}
    for(let i=0;i<nz;i++){const a=cz-hz+i*2*hz/nz,b=a+2*hz/nz;bay(-hx,a,-hx,b,false);bay(hx,a,hx,b,false);}
    for(let i=0;i<=nx;i++){const x=-hx+i*2*hx/nx;pil(x,cz+hz);pil(x,cz-hz);}for(let i=1;i<nz;i++){const z=cz-hz+i*2*hz/nz;pil(-hx,z);pil(hx,z);}
-   mesh(new T.BoxGeometry(2*hx+.3,.45,2*hz+.3),WD,0,y1-.2,cz);box(-hx-.3,y1-.4,cz-hz-.3,hx+.3,27,cz+hz+.3);
+   slabH(-hx-.3,hx+.3,cz-hz-.3,cz+hz+.3,y1-.4,9.4,[-9.3,-4.5,-22.6,-20.6]);
    const TAT=new T.MeshStandardMaterial({roughness:.95,map:canvasTex(512,256,(x,w,h)=>{x.fillStyle='#B9B37A';x.fillRect(0,0,w,h);const mw=w/11,mh=h/6;
      for(let i=0;i<11;i++)for(let j=0;j<6;j++){const vert=(i+j)%2;x.fillStyle=vert?'#C2BC82':'#B3AD72';x.fillRect(i*mw+1,j*mh+1,mw-2,mh-2);x.fillStyle='#2A3020';if(vert){x.fillRect(i*mw,j*mh,3,mh);x.fillRect(i*mw+mw-3,j*mh,3,mh);}else{x.fillRect(i*mw,j*mh,mw,3);x.fillRect(i*mw,j*mh+mh-3,mw,3);}}})});
    const tf=mesh(new T.PlaneGeometry(2*hx-.4,2*hz-.4).rotateX(-PI/2),TAT,0,y0+.03,cz);tf.castShadow=false;
-   mesh(new T.BoxGeometry(2*hx,.15,2*hz),M('#6A4A2E',.8),0,y1-.48,cz);for(let i=1;i<10;i++)mesh(new T.BoxGeometry(.22,.25,2*hz),WD,-hx+i*4,y1-.66,cz);for(let j=1;j<5;j++)mesh(new T.BoxGeometry(2*hx,.25,.22),WD,0,y1-.66,cz-hz+j*4.2);
+   for(let i=1;i<10;i++)if(i!==3)mesh(new T.BoxGeometry(.22,.25,2*hz),WD,-hx+i*4,y1-.66,cz);for(let j=1;j<5;j++)if(j!==2)mesh(new T.BoxGeometry(2*hx,.25,.22),WD,0,y1-.66,cz-hz+j*4.2);
+   stairs(1.5,-.6,-21.6,2.3,.395);
    for(const x of[-13.3,-6.7,0,6.7,13.3])for(const z of[-15.5,-23.5])pil(x,z);
    const FUS=new T.MeshStandardMaterial({roughness:.8,map:canvasTex(256,128,(x,w,h)=>{x.fillStyle='#EFE6CC';x.fillRect(0,0,w,h);x.strokeStyle='#C9A040';x.lineWidth=6;x.strokeRect(3,3,w-6,h-6);for(let k=1;k<4;k++){x.beginPath();x.moveTo(k*w/4,0);x.lineTo(k*w/4,h);x.stroke();}
      x.fillStyle='rgba(201,160,64,.55)';for(let k=0;k<6;k++){x.beginPath();x.ellipse(30+k*40,40+(k%2)*45,26,10,0,0,PI*2);x.fill();}})});
@@ -326,14 +356,19 @@ const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,b
    for(const x0 of[-14.5,8])for(let k=0;k<6;k++){const sc=mesh(new T.BoxGeometry(1.3,2.6,.06),GOLD,x0+k*1.25,y0+1.3,-29.4);sc.rotation.y=k%2?.35:-.35;}
    mesh(new T.PlaneGeometry(1.6,3.6),M('#EDE3C8',.9),0,y0+3.4,-29.7);mesh(new T.CircleGeometry(.6,24),EMBLEM,0,y0+3.6,-29.68);
    for(const x of[-14,-7,0,7,14])for(const z of[-14,-25]){mesh(new T.CylinderGeometry(.02,.02,.8,4),WD,x,y1-1.1,z);mesh(new T.CylinderGeometry(.35,.35,.7,10),LANT,x,y1-1.8,z).castShadow=false;}}
-  hip(0,-19.5,22.6,13,9,4.2);
-  floor(14,7,-19.5,11,16.5);hip(0,-19.5,16.6,9.6,16.5,3.6);
-  floor(7.5,4.6,-19.5,18.6,22.6);hip(0,-19.5,10.2,6.8,22.6,4.2);
+  skirt(22.6,13,14.25,7.25,-19.5,9,11.6);
+  // ---- 2nd floor (stairs up from the hall), 3rd floor lookout ----
+  room(14,7,-19.5,9.4,15.9);slabH(-14.3,14.3,-26.8,-12.2,15.9,16.7,[2.6,6.2,-18.4,-16.4]);stairs(12.5,-.55,-17.4,9.4,.405);
+  for(const [tx,tz] of[[-8,-14.5],[8,-24.5]]){mesh(new T.BoxGeometry(2.2,.45,1.1),LAC,tx,9.4+.22,tz);box(tx-1.1,9.4,tz-.55,tx+1.1,9.85,tz+.55,'floor');}
+  for(let k=0;k<5;k++){const sc=mesh(new T.BoxGeometry(1.2,2.4,.06),GOLD,-12.5+k*1.15,9.4+1.2,-26.2);sc.rotation.y=k%2?.35:-.35;}
+  skirt(16.6,9.6,7.75,4.85,-19.5,16.5,18.4);
+  room(7.5,4.6,-19.5,16.7,22.4);box(-7.8,22.3,-24.4,7.8,27,-14.6);mesh(new T.BoxGeometry(15,.15,9),FLR,0,22.4,-19.5);
+  hip(0,-19.5,10.2,6.8,22.6,4.2);
   // gold crown on the top ridge + the player's flag
   for(const sx of[-1,1]){mesh(new T.ConeGeometry(.55,2.4,8),GOLD,sx*2.6,28.3,-19.5);mesh(new T.SphereGeometry(.45,12,10),GOLD,sx*2.6,27.3,-19.5);}
   mesh(new T.SphereGeometry(.8,14,12),GOLD,0,27.7,-19.5);mesh(new T.CylinderGeometry(.08,.08,6,8),STEEL,0,30.5,-19.5);const fl=mesh(new T.PlaneGeometry(3.6,2.2),MYFLAG,1.85,32.2,-19.5);fl.castShadow=false;
   // crest and banners on the front
-  mesh(new T.CircleGeometry(2.1,32),EMBLEM,0,13.9,-12.42);mesh(new T.TorusGeometry(2.15,.16,8,32),GOLD,0,13.9,-12.4);
+  mesh(new T.CircleGeometry(1.15,32),EMBLEM,0,14.55,-12.27);mesh(new T.TorusGeometry(1.2,.12,8,32),GOLD,0,14.55,-12.25);
   for(const x of[-17,-6,6,17]){const b=mesh(new T.PlaneGeometry(1.3,2.3),BANNER,x,7.65,-8.75);b.castShadow=false;mesh(new T.BoxGeometry(1.5,.1,.1),GOLD,x,8.85,-8.75);}
   // two front porches (玄関) with gold-trimmed roofs, doors and steps
   for(const px of[-12,12]){for(const sx of[-1,1])mesh(new T.BoxGeometry(.5,5,.5),LAC,px+sx*2.4,4.8,-7.2);hip(px,-8,3.2,2.2,7.3,1.7);
@@ -699,9 +734,9 @@ function setDoor(open){const d=myTower.door;if(!d||d.broken||!myTower.alive||d.o
 function damageDoor(amt,by){const d=myTower.door;return;if(!d||d.broken||!myTower.alive||state!=='play')return;d.hp-=amt*.7;
   if(d.hp<=0){d.hp=0;d.broken=true;d.box.dead=true;d.vy=1.5;const q=doorCenter();puff(q,'#9AA2AC',16,3,1,2);puff(q,'#E2B13C',6,2,.8,1.5);SND.crash(q);feed('やぐらの扉が壊された！');}updHud();}
 let shieldN=0;function manShield(q){shieldN++;puff(q,'#FFE680',14,3,.5,1.6,1);puff(q,'#9AE6FF',10,2.2,.4,1.2,1);if(shieldN%4===1)SND.thunk(q,.6);}
-function explode(q,own,dmg,rad,twd,safe){const qIn=inHall(q.x,q.z)&&q.y<myTower.base+9.5;SND.boom(q);puff(q,'#FF8A2A',30,6,.7,2.4,2);puff(q,'#4A4A4A',22,3,1.6,3,-1);
+function explode(q,own,dmg,rad,twd,safe){const qIn=inHall(q.x,q.z)&&q.y<myTower.base+23;SND.boom(q);puff(q,'#FF8A2A',30,6,.7,2.4,2);puff(q,'#4A4A4A',22,3,1.6,3,-1);
   if(safe){SND.boom(q);setTimeout(()=>SND.boom(q),120);puff(q,'#FFE070',60,22,.9,9,1);puff(q,'#FF5A1A',60,14,1.2,8,1);puff(q,'#3A3A36',60,8,3,10,-1.5);if(q.distanceTo(P.p)<120){P.kick=.35;P.pitch=clamp(P.pitch+.04,-1.5,1.5);}}
-  for(const c of fighters()){if(!aliveC(c)||own&&c!==own&&!foes(c,own)||safe&&c===own)continue;if(!qIn&&inHall(c.p.x,c.p.z)&&c.p.y<myTower.base+9.5)continue;const cp=c.p.clone();cp.y+=.9*(c.ch||1);const d=cp.distanceTo(q);if(d<rad&&(safe||canSee(q.clone().setY(q.y+.2),cp))||d<rad*.35){const r=hurt(c,dmg*(1-d/rad)*(c.raid&&c.armor&&!c.veh?c.armor:1),own,'爆発に巻き込まれた！',q);if(own&&own.isP&&r==='kill')playerKill(c,'body','爆発で ');}}
+  for(const c of fighters()){if(!aliveC(c)||own&&c!==own&&!foes(c,own)||safe&&c===own)continue;if(!qIn&&inHall(c.p.x,c.p.z)&&c.p.y<myTower.base+23)continue;const cp=c.p.clone();cp.y+=.9*(c.ch||1);const d=cp.distanceTo(q);if(d<rad&&(safe||canSee(q.clone().setY(q.y+.2),cp))||d<rad*.35){const r=hurt(c,dmg*(1-d/rad)*(c.raid&&c.armor&&!c.veh?c.armor:1),own,'爆発に巻き込まれた！',q);if(own&&own.isP&&r==='kill')playerKill(c,'body','爆発で ');}}
   for(const tw of towers){if(!tw.alive||safe&&tw.mine&&own&&own.fac===2||tw.allyT&&own&&own.fac===2)continue;const dx=Math.max(0,Math.abs(q.x-tw.x)-tw.half),dz=Math.max(0,Math.abs(q.z-tw.z)-tw.half),dy=q.y<tw.base?tw.base-q.y:q.y>tw.top+3?q.y-tw.top-3:0,d=Math.hypot(dx,dy,dz);
     if(d<rad)damageTower(tw,twd*(1-d/rad),own);}
   const dr=myTower.door;if(dr&&!dr.broken&&!(safe&&own&&own.fac===2)){const dd=q.distanceTo(doorCenter());if(dd<rad)damageDoor(twd*(1-dd/rad)*.6,own);}}
