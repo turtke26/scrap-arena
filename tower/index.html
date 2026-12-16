@@ -452,6 +452,7 @@ let dsold=[];
 const inHall=(x,z)=>x>-19.6&&x<19.6&&z>-29.6&&z<-9.4;
 function manRoute(p,gx,gz){const ti=inHall(gx,gz),ui=inHall(p.x,p.z);if(ti===ui)return null;const dx=Math.abs(p.x+12)<Math.abs(p.x-12)?-12:12,near=Math.abs(p.x-dx)<1.6;
   if(!ui)return near&&p.z<0?{x:dx,z:-12.5}:{x:dx,z:-.8};return near&&p.z>-12.2?{x:dx,z:-.4}:{x:dx,z:-11.6};}
+const hallSlot=i=>{i=((i%100)+100)%100;return{x:-17.6+(i%10)*3.9+(Math.floor(i/10)%2)*.9,z:-10.9-Math.floor(i/10)*1.85};};
 let intr=[],intrT=25;
 function spawnIntruder(){const f=Math.random()<.5?0:1,x=rnd(-17,17),z=rnd(-28,-11.5);const u=makeGUnit('foot',f,x,z,rnd(0,PI*2));u.p.y=myTower.base+2.3;u.name=FAC[f].n+'の忍び込み兵';u.hp=u.max=150;u.inside=true;
   scene.add(u.root);u.root.position.copy(u.p);u.root.traverse(o=>{if(o.isMesh)o.castShadow=false;});intr.push(u);return u;}
@@ -1084,7 +1085,8 @@ function aideStep(dt){const L=myTower.ladder,tw=myTower;
   if(P.inHeli||P.inZero||P.inRk){aideUp=tw.alive;aideTw=tw;}else if(P.climb&&curT){if(dy>.005){aideUp=true;aideTw=curT;}else if(dy<-.005)aideUp=false;}else if(P.alive){aideUp=!!curT;if(curT)aideTw=curT;}
   if(aideTw&&!aideTw.alive)aideUp=false;
   const TT=aideUp?aideTw:null,LT=TT&&TT.ladder,towerUp=!!TT&&!(P.inHeli||P.inZero||P.inRk);
-  if(towerUp&&state==='play')for(const car of bguard){if(!car||car.dead)continue;car.riders.forEach((cr,ri)=>{if(!cr.off)spawnWalker(car,cr,ri);});}
+  const manUp=P.alive&&!P.inV&&!P.inCar&&!(P.inHeli||P.inZero||P.inRk)&&inHall(P.p.x,P.p.z)&&!towerUp;
+  if((towerUp||manUp)&&state==='play')for(const car of bguard){if(!car||car.dead)continue;car.riders.forEach((cr,ri)=>{if(!cr.off)spawnWalker(car,cr,ri);});}
   for(const u of [...aides,...bwalk]){if(!u||u.gone)continue;const up=(u.bw?towerUp:aideUp)&&!!TT;
     if(u.dead){u.dead+=dt;u.root.rotation.x=Math.max(-PI/2,-u.dead*3);u.root.position.copy(u.p);continue;}
     if(state!=='play'){u.root.position.copy(u.p);continue;}
@@ -1092,9 +1094,9 @@ function aideStep(dt){const L=myTower.ladder,tw=myTower;
     if(u.md!=='g'&&(!u.tw||!u.tw.alive)){u.md='g';u.p.y=groundAt(u.p.x,u.p.z+1.5,u.p.y);}
     let walk=0,mv=null;
     if(u.md==='g'){
-      let gx,gz;const car=u.bw&&!u.bwCar.dead?u.bwCar:null;if(up){gx=LT.x+(u.ai%3-1)*.5;gz=LT.z+.25;}else if(car){gx=car.p.x;gz=car.p.z;}else{const s=aideGroundSlot(u.ai);gx=s.x;gz=s.z;}{const rt=manRoute(u.p,gx,gz);if(rt){gx=rt.x;gz=rt.z;}}
+      let gx,gz;const car=u.bw&&!u.bwCar.dead?u.bwCar:null;if(up){gx=LT.x+(u.ai%3-1)*.5;gz=LT.z+.25;}else if(u.bw&&manUp){const s=hallSlot(u.ai-NAIDE);gx=s.x;gz=s.z;}else if(car){gx=car.p.x;gz=car.p.z;}else{const s=aideGroundSlot(u.ai);gx=s.x;gz=s.z;}{const rt=manRoute(u.p,gx,gz);if(rt){gx=rt.x;gz=rt.z;u.rtT=(u.rtT||0)+dt;if(u.rtT>12){u.rtT=0;if(inHall(u.p.x,u.p.z))u.p.set(rt.x,groundAt(rt.x,-.4,99),-.4);else u.p.set(rt.x,myTower.base+2.3,-12.5);u.v.set(0,0,0);}}else u.rtT=0;}
       const d=Math.hypot(gx-u.p.x,gz-u.p.z);
-      if(car&&!up&&d<3.2){remount(u);continue;}
+      if(car&&!up&&!manUp&&d<3.2){remount(u);continue;}
       if(d>140&&!up){u.p.set(gx,H(gx,gz),gz);}
       else if(up&&Math.hypot(LT.x-u.p.x,LT.z-u.p.z)<.9){u.md='up';u.tw=TT;u.p.x=LT.x;u.p.z=LT.z;}
       else mv=V(gx-u.p.x,0,gz-u.p.z);
