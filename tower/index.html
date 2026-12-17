@@ -487,6 +487,24 @@ let dsold=[];
 const inHall=(x,z)=>x>-19.6&&x<19.6&&z>-29.6&&z<-9.4;
 function manRoute(p,gx,gz){const ti=inHall(gx,gz),ui=inHall(p.x,p.z);if(ti===ui)return null;const dx=Math.abs(p.x+12)<Math.abs(p.x-12)?-12:12,near=Math.abs(p.x-dx)<1.6;
   if(!ui)return near&&p.z<0?{x:dx,z:-12.5}:{x:dx,z:-.8};return near&&p.z>-12.2?{x:dx,z:-.4}:{x:dx,z:-11.6};}
+// ---- multi-floor navigation inside the mansion (1F hall, 2F, 3F lookout) ----
+const MFY=[0,2.3,9.4,16.7],MST=[{xb:2.6,xt:-10.4,x0:-9.3,x1:1.5,zc:-21.6,f:1},{xb:13.4,xt:1.6,x0:2.6,x1:12.5,zc:-17.4,f:2}];
+function manFloor(p){if(!inHall(p.x,p.z))return 0;const y=p.y-myTower.base;return y<5.9?1:y<13.2?2:3;}
+function okSpot(x,z,f){const B=myTower.base,y=B+MFY[f];
+  if(f===1&&!inHall(x,z))return false;if(f===2&&!(Math.abs(x)<13.2&&z>-25.8&&z<-13.2))return false;if(f===3&&!(Math.abs(x)<6.7&&z>-23.3&&z<-15.7))return false;
+  if(Math.abs(groundAt(x,z,y+.1)-y)>.06)return false;
+  for(const st of MST)if(z>st.zc-1.6&&z<st.zc+1.6&&x>Math.min(st.xt,st.xb)-.8&&x<Math.max(st.xt,st.xb)+.8&&(st.f===f||st.f+1===f))return false;
+  for(const b of nearBoxes(x,z,.6)){if(b.x1<x-.45||b.x0>x+.45||b.z1<z-.45||b.z0>z+.45)continue;if(b.y0<y+1.7&&b.y1>y+.45)return false;}return true;}
+let MSLOT=null;function manSlots(){if(MSLOT)return MSLOT;MSLOT=[null,[],[],[]];
+  for(let f=1;f<=3;f++){const st=f===1?2:1.5;for(let z=-29;z<=-10;z+=st)for(let x=-19;x<=19;x+=st)if(okSpot(x,z,f))MSLOT[f].push({x,z});}return MSLOT;}
+function nearSlot(f,x,z){let b=null,bd=1e9;for(const s of manSlots()[f]){const d=(s.x-x)**2+(s.z-z)**2;if(d<bd){bd=d;b=s;}}return b||{x,z};}
+// next waypoint for a unit at p heading to (gx,gz) on floor gf (0 = outside)
+function manNav(p,gx,gz,gf){const B=myTower.base,y=p.y-B;
+  for(const st of MST){if(p.x>st.x0-.15&&p.x<st.x1+.15&&Math.abs(p.z-st.zc)<1.1&&y>MFY[st.f]+.2&&y<MFY[st.f+1]-.05)return gf>st.f?{x:st.xt,z:st.zc}:{x:st.xb,z:st.zc};}
+  const uf=manFloor(p);if(uf===gf||uf<=1&&gf<=1){const rt=manRoute(p,gx,gz);return rt||{x:gx,z:gz,fin:1};}
+  if(gf>uf){if(uf===0){const rt=manRoute(p,MST[0].xb,MST[0].zc);return rt||{x:MST[0].xb,z:MST[0].zc};}
+    const st=MST[uf-1],at=Math.abs(p.z-st.zc)<.6&&Math.abs(p.x-st.xb)<1.9;return at?{x:st.xt,z:st.zc}:{x:st.xb,z:st.zc};}
+  const st=MST[uf-2],at=Math.abs(p.z-st.zc)<.6&&Math.abs(p.x-st.xt)<1.9;return at?{x:st.xb,z:st.zc}:{x:st.xt,z:st.zc};}
 const hallSlot=i=>{i=((i%100)+100)%100;return{x:-17.6+(i%10)*3.9+(Math.floor(i/10)%2)*.9,z:-10.9-Math.floor(i/10)*1.85};};
 let intr=[],intrT=25;
 function spawnIntruder(){const f=Math.random()<.5?0:1,x=rnd(-17,17),z=rnd(-28,-11.5);const u=makeGUnit('foot',f,x,z,rnd(0,PI*2));u.p.y=myTower.base+2.3;u.name=FAC[f].n+'の忍び込み兵';u.hp=u.max=150;u.inside=true;
@@ -1143,7 +1161,13 @@ function aideStep(dt){const L=myTower.ladder,tw=myTower;
     if(u.md!=='g'&&(!u.tw||!u.tw.alive)){u.md='g';u.p.y=groundAt(u.p.x,u.p.z+1.5,u.p.y);}
     let walk=0,mv=null;
     if(u.md==='g'){
-      let gx,gz;const car=u.bw&&!u.bwCar.dead?u.bwCar:null;if(up){gx=LT.x+(u.ai%3-1)*.5;gz=LT.z+.25;}else if(u.bw&&manUp){const s=hallSlot(u.ai-NAIDE);gx=s.x;gz=s.z;}else if(car){gx=car.p.x;gz=car.p.z;}else{const s=aideGroundSlot(u.ai);gx=s.x;gz=s.z;}{const rt=manRoute(u.p,gx,gz);if(rt){gx=rt.x;gz=rt.z;u.rtT=(u.rtT||0)+dt;if(u.rtT>12){u.rtT=0;if(inHall(u.p.x,u.p.z))u.p.set(rt.x,groundAt(rt.x,-.4,99),-.4);else u.p.set(rt.x,myTower.base+2.3,-12.5);u.v.set(0,0,0);}}else u.rtT=0;}
+      let gx,gz;const car=u.bw&&!u.bwCar.dead?u.bwCar:null;if(up){gx=LT.x+(u.ai%3-1)*.5;gz=LT.z+.25;}else if(u.bw&&manUp){const s=hallSlot(u.ai-NAIDE);gx=s.x;gz=s.z;}else if(car){gx=car.p.x;gz=car.p.z;}else{const s=aideGroundSlot(u.ai);gx=s.x;gz=s.z;}{let gf=!up&&inHall(gx,gz)?1:0;
+        if(manUp&&!up){if(u.bw){const k=u.ai-NAIDE,f=k%3+1,L=manSlots()[f],cnt=Math.ceil(NBG*BG_PER/3),s=L.length?L[Math.floor(((Math.floor(k/3)+.5)/cnt)*L.length)%L.length]:hallSlot(k);gf=f;gx=s.x;gz=s.z;}
+          else{gf=Math.max(1,manFloor(P.p));if(!okSpot(gx,gz,gf)){const s=nearSlot(gf,gx,gz);gx=s.x;gz=s.z;}}}
+        const fx=gx,fz=gz,wp=manNav(u.p,gx,gz,gf);gx=wp.x;gz=wp.z;
+        if(manUp&&!up||manFloor(u.p)>1){const far=Math.hypot(fx-u.p.x,fz-u.p.z)>1.5||manFloor(u.p)!==gf;u.rtT=far?(u.rtT||0)+dt:0;
+          if(u.rtT>(u.bw?18:12)){u.rtT=0;u.p.set(fx,gf?myTower.base+MFY[gf]:H(fx,fz),fz);if(!gf&&inHall(fx,fz))u.p.y=myTower.base+2.3;u.v.set(0,0,0);}}
+        else if(!wp.fin&&wp.x!==fx){u.rtT=(u.rtT||0)+dt;if(u.rtT>12){u.rtT=0;if(inHall(u.p.x,u.p.z))u.p.set(wp.x,groundAt(wp.x,-.4,99),-.4);else u.p.set(wp.x,myTower.base+2.3,-12.5);u.v.set(0,0,0);}}else u.rtT=0;}
       const d=Math.hypot(gx-u.p.x,gz-u.p.z);
       if(car&&!up&&!manUp&&d<3.2){remount(u);continue;}
       if(d>140&&!up){u.p.set(gx,H(gx,gz),gz);}
@@ -2485,7 +2509,7 @@ addEventListener('keydown',e=>{keys.add(e.code);if(state==='play'&&['ArrowUp','A
 addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyQ'){if(P.trig&&state==='play'&&!P.inHeli&&!P.inCar&&!P.inV&&!P.inZero&&!P.inRk&&LW[P.wi].throw)throwNow();P.trig=false;}});addEventListener('blur',()=>keys.clear());
 addEventListener('wheel',e=>{if(state!=='play'||!P.alive)return;setWeapon((P.wi+(e.deltaY>0?1:LW.length-1))%LW.length);},{passive:true});
 for(let i=0;i<4;i++)spawnAlly(i);spawnAllGround();spawnAllBGuards();clearIntr();spawnAllAides();spawnAllEShips();spawnAllAShips();spawnAllAF();spawnAllEAF();spawnBoss();refillDSold(true);refillSnipers(true);P.inHeli=false;P.inCar=false;P.inV=null;P.inZero=false;P.inRk=false;vm.visible=true;initZero();initGZero();initRocket();initHeli();initCar();for(const k in GVDEF)initGV(k);$('gvS').textContent='';P.p.set(0,myTower.top,0);P.mag=LW.map(w=>w.mag);P.res=LW.map(w=>w.res);buildVM(LW[0]);updHud();requestAnimationFrame(loop);
-window.G={startWave,get evs2(){return evs;},get enemies2(){return enemies;},get shieldN(){return shieldN;},DFIRE,fireBullet,myMansion,inMyMan,inHall,get intr(){return intr;},spawnIntruder,get bwalk(){return bwalk;},get aships(){return aships;},get eships(){return eships;},SEA,isSea,seaW,get VEHS(){return VEHS;},enterGV,ufvToggle,VPADS,get aides(){return aides;},aideStep,get aideUp(){return aideUp;},get eafs(){return eafs;},get marches(){return marches;},spawnMarch,get afs(){return afs;},get bguard(){return bguard;},guardSlot,fixGuns,get rocket(){return rocket;},initRocket,rkFly,RKPAD,DEBRIS,RW2,inRW2,get zero(){return zero;},get gzero(){return gzero;},initGZero,initPlane,zeroAI,zeroFly,zeroStep,RW,callVehicles,ownVehs,get VEHS(){return VEHS;},initGV,gvDrive,enterGV,exitGV,GVDEF,get car(){return car;},initCar,toggleVeh,carDrive,carStep,CPAD,get heli(){return heli;},initHeli,toggleHeli,heliFly,heliStep,HPAD,myGuards,get asnip(){return asnip;},refillSnipers,mansion,get dsold(){return dsold;},refillDSold,get demons(){return demons;},spawnDemon,demonStep,kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
+window.G={startWave,manSlots,manFloor,okSpot,MFY,get evs2(){return evs;},get enemies2(){return enemies;},get shieldN(){return shieldN;},DFIRE,fireBullet,myMansion,inMyMan,inHall,get intr(){return intr;},spawnIntruder,get bwalk(){return bwalk;},get aships(){return aships;},get eships(){return eships;},SEA,isSea,seaW,get VEHS(){return VEHS;},enterGV,ufvToggle,VPADS,get aides(){return aides;},aideStep,get aideUp(){return aideUp;},get eafs(){return eafs;},get marches(){return marches;},spawnMarch,get afs(){return afs;},get bguard(){return bguard;},guardSlot,fixGuns,get rocket(){return rocket;},initRocket,rkFly,RKPAD,DEBRIS,RW2,inRW2,get zero(){return zero;},get gzero(){return gzero;},initGZero,initPlane,zeroAI,zeroFly,zeroStep,RW,callVehicles,ownVehs,get VEHS(){return VEHS;},initGV,gvDrive,enterGV,exitGV,GVDEF,get car(){return car;},initCar,toggleVeh,carDrive,carStep,CPAD,get heli(){return heli;},initHeli,toggleHeli,heliFly,heliStep,HPAD,myGuards,get asnip(){return asnip;},refillSnipers,mansion,get dsold(){return dsold;},refillDSold,get demons(){return demons;},spawnDemon,demonStep,kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
 })();
 </script>
 </body>
