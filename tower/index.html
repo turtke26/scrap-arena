@@ -615,9 +615,9 @@ let eliteT=-1;
 let eliteLeft=0,eliteFac=0,eliteChk=0;const ELITE_TOTAL=1000,ELITE_MAXON=250;
 function spawnElite(n=50){const fac=eliteFac,F=FAC[fac],ang=rnd(0,PI*2);
   for(let i=0;i<n;i++){const cap=Math.random()<.1,e=spawnEnemy('ground',null,fac,{u:cap?'#2A2228':'#1C1C22',h:fac?'#2E9A3E':'#D02A22'});const a=ang+rnd(-.22,.22),d=rnd(105,135);
-    e.p.set(Math.sin(a)*d,0,Math.cos(a)*d-10);e.p.y=H(e.p.x,e.p.z);e.elite=1;e.raid=Math.random()<.6?'man':'tw';e.hp=(180+wave*12)*3*(cap?30:18);e.armor=.15;e.skill=1.6;e.gw=ALL[120];e.name=F.n+(cap?'の最強軍の隊長':'の最強軍の精鋭兵');}}
+    e.p.set(Math.sin(a)*d,0,Math.cos(a)*d-10);e.p.y=H(e.p.x,e.p.z);e.elite=1;e.raid=Math.random()<.6?'man':'tw';e.hp=(180+wave*12)*3*(cap?8:4);e.armor=.45;e.skill=1.1;e.name=F.n+(cap?'の最強軍の隊長':'の最強軍の精鋭兵');}}
 function eliteStep(dt){if(state!=='play')return;
-  if(eliteT>=0){const c0=Math.ceil(eliteT);eliteT-=dt;if(Math.ceil(eliteT)!==c0)updHud();if(eliteT<0){eliteLeft=ELITE_TOTAL;eliteFac=wave%2;eliteChk=0;const F=FAC[eliteFac];feed(`☠ ${F.n}の最強軍 ${ELITE_TOTAL}人が攻めてくる！（黒い制服・体力8倍）`);banner('敵の最強軍 1000人',`${F.n}の精鋭兵が次々に櫓と巨大屋敷へ押し寄せてくる！`);}}
+  if(eliteT>=0){const c0=Math.ceil(eliteT);eliteT-=dt;if(Math.ceil(eliteT)!==c0)updHud();if(eliteT<0){eliteLeft=ELITE_TOTAL;eliteFac=wave%2;eliteChk=0;const F=FAC[eliteFac];feed(`☠ ${F.n}の最強軍 ${ELITE_TOTAL}人が攻めてくる！（黒い制服・体力4倍）`);banner('敵の最強軍 1000人',`${F.n}の精鋭兵が次々に櫓と巨大屋敷へ押し寄せてくる！`);}}
   if(eliteLeft<=0)return;eliteChk-=dt;if(eliteChk>0)return;eliteChk=2;
   const on=enemies.reduce((c,e)=>c+(e.elite&&!e.dead?1:0),0),n=Math.min(50,eliteLeft,ELITE_MAXON-on);if(n<=0)return;spawnElite(n);eliteLeft-=n;updHud();
   if(eliteLeft<=0)feed(`${FAC[eliteFac].n}の最強軍 ${ELITE_TOTAL}人がすべて出撃した`);else if(on>0)feed(`最強軍の増援 ${n}人（残り ${eliteLeft}人）`);}
