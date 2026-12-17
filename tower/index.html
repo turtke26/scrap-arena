@@ -85,7 +85,7 @@ canvas{display:block;width:100%;height:100%}
   <div id="hit"></div>
   <div class="panel" id="tl">第 <span class="big" id="wave">1</span> 波 ・ 敵 <span class="big" id="left">0</span><div id="boss" style="font-size:13px;color:#F2C84A"></div></div>
   <div class="panel" id="tr">スコア <span class="big" id="score">0</span></div>
-  <div class="panel" id="bl"><div>体力 <b id="hp">200</b><span id="regen" style="color:#7AE07A;font-size:12px;display:none"></span><span style="color:#E8C060;font-size:12px;margin-left:6px">🛡 強化鎧（ダメージ80%減） ⛑ 兜（頭へのダメージさらに65%減）</span></div><div class="bar"><i id="hpf"></i></div>
+  <div class="panel" id="bl"><div>体力 <b id="hp">200</b><span id="regen" style="color:#7AE07A;font-size:12px;display:none"></span><span style="color:#E8C060;font-size:12px;margin-left:6px">🛡 強化鎧（ダメージ80%減） ⛑ 強化兜（頭へのダメージさらに90%減）</span></div><div class="bar"><i id="hpf"></i></div>
     <div style="margin-top:6px">自分のやぐら 耐久 <b id="tw">無敵</b></div><div class="bar"><i id="twf"></i></div><div style="margin-top:6px">扉 <b id="door">閉まっている</b></div><div id="allies"></div><div id="gal" style="margin-top:6px;font-size:12px;color:#9EC4F0"></div><div id="heliS" style="margin-top:4px;font-size:12px;color:#A8E8A0"></div><div id="carS" style="font-size:12px;color:#E8D8A0"></div><div id="gvS" style="font-size:12px;color:#F0C890"></div><div id="zeroS" style="font-size:12px;color:#C8E0F0"></div><div id="rkS" style="font-size:12px;color:#F0D8C8"></div></div>
   <div class="panel" id="br"><div id="wn">狙撃ライフル</div><div><span class="big" id="mag">5</span> / <span id="res">35</span></div></div>
   <div id="feed"></div><div id="msg"></div><div id="sub"></div><div id="hint"></div><div id="wbar"></div>
@@ -777,7 +777,7 @@ function hurt(c,amt,by,why,from){if(!aliveC(c)||state!=='play')return null;if(c.
   if(foe&&!by.dead&&!c.demon){c.tgt=by;c.see=true;c.seeT=.8;}return null;}
 function playerKill(e,z,how){kills++;let pts=e.veh?(e.kind==='tank'?400:150):100;const dist=Math.round(e.p.distanceTo(P.p));if(z==='head'){heads++;pts+=50;SND.head();}if(dist>80)pts+=dist-80;score+=pts;longest=Math.max(longest,dist);
   feed(`${how||''}${z==='head'?'ヘッドショット！ ':''}${e.name} を倒した ${dist}m +${pts}`);hitMark(true);updHud();}
-function hitChar(c,z,q,dmg,own,from,why){const d=dmg*ZM[z]*(c.isP||c.ally?.6:1)*(c.isP&&z==='head'?.35:1)*(c.armor||1);if(own.isP)hits++;if(c.veh){puff(q,'#FFD27A',5,2,.2);SND.thunk(q,.7);}else{puff(q,'#9A2A22',8,1.4,.5);SND.flesh(c.isP?1:clamp(1-c.p.distanceTo(P.p)/90,.08,1));}
+function hitChar(c,z,q,dmg,own,from,why){const d=dmg*ZM[z]*(c.isP||c.ally?.6:1)*(c.isP&&z==='head'?.1:1)*(c.armor||1);if(own.isP)hits++;if(c.veh){puff(q,'#FFD27A',5,2,.2);SND.thunk(q,.7);}else{puff(q,'#9A2A22',8,1.4,.5);SND.flesh(c.isP?1:clamp(1-c.p.distanceTo(P.p)/90,.08,1));}
   const r=hurt(c,d,own,why||`${ZN[z]}を撃たれた！`,from);if(own.isP&&!c.isP){if(r==='kill')playerKill(c,z);else if(aliveC(c))hitMark(false);}}
 function damageTower(tw,amt,by){if(!tw.alive||state!=='play'||tw.mine)return;if((tw.gold||tw.mansion)&&amt<20)return;tw.hp-=amt*(tw.mine?.4:tw.allyT?.5:tw.king?.1:tw.gold?.12:tw.mansion?.15:1);if(tw.mine)updHud();if(tw.hp<=0)collapse(tw,by);}
 function collapse(tw,by){tw.alive=false;tw.hp=0;for(const b of tw.boxes)b.dead=true;tw.fall=0;const a=rnd(0,PI*2);tw.ax.set(Math.cos(a),0,Math.sin(a));tw.av=.15;tw.ang=0;
