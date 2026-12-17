@@ -518,12 +518,16 @@ function raidSquads(dt){if(state!=='play')return;raidSqT-=dt;if(raidSqT>0)return
   feed(`${FAC[fac].n}の突撃隊 ${n}人が櫓と屋敷に攻め込んできた！`);}
 // ---- 敵の最強軍: 50 elite soldiers (black uniforms, faction helmets) storm the tower and mansion each wave ----
 let eliteT=-1;
-function spawnElite(){const fac=wave%2,F=FAC[fac],ang=rnd(0,PI*2);
-  for(let i=0;i<50;i++){const e=spawnEnemy('ground',null,fac,{u:i%10?'#1C1C22':'#2A2228',h:fac?'#2E9A3E':'#D02A22'});const a=ang+rnd(-.22,.22),d=rnd(105,135);
-    e.p.set(Math.sin(a)*d,0,Math.cos(a)*d-10);e.p.y=H(e.p.x,e.p.z);e.elite=1;e.raid=i%5<3?'man':'tw';e.hp=(180+wave*12)*3*8;e.armor=.25;e.skill=1.4;e.name=F.n+(i%10?'の最強軍の精鋭兵':'の最強軍の隊長');}
-  feed(`☠ ${F.n}の最強軍 50人が攻め込んできた！（黒い制服・体力8倍）`);banner('敵の最強軍 出現',`${F.n}の精鋭兵50人が櫓と巨大屋敷に向かってくる！`);}
-function eliteStep(dt){if(state!=='play'||eliteT<0)return;eliteT-=dt;if(eliteT<0)spawnElite();}
-function clearIntr(){eliteT=-1;raidSqT=20;for(const u of intr)scene.remove(u.root);intr=[];intrT=25;}
+let eliteLeft=0,eliteFac=0,eliteChk=0;const ELITE_TOTAL=1000,ELITE_MAXON=250;
+function spawnElite(n=50){const fac=eliteFac,F=FAC[fac],ang=rnd(0,PI*2);
+  for(let i=0;i<n;i++){const cap=Math.random()<.1,e=spawnEnemy('ground',null,fac,{u:cap?'#2A2228':'#1C1C22',h:fac?'#2E9A3E':'#D02A22'});const a=ang+rnd(-.22,.22),d=rnd(105,135);
+    e.p.set(Math.sin(a)*d,0,Math.cos(a)*d-10);e.p.y=H(e.p.x,e.p.z);e.elite=1;e.raid=Math.random()<.6?'man':'tw';e.hp=(180+wave*12)*3*8;e.armor=.25;e.skill=1.4;e.name=F.n+(cap?'の最強軍の隊長':'の最強軍の精鋭兵');}}
+function eliteStep(dt){if(state!=='play')return;
+  if(eliteT>=0){eliteT-=dt;if(eliteT<0){eliteLeft=ELITE_TOTAL;eliteFac=wave%2;eliteChk=0;const F=FAC[eliteFac];feed(`☠ ${F.n}の最強軍 ${ELITE_TOTAL}人が攻めてくる！（黒い制服・体力8倍）`);banner('敵の最強軍 1000人',`${F.n}の精鋭兵が次々に櫓と巨大屋敷へ押し寄せてくる！`);}}
+  if(eliteLeft<=0)return;eliteChk-=dt;if(eliteChk>0)return;eliteChk=2;
+  const on=enemies.reduce((c,e)=>c+(e.elite&&!e.dead?1:0),0),n=Math.min(50,eliteLeft,ELITE_MAXON-on);if(n<=0)return;spawnElite(n);eliteLeft-=n;
+  if(eliteLeft<=0)feed(`${FAC[eliteFac].n}の最強軍 ${ELITE_TOTAL}人がすべて出撃した`);else if(on>0)feed(`最強軍の増援 ${n}人（残り ${eliteLeft}人）`);}
+function clearIntr(){eliteT=-1;eliteLeft=0;raidSqT=20;for(const u of intr)scene.remove(u.root);intr=[];intrT=25;}
 function spawnDSoldier(){const a=rnd(-PI,PI),r=rnd(24,55),x=mansion.x+Math.sin(a)*r,z=mansion.z+Math.cos(a)*r;
   const u=makeGUnit('foot',4,x,z,rnd(0,PI*2));u.name='悪魔軍の兵';u.hp=u.max=130;u.skill=.8;u.home=V(mansion.x+12,0,mansion.z);u.homeR=110;
   const hornM=new T.MeshStandardMaterial({color:'#1A1210',roughness:.4});for(const sx of[-1,1]){const c=new T.Mesh(new T.ConeGeometry(.04,.2,6),hornM);c.position.set(sx*.11,.98,0);c.rotation.z=-sx*.5;u.a.up.add(c);}
@@ -584,7 +588,21 @@ const SPEC=[
   {kind:'flame',n:'火炎放射器',flame:1,dmg:9,range:15,rate:.06,mag:100,res:300,reload:3,spread:0,hip:0,move:0,zoom:60,auto:1,kick:0,vol:.3},
   {kind:'mega',n:'最強巨大無敵ロケット砲弾銃',rocket:1,mega:1,scale:3.6,vel:85,grav:.8,rate:1.6,mag:3,res:12,reload:3.2,spread:.001,hip:.006,move:.01,zoom:45,kick:.22,vol:1.8,ex:{dmg:1200,rad:18,twd:5000,safe:1}}];
 SPEC.forEach((w,i)=>ALL.push(Object.assign(w,{id:90+i,fam:9,tier:i})));
-const FAMN=[...FAMS.map(f=>f.n),'爆発・特殊'];
+// extra gun families (ids 101+, so saved loadouts keep working)
+const FAMS2=[
+  {k:'dmr',vk:'br',n:'選抜射手ライフル',dmg:75,vel:820,rate:.32,mag:15,res:90,reload:2.3,spread:.001,hip:.014,move:.022,zoom:22,pel:1,kick:.035,vol:1,tracer:.15},
+  {k:'carb',vk:'ar',n:'カービン',dmg:28,vel:650,rate:.075,mag:30,res:210,reload:1.7,spread:.0035,hip:.01,move:.014,zoom:46,auto:1,pel:1,kick:.011,vol:.8,tracer:.3},
+  {k:'pdw',vk:'smg',n:'個人防衛火器',dmg:17,vel:500,rate:.045,mag:50,res:300,reload:2,spread:.006,hip:.009,move:.01,zoom:52,auto:1,pel:1,kick:.007,vol:.65,tracer:.3},
+  {k:'mpist',vk:'pistol',n:'マシンピストル',dmg:16,vel:350,rate:.05,mag:20,res:160,reload:1.3,spread:.008,hip:.01,move:.01,zoom:55,auto:1,pel:1,kick:.012,vol:.65,tracer:.2},
+  {k:'asg',vk:'sg',n:'連射散弾銃',dmg:13,vel:400,rate:.26,mag:20,res:100,reload:3,spread:.05,hip:.01,move:.015,zoom:55,auto:1,pel:8,kick:.05,vol:1.1,tracer:.1},
+  {k:'hmg',vk:'lmg',n:'重機関銃',dmg:58,vel:850,rate:.1,mag:150,res:450,reload:5,spread:.004,hip:.02,move:.045,zoom:42,auto:1,pel:1,kick:.022,vol:1.3,tracer:.5,twd:3},
+  {k:'hinawa',n:'火縄銃',dmg:180,vel:420,rate:2.5,mag:1,res:40,reload:4,spread:.0025,hip:.015,move:.03,zoom:40,pel:1,kick:.12,vol:1.6,tracer:0},
+  {k:'laser',n:'レーザー銃',dmg:24,vel:5000,nograv:1,rate:.07,mag:60,res:360,reload:2.5,spread:.0012,hip:.008,move:.01,zoom:40,auto:1,pel:1,kick:.004,vol:.5,tracer:1},
+  {k:'plasma',n:'プラズマ砲',dmg:0,vel:140,grav:0,rate:.35,mag:12,res:60,reload:2.6,spread:.002,hip:.01,move:.015,zoom:45,pel:1,kick:.05,vol:1,ex:{dmg:140,rad:4.5,twd:250}}];
+FAMS2.forEach((f,fi)=>PREF.forEach(([pn,m],ti)=>{const w=Object.assign({},f,{id:ALL.length,fam:10+fi,tier:ti,kind:f.k,n:pn+f.n});
+  for(const k in m){if(k==='gold'||k==='notr'||w[k]==null)continue;w[k]=w[k]*m[k];}if(m.notr){w.tracer=0;w.quiet=1;}if(m.gold)w.gold=1;if(w.ex)w.ex=Object.assign({},w.ex,{dmg:Math.round(w.ex.dmg*(m.dmg||1))});
+  w.mag=Math.max(1,Math.round(w.mag));w.res=Math.round(w.res);w.dmg=Math.round(w.dmg);ALL.push(w);}));
+const FAMN=[...FAMS.map(f=>f.n),'爆発・特殊',...FAMS2.map(f=>f.n)];
 const DEF_LOAD=[50,30,70,0,80,60,90,92,94,98];
 let LOAD=store.get('load',null);if(!Array.isArray(LOAD)||!LOAD.length||LOAD.length>10||LOAD.some(i=>!ALL[i])||new Set(LOAD).size!==LOAD.length)LOAD=DEF_LOAD.slice();
 let LW=LOAD.map(i=>ALL[i]);
@@ -644,7 +662,7 @@ const vm=new T.Group();cam.add(vm);let VMS=null;
 function buildVM(w){while(vm.children.length)vm.remove(vm.children[0]);const M=(c,r=.5,m=0,em)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:em||'#000000'}),metal=M('#2A2C30',.35,.7),wood=M('#6A4628',.7),skin=M('#C9A07A',.6),olive=M('#4E5A36',.6),
     gold=M('#E2B13C',.3,.55,'#3A2600'),bm=w.gold?gold:metal,wd=w.gold?M('#3A2418',.5):wood,glow=M('#7FD8FF',.3,0,'#3FA8FF'),red=M('#C83020',.5,0,'#A01808');
   const add=(geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);vm.add(m);return m;},bx=(a,b,c,mat,x,y,z)=>add(new T.BoxGeometry(a,b,c),mat,x,y,z),cy=(r,len,mat,x,y,z,r2)=>add(new T.CylinderGeometry(r,r2||r,len,12).rotateX(PI/2),mat,x,y,z);
-  let mz=-.6,spin=null;vm.position.set(.17,-.19,-.42);const K=w.kind;
+  let mz=-.6,spin=null;vm.position.set(.17,-.19,-.42);const K=w.vk||w.kind;
   if(K==='pistol'){vm.position.set(.15,-.16,-.38);bx(.04,.06,.22,bm,0,.02,-.06);bx(.035,.12,.06,bm,0,-.06,.03).rotation.x=.25;mz=-.18;}
   if(K==='magnum'){vm.position.set(.15,-.16,-.38);bx(.04,.07,.14,bm,0,.02,0);cy(.034,.07,bm,0,.02,-.05);cy(.013,.22,bm,0,.035,-.19);bx(.012,.03,.2,bm,0,.06,-.17);bx(.038,.13,.06,wd,0,-.07,.05).rotation.x=.3;mz=-.31;}
   if(K==='smg'){bx(.055,.08,.3,bm,0,0,0);cy(.012,.16,bm,0,.02,-.23);bx(.035,.22,.05,bm,0,-.14,-.06);bx(.02,.03,.22,bm,0,0,.25);bx(.04,.1,.05,bm,0,-.06,.09).rotation.x=.3;mz=-.32;}
@@ -669,8 +687,11 @@ function buildVM(w){while(vm.children.length)vm.remove(vm.children[0]);const M=(
     cy(.05,.03,metal,0,0,-.5);mz=-.62;}
   if(K==='rail'){bx(.07,.09,.55,M('#1A1C22',.3,.6),0,0,.05);for(const s of[-1,1])bx(.018,.018,.75,glow,0,.025+s*.035,-.4);for(let i=0;i<4;i++)add(new T.TorusGeometry(.05,.008,6,16),gold,0,.025,-.2-i*.13);cy(.026,.26,metal,0,.1,0);bx(.05,.14,.07,metal,0,-.11,-.02).rotation.x=.2;mz=-.82;}
   if(K==='flame'){vm.position.set(.19,-.2,-.42);for(const s of[-1,1])cy(.04,.3,M('#8A2A1E',.5,.2),s*.045,-.1,.05);cy(.018,.5,metal,0,.02,-.32);bx(.05,.08,.25,metal,0,0,0);add(new T.SphereGeometry(.012,8,6),M('#FF9A30',.5,0,'#FF7A10'),0,-.01,-.6);mz=-.6;}
+  if(K==='hinawa'){const brass=M('#B08A3A',.35,.6);bx(.05,.075,.75,wd,0,-.01,0);cy(.014,.8,bm,0,.035,-.62);for(let i=0;i<3;i++)cy(.03,.025,brass,0,.01,-.15-i*.2);bx(.04,.1,.16,wd,0,-.06,.3).rotation.x=-.25;bx(.02,.03,.05,brass,.03,.04,.05);add(new T.SphereGeometry(.01,6,5),red,.03,.075,.06);mz=-1.03;}
+  if(K==='laser'){const wh=M('#E6E8EE',.3,.3);bx(.07,.1,.45,wh,0,0,0);cy(.02,.3,metal,0,.02,-.36);bx(.075,.015,.36,red,0,.045,0);add(new T.SphereGeometry(.022,10,8),red,0,.02,-.52);bx(.05,.14,.07,wh,0,-.11,-.02).rotation.x=.2;cy(.024,.2,metal,0,.09,.02);mz=-.55;}
+  if(K==='plasma'){const pc=M('#2A2440',.4,.5),pg=M('#B060FF',.3,0,'#8030FF');bx(.09,.12,.42,pc,0,0,.02);cy(.045,.36,pc,0,.02,-.36);for(let i=0;i<3;i++)add(new T.TorusGeometry(.055,.012,6,16),pg,0,.02,-.24-i*.1);add(new T.SphereGeometry(.03,10,8),pg,0,.02,-.55);bx(.03,.03,.3,pg,0,.075,0);bx(.05,.14,.07,pc,0,-.12,-.02).rotation.x=.2;mz=-.58;}
   if(K!=='gren')bx(.065,.085,.1,skin,0,-.07,.1);else bx(.08,.07,.1,skin,0,-.06,.03);
-  const fl=new T.Mesh(new T.IcosahedronGeometry(w.flame?.09:.05,0),new T.MeshBasicMaterial({color:K==='rail'?'#9FE4FF':w.flame?'#FF8A2A':'#FFD27A'}));fl.position.set(0,.02,mz);fl.visible=false;vm.add(fl);
+  const fl=new T.Mesh(new T.IcosahedronGeometry(w.flame?.09:.05,0),new T.MeshBasicMaterial({color:K==='rail'?'#9FE4FF':K==='laser'?'#FF5050':K==='plasma'?'#C080FF':w.flame?'#FF8A2A':'#FFD27A'}));fl.position.set(0,.02,mz);fl.visible=false;vm.add(fl);
   VMS={fl,y:vm.position.y,z:vm.position.z,x:vm.position.x,spin};}
 
 /* ================= particles / fx ================= */
@@ -770,7 +791,7 @@ function explode(q,own,dmg,rad,twd,safe){const qIn=inHall(q.x,q.z)&&q.y<myTower.
 const RKT=new T.Mesh(new T.CylinderGeometry(.05,.05,.5,8).rotateX(PI/2),new T.MeshStandardMaterial({color:'#4E5A36',roughness:.6}));
 const GLM=new T.Mesh(new T.SphereGeometry(.06,10,8),new T.MeshStandardMaterial({color:'#5A5A40',roughness:.6}));
 function fireBullet(from,dir,w,own,tgt){const b={p:from.clone(),v:dir.clone().multiplyScalar(w.vel),own,dmg:w.dmg,t:0,start:from.clone(),ex:w.ex||null,rocket:!!w.rocket,grav:w.grav!=null?w.grav:w.nograv?0:9.8,drag:w.ex||w.nograv?0:.08,
-    twd:w.twd||1,pierce:w.pierce||0,hitS:null,homing:tgt||null,near:false,col:w.kind==='rail'?'#7FD8FF':own.isP?'#FFE8A0':'#FF8A50',tr:own.isP?Math.random()<(w.tracer||0):Math.random()<.5};
+    twd:w.twd||1,pierce:w.pierce||0,hitS:null,homing:tgt||null,near:false,col:w.kind==='rail'?'#7FD8FF':w.kind==='laser'?'#FF3A3A':w.kind==='plasma'?'#C070FF':own.isP?'#FFE8A0':'#FF8A50',tr:own.isP?Math.random()<(w.tracer||0):Math.random()<.5};
   if(b.ex){b.m=(b.rocket?RKT:GLM).clone();b.m.scale.setScalar(w.scale||(w.big?1.4:1));if(w.mega){b.mega=1;b.m.material=GOLDB;}b.m.position.copy(from);scene.add(b.m);}bullets.push(b);}
 function bulletStep(b,dt){b.t+=dt;const a=b.p.clone();b.v.y-=b.grav*dt;if(b.drag)b.v.multiplyScalar(1-b.drag*dt);
   if(b.homing){const e=b.homing;if(e.dead)b.homing=null;else if(b.t>.12){const tp=e.p.clone();tp.y+=.9*(e.ch||1);const sp=b.v.length();b.v.lerp(tp.sub(b.p).normalize().multiplyScalar(sp),Math.min(1,dt*3)).setLength(sp);}}
@@ -958,6 +979,30 @@ function debrisStep(dt){for(let i=DEBRIS.length-1;i>=0;i--){const d=DEBRIS[i],u=
 function fixGuns(v){if(!v||!v.wp||!v.gunLost)return;for(const g of v.wp.guns)g.visible=true;v.gunLost=false;v.gt1=v.gt2=0;}
 function gunMsg(v){if(state==='play'&&(v.gmT||0)<performance.now()-1500){v.gmT=performance.now();feed('銃が取れていて撃てない！（波をクリアすると直る）');}}
 function vWearAll(dt){for(const v of fighters())if(v.veh&&!v.demon&&!v.isP)vWear(v,dt);debrisStep(dt);}
+/* ---- vehicle-vs-vehicle crashes: on the ground or in the air, both are wrecked and blown away ---- */
+let CRASHED=[],crashN=0,airCD=0;const vRoot=v=>v.m&&v.m.g||v.root||v.g||null;
+function crashWreck(v,q,away,pv){const root=vRoot(v);v.wburst=1;hurt(v,(v.max||v.hp||1)*50+1e5,null,'衝突して大破した',q);if(!v.dead)return;
+  if(root&&root.parent&&root.visible){const keepV=v.v;v.v=V(pv.x+away.x*rnd(6,11),pv.y,pv.z+away.z*rnd(6,11));detachPart(v,root,root,rnd(1.8,2.6));v.v=keepV;
+    const d=DEBRIS[DEBRIS.length-1];if(d){d.userData.r=.25;d.userData.hulk=1;d.userData.av.multiplyScalar(.45);d.userData.dv.addScaledVector(away,rnd(4,9));}root.visible=true;CRASHED.push({v,root,s:root.scale.clone()});root.scale.setScalar(1e-4);}
+  if(v===car&&P.inCar||v===P.inV||v===heli&&P.inHeli||v===P.inZero||v===rocket&&P.inRk)hurt(P,70,null,'乗り物が衝突して大破した！',q);}
+function crashStep(dt){
+  for(let i=CRASHED.length-1;i>=0;i--){const c=CRASHED[i];if(!c.v.dead||vRoot(c.v)!==c.root||!c.root.parent){c.root.scale.copy(c.s);CRASHED.splice(i,1);}else c.root.scale.setScalar(1e-4);}
+  if(state!=='play'||dt<=0)return;airCD-=dt;const L=[],G2=new Map(),CS=16;
+  for(const c of fighters()){if(!c.veh||c.demon||c.isP||c.dead)continue;const p=c.p;let vx=0,vy=0,vz=0,ok=c._cx!=null;
+    if(ok){vx=(p.x-c._cx)/dt;vy=(p.y-c._cy)/dt;vz=(p.z-c._cz)/dt;const air=c.af||c.plane||c.rk||c.kind==='heli',vm=air?260:60;if(vx*vx+vy*vy+vz*vz>vm*vm)ok=false;}c._cx=p.x;c._cy=p.y;c._cz=p.z;if(!ok)continue;
+    const e={c,vx,vy,vz,r:c.af?1.2:(c.vr||2)*.85,y0:c.af?p.y-.8:p.y,y1:c.af?p.y+.8:p.y+(c.vh||2)},k=Math.floor(p.x/CS)+','+Math.floor(p.z/CS);L.push(e);if(!G2.has(k))G2.set(k,[]);G2.get(k).push(e);}
+  for(const a of L){if(a.c.dead)continue;const gx=Math.floor(a.c.p.x/CS),gz=Math.floor(a.c.p.z/CS);
+    for(let ix=-1;ix<=1;ix++)for(let iz=-1;iz<=1;iz++){const cell=G2.get((gx+ix)+','+(gz+iz));if(!cell)continue;
+      for(const b of cell){if(b===a||b.c.dead||a.c.dead)continue;if(a.c.guard&&b.c.guard&&a.c.esc&&b.c.esc)continue;
+        const dx=a.c.p.x-b.c.p.x,dz=a.c.p.z-b.c.p.z,dh=Math.hypot(dx,dz);if(dh>a.r+b.r||a.y1<b.y0||b.y1<a.y0)continue;
+        const nx=dh>1e-3?dx/dh:1,nz=dh>1e-3?dz/dh:0,rvx=a.vx-b.vx,rvy=a.vy-b.vy,rvz=a.vz-b.vz,close=-(rvx*nx+rvz*nz),rel=Math.hypot(rvx,rvy,rvz);
+        if(close<7)continue;if(a.c.af&&b.c.af){if(airCD>0)continue;airCD=8;}
+        const q=V((a.c.p.x+b.c.p.x)/2,Math.max(a.y0,b.y0)+Math.min(a.y1-a.y0,b.y1-b.y0)*.5,(a.c.p.z+b.c.p.z)/2);
+        SND.boom(q);SND.crash&&SND.crash(q);puff(q,'#FF8A2A',60,9,.9,4,2.5);puff(q,'#FFD27A',30,5,.4,6,1);puff(q,'#3A3A36',40,5,2.6,4.5,-1.5);
+        crashWreck(a.c,q,V(nx,0,nz),V(a.vx*.4,Math.max(0,a.vy)*.4,a.vz*.4));crashWreck(b.c,q,V(-nx,0,-nz),V(b.vx*.4,Math.max(0,b.vy)*.4,b.vz*.4));
+        explode(q,null,160,10,400);crashN++;
+        const pv=[car,P.inV,heli,P.inZero,rocket].includes(a.c)||[car,P.inV,heli,P.inZero,rocket].includes(b.c);
+        feed(`💥 ${a.c.name||'乗り物'} と ${b.c.name||'乗り物'} が衝突して大破した！`);if(pv&&(P.inCar||P.inV||P.inHeli||P.inZero||P.inRk))banner('衝突！','乗り物が大破して吹っ飛んだ！');}}}}
 const GRIFLE=Object.assign({},ALL[38]),GMG=Object.assign({},ALL[80],{dmg:24}),TSHELL={vel:150,grav:2,rocket:1,ex:{dmg:230,rad:6.5,twd:350},dmg:0,tracer:0},TSHELL_E={vel:150,grav:2,rocket:1,ex:{dmg:100,rad:5.5,twd:300},dmg:0,tracer:0};
 function vehMats(f){const M=(c,r=.7,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});return{body:M(['#4A3E2C','#2F3F26','#3A4A2A'][f],.55,.35),dark:M('#1A1B18',.9,.2),metal:M('#2A2C30',.4,.6),blue:M(['#B02A20','#3A8A2A','#1E4AA0'][f],.5,.2),star:M(f===2?'#F2F2EA':'#151515',.6),glass:M('#9AB4C4',.15,.3)};}
 const VMATS=[vehMats(0),vehMats(1),vehMats(2)];
@@ -2434,7 +2479,7 @@ function toggleShadows(){SHADOWS=!SHADOWS;R.shadowMap.enabled=SHADOWS;scene.trav
 function soldierLod(a){const c=a.root.clone(true);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);c.traverse(o=>{if(o!==c&&!o.isMesh)o.visible=true;});bakeDeep(c);const g=new T.Group();for(const o of [...c.children])if(o.isMesh)g.add(o);g.visible=false;a.root.add(g);a.lod=g;}
 function step(dt){time+=dt;cullStep(dt);FCACHE=null;FG=null;
   if(state==='play'){if(P.alive){if(P.inRk)rkFly(dt);else if(P.inZero)zeroFly(dt);else if(P.inHeli)heliFly(dt);else if(P.inCar)carDrive(dt);else if(P.inV)gvDrive(dt);else playerStep(dt);}
-    if(!enemies.some(e=>!e.dead)&&!evs.some(u=>!u.dead)){waveT+=dt;if(waveT>4&&P.alive){P.hp=Math.min(PMAX,P.hp+70);LW.forEach((w,i)=>{if(w.throw)P.mag[i]=Math.min(w.mag+2,P.mag[i]+2);else P.res[i]=Math.min(Math.round(w.res*(w.ex?2:1.8)),P.res[i]+Math.max(1,Math.round(w.res*(w.ex?.25:.4))));});
+    if(!enemies.some(e=>!e.dead)&&!evs.some(u=>!u.dead)&&eliteLeft<=0&&eliteT<0){waveT+=dt;if(waveT>4&&P.alive){P.hp=Math.min(PMAX,P.hp+70);LW.forEach((w,i)=>{if(w.throw)P.mag[i]=Math.min(w.mag+2,P.mag[i]+2);else P.res[i]=Math.min(Math.round(w.res*(w.ex?2:1.8)),P.res[i]+Math.max(1,Math.round(w.res*(w.ex?.25:.4))));});
         if(myTower.alive)myTower.hp=Math.min(myTower.max,myTower.hp+400);score+=wave*100;feed(`第${wave}波 クリア +${wave*100}（体力・弾・やぐら回復）`);{const d=myTower.door;if(d&&myTower.alive){if(d.broken){resetDoor();feed('扉を修理した');}else d.hp=d.max;}}
         refillBGuards();refillAides();refillEShips();refillAShips();refillAF();refillEAF();{let n=0;gallies.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnGround(u.gk||u.kind,i);n++;}else if(!u.veh)u.hp=u.max;});if(n)feed(`援軍：地上の仲間 ${n} が到着`);}
         if(heli){if(heli.dead&&!P.inHeli){initHeli();feed('ビッグヘリがヘリポートに再配備された');}else if(!heli.dead){heli.hp=Math.min(heli.max,heli.hp+heli.max*.35);heli.rk=38;}}
@@ -2450,7 +2495,7 @@ function step(dt){time+=dt;cullStep(dt);FCACHE=null;FG=null;
   grenStep(dt);
   for(const e of allies)enemyStep(e,dt);
   for(const e of asnip)enemyStep(e,dt);
-  for(const pl of planes())zeroStep(pl,dt);rkStep(dt);vWearAll(dt);heliStep(dt);carStep(dt);for(const v of VEHS)gvStep(v,dt);
+  for(const pl of planes())zeroStep(pl,dt);rkStep(dt);vWearAll(dt);crashStep(dt);heliStep(dt);carStep(dt);for(const v of VEHS)gvStep(v,dt);
   for(const u of gallies)gStep(u,dt);for(const u of bguard){gStep(u,dt);if(u.riders){u.root.updateMatrixWorld();gzCrew(u,dt,u.riders);}}aideStep(dt);eshipStep(dt);afStep(dt);marchStep(dt);
   for(const u of evs)gStep(u,dt);
   for(const e of boss)enemyStep(e,dt);
@@ -2522,7 +2567,7 @@ addEventListener('keydown',e=>{keys.add(e.code);if(state==='play'&&['ArrowUp','A
 addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyQ'){if(P.trig&&state==='play'&&!P.inHeli&&!P.inCar&&!P.inV&&!P.inZero&&!P.inRk&&LW[P.wi].throw)throwNow();P.trig=false;}});addEventListener('blur',()=>keys.clear());
 addEventListener('wheel',e=>{if(state!=='play'||!P.alive)return;setWeapon((P.wi+(e.deltaY>0?1:LW.length-1))%LW.length);},{passive:true});
 for(let i=0;i<4;i++)spawnAlly(i);spawnAllGround();spawnAllBGuards();clearIntr();spawnAllAides();spawnAllEShips();spawnAllAShips();spawnAllAF();spawnAllEAF();spawnBoss();refillDSold(true);refillSnipers(true);P.inHeli=false;P.inCar=false;P.inV=null;P.inZero=false;P.inRk=false;vm.visible=true;initZero();initGZero();initRocket();initHeli();initCar();for(const k in GVDEF)initGV(k);$('gvS').textContent='';P.p.set(0,myTower.top,0);P.mag=LW.map(w=>w.mag);P.res=LW.map(w=>w.res);buildVM(LW[0]);updHud();requestAnimationFrame(loop);
-window.G={startWave,spawnElite,manNav,manSlots,manFloor,okSpot,MFY,get evs2(){return evs;},get enemies2(){return enemies;},get shieldN(){return shieldN;},DFIRE,fireBullet,myMansion,inMyMan,inHall,get intr(){return intr;},spawnIntruder,get bwalk(){return bwalk;},get aships(){return aships;},get eships(){return eships;},SEA,isSea,seaW,get VEHS(){return VEHS;},enterGV,ufvToggle,VPADS,get aides(){return aides;},aideStep,get aideUp(){return aideUp;},get eafs(){return eafs;},get marches(){return marches;},spawnMarch,get afs(){return afs;},get bguard(){return bguard;},guardSlot,fixGuns,get rocket(){return rocket;},initRocket,rkFly,RKPAD,DEBRIS,RW2,inRW2,get zero(){return zero;},get gzero(){return gzero;},initGZero,initPlane,zeroAI,zeroFly,zeroStep,RW,callVehicles,ownVehs,get VEHS(){return VEHS;},initGV,gvDrive,enterGV,exitGV,GVDEF,get car(){return car;},initCar,toggleVeh,carDrive,carStep,CPAD,get heli(){return heli;},initHeli,toggleHeli,heliFly,heliStep,HPAD,myGuards,get asnip(){return asnip;},refillSnipers,mansion,get dsold(){return dsold;},refillDSold,get demons(){return demons;},spawnDemon,demonStep,kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
+window.G={crashStep,get crashN(){return crashN;},get CRASHED(){return CRASHED;},get eliteLeft(){return eliteLeft;},startWave,spawnElite,manNav,manSlots,manFloor,okSpot,MFY,get evs2(){return evs;},get enemies2(){return enemies;},get shieldN(){return shieldN;},DFIRE,fireBullet,myMansion,inMyMan,inHall,get intr(){return intr;},spawnIntruder,get bwalk(){return bwalk;},get aships(){return aships;},get eships(){return eships;},SEA,isSea,seaW,get VEHS(){return VEHS;},enterGV,ufvToggle,VPADS,get aides(){return aides;},aideStep,get aideUp(){return aideUp;},get eafs(){return eafs;},get marches(){return marches;},spawnMarch,get afs(){return afs;},get bguard(){return bguard;},guardSlot,fixGuns,get rocket(){return rocket;},initRocket,rkFly,RKPAD,DEBRIS,RW2,inRW2,get zero(){return zero;},get gzero(){return gzero;},initGZero,initPlane,zeroAI,zeroFly,zeroStep,RW,callVehicles,ownVehs,get VEHS(){return VEHS;},initGV,gvDrive,enterGV,exitGV,GVDEF,get car(){return car;},initCar,toggleVeh,carDrive,carStep,CPAD,get heli(){return heli;},initHeli,toggleHeli,heliFly,heliStep,HPAD,myGuards,get asnip(){return asnip;},refillSnipers,mansion,get dsold(){return dsold;},refillDSold,get demons(){return demons;},spawnDemon,demonStep,kingTower,kingGuards,BOSSES,guardTowers,addWaveTowers,goldTower,get boss(){return boss;},spawnBoss,get evs(){return evs;},get gallies(){return gallies;},gStep,get allies(){return allies;},spawnAlly,enemyShoot,FAC,pickTarget,spawnEnemy,setDoor,damageDoor,doorCenter,ALL,get LW(){return LW;},get LOAD(){return LOAD;},set LOAD(v){LOAD=v;},buildVM,drawLoad,P,step,start,resetGame,shoot,reload,setWeapon,throwNow,keys,R,scene,cam,get enemies(){return enemies;},get bullets(){return bullets;},get state(){return state;},set state(v){state=v;},get score(){return score;},get kills(){return kills;},get wave(){return wave;},towers,myTower,explode,collapse,H,rayStatic,zoneOf,eye};
 })();
 </script>
 </body>
