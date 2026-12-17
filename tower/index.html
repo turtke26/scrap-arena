@@ -720,7 +720,7 @@ let msgT=0;function banner(a,b=''){$('msg').textContent=a;$('sub').textContent=b
 function feed(t){const d=document.createElement('div');d.textContent=t;$('feed').prepend(d);setTimeout(()=>d.remove(),5000);while($('feed').children.length>6)$('feed').lastChild.remove();}
 let hitT=0;function hitMark(k){$('hit').className=k?'kill':'';$('hit').style.opacity=1;hitT=.25;}
 function dmgDir(from){const i=document.createElement('i');const a=Math.atan2(from.x-P.p.x,from.z-P.p.z)-P.yaw;i.style.transform=`rotate(${-a*180/PI+180}deg)`;$('dmg').appendChild(i);setTimeout(()=>i.style.opacity=0,300);setTimeout(()=>i.remove(),1300);}
-function updHud(){const w=LW[P.wi];$('boss').innerHTML=boss.filter(b=>b.leader).map(L=>L.dead?`★ ${L.name} 撃破！`:`★ ${L.name}（${L.B.where}） 体力 ${Math.ceil(L.hp/L.max*100)}%　護衛 ${boss.filter(b=>!b.leader&&!b.dead&&b.B===L.B).length}`).join('<br>')+`<br><span style="color:#FF6A4A">☠ 悪魔の大屋敷 ${mansion.alive?Math.ceil(mansion.hp/mansion.max*100)+'%':'崩壊'}　悪魔軍 ${dsold.filter(u=>!u.dead).length} 人</span>`+demons.filter(d=>!d.dead).map(d=>`<br><span style="color:#FF6A4A">☠ 大戦争悪魔 体力 ${Math.ceil(d.hp/d.max*100)}%</span>`).join('');$('gal').textContent=`最強側近兵 ${aideAlive()}人 ・ 自分の海軍 ${ashipAlive()}隻 ・ 敵の戦艦 ${eshipAlive()}隻 ・ 敵の空軍 ${eafAlive()*2}人（${eafAlive()}機） ・ 空軍保護隊 ${afAlive()*2}人（${afAlive()}機） ・ 保護兵 ${bgAlive()*BG_PER}人（車${bgAlive()}台） ・ 地上の仲間 歩兵${gCount('foot')} ジープ${gCount('jeep')} 戦車${gCount('tank')} ・ スナイパー隊 ${asnip.filter(e=>!e.dead).length} ・ 守り櫓 ${myGuards.filter(t=>t.alive).length}/4`;$('allies').innerHTML=allies.map(a=>`<div class="al${a.dead?' dead':''}"><span>${ANAME[a.slot]}・${ASHORT[a.wk]}</span><i><b style="width:${a.dead?0:Math.max(0,a.hp/a.max*100)}%"></b></i></div>`).join('');{const d=myTower.door;if(d)$('door').textContent=!myTower.alive||d.broken?'こわれた':(d.open?'開いている':'閉まっている')+' '+Math.ceil(d.hp/d.max*100)+'%';}$('hp').textContent=Math.max(0,Math.ceil(P.hp));$('hpf').style.width=Math.max(0,P.hp/PMAX*100)+'%';const tp=Math.max(0,Math.round(myTower.hp/myTower.max*100));$('tw').textContent=myTower.alive?'無敵':tp+'%';$('twf').style.width=tp+'%';
+function updHud(){const w=LW[P.wi];$('boss').innerHTML=boss.filter(b=>b.leader).map(L=>L.dead?`★ ${L.name} 撃破！`:`★ ${L.name}（${L.B.where}） 体力 ${Math.ceil(L.hp/L.max*100)}%　護衛 ${boss.filter(b=>!b.leader&&!b.dead&&b.B===L.B).length}`).join('<br>')+`<br><span style="color:#FF6A4A">☠ 悪魔の大屋敷 ${mansion.alive?Math.ceil(mansion.hp/mansion.max*100)+'%':'崩壊'}　悪魔軍 ${dsold.filter(u=>!u.dead).length} 人</span>`+demons.filter(d=>!d.dead).map(d=>`<br><span style="color:#FF6A4A">☠ 大戦争悪魔 体力 ${Math.ceil(d.hp/d.max*100)}%</span>`).join('');$('gal').textContent=`最強側近兵 ${aideAlive()}人 ・ 自分の海軍 ${ashipAlive()}隻 ・ 敵の戦艦 ${eshipAlive()}隻 ・ 敵の空軍 ${eafAlive()*2}人（${eafAlive()}機） ・ 空軍保護隊 ${afAlive()*2}人（${afAlive()}機） ・ 保護兵 ${bgAlive()*BG_PER}人（車${bgAlive()}台） ・ 地上の仲間 歩兵${gCount('foot')} ロケラン兵${gCount('rpg')} ジープ${gCount('jeep')} 戦車${gCount('tank')} ・ スナイパー隊 ${asnip.filter(e=>!e.dead).length} ・ 守り櫓 ${myGuards.filter(t=>t.alive).length}/4`;$('allies').innerHTML=allies.map(a=>`<div class="al${a.dead?' dead':''}"><span>${ANAME[a.slot]}・${ASHORT[a.wk]}</span><i><b style="width:${a.dead?0:Math.max(0,a.hp/a.max*100)}%"></b></i></div>`).join('');{const d=myTower.door;if(d)$('door').textContent=!myTower.alive||d.broken?'こわれた':(d.open?'開いている':'閉まっている')+' '+Math.ceil(d.hp/d.max*100)+'%';}$('hp').textContent=Math.max(0,Math.ceil(P.hp));$('hpf').style.width=Math.max(0,P.hp/PMAX*100)+'%';const tp=Math.max(0,Math.round(myTower.hp/myTower.max*100));$('tw').textContent=myTower.alive?'無敵':tp+'%';$('twf').style.width=tp+'%';
   $('wn').textContent=w.n+(P.reloadT>0?' （リロード中）':'');$('mag').textContent=P.mag[P.wi];$('res').textContent=w.throw?'-':P.res[P.wi];$('score').textContent=score;$('wave').textContent=wave;$('left').textContent=enemies.filter(e=>!e.dead).length+evs.filter(u=>!u.dead).length;
   $('wbar').innerHTML=LW.map((x,i)=>`<div class="${i===P.wi?'on':''}${x.gold?' leg':''}"><b>${(i+1)%10}</b><span class="nm">${x.n} </span>${P.mag[i]}${x.throw?'':'/'+P.res[i]}</div>`).join('');}
 
@@ -914,7 +914,7 @@ function enemyStep(e,dt){const a=e.a;
 
 /* ================= ground allies: infantry, jeeps, tanks ================= */
 let gallies=[],evs=[],bguard=[],afs=[],eafs=[];const NAF=25,NEAF=50;const NBG=25,BG_PER=4;
-const GCOMP=[...Array(30).fill('foot'),...Array(8).fill('jeep'),...Array(4).fill('tank')];
+const GCOMP=[...Array(30).fill('foot'),...Array(100).fill('rpg'),...Array(8).fill('jeep'),...Array(4).fill('tank')];
 const BURNT=new T.MeshStandardMaterial({color:'#1C1B18',roughness:1});
 /* ---- vehicle wear: parts and tyres fly off as vehicles take damage ---- */
 const DEBRIS=[];
@@ -987,7 +987,10 @@ function makeGUnit(kind,fac,x,z,ang){const ally=fac===2;
   if(kind==='foot'){u.a=makeSoldier(FAC[fac].u[Math.random()*2|0],FAC[fac].h);u.root=u.a.root;}
   else{const m=kind==='jeep'?makeJeep(fac):makeTank(fac);Object.assign(u,m);u.root=m.g;u.veh=true;u.vr=kind==='jeep'?1.5:2.3;u.vh=kind==='jeep'?2.1:2.4;u.armor=kind==='jeep'?.5:.08;u.spd=kind==='jeep'?11:5;u.vl=kind==='jeep'?1.6:2.6;}
   scene.add(u.root);u.root.position.copy(u.p);u.root.rotation.y=u.yaw;return u;}
-function spawnGround(kind,i){const ang=rnd(0,PI*2),r=kind==='foot'?rnd(9,22):kind==='jeep'?rnd(16,30):rnd(22,36);const u=makeGUnit(kind,2,myTower.x+Math.sin(ang)*r,myTower.z+Math.cos(ang)*r,ang);u.gi=i;gallies[i]=u;return u;}
+const ARPG={n:'仲間のロケラン',vel:95,grav:1.5,rocket:1,dmg:0,scale:1.1,ex:{dmg:300,rad:6.5,twd:1000}},RPGTUBE=new T.MeshStandardMaterial({color:'#3E4A36',roughness:.7}),RPGTIP=new T.MeshStandardMaterial({color:'#6A5A3A',roughness:.6});
+function spawnGround(kind,i){const ang=rnd(0,PI*2),r=kind==='foot'?rnd(9,22):kind==='rpg'?rnd(14,42):kind==='jeep'?rnd(16,30):rnd(22,36);const u=makeGUnit(kind==='rpg'?'foot':kind,2,myTower.x+Math.sin(ang)*r,myTower.z+Math.cos(ang)*r,ang);u.gi=i;u.gk=kind;gallies[i]=u;
+  if(kind==='rpg'){u.rpg=1;u.hp=u.max=450;u.skill=1;u.name='仲間のロケラン兵';const t=new T.Mesh(new T.CylinderGeometry(.075,.075,1.15,10).rotateX(PI/2),RPGTUBE);t.position.set(.1,.13,-.05);u.a.gun.add(t);const w=new T.Mesh(new T.ConeGeometry(.1,.3,8).rotateX(PI/2),RPGTIP);w.position.set(.1,.13,.62);u.a.gun.add(w);}
+  return u;}
 /* ================= 大戦争悪魔 : a giant demon hostile to every army ================= */
 let demons=[],demonNext=2;
 const FIREM=new T.MeshStandardMaterial({color:'#FFB040',emissive:'#FF4A00',emissiveIntensity:1.4}),FIREG=new T.SphereGeometry(.55,12,10);
@@ -1049,6 +1052,8 @@ function spawnEV(kind,fac){const ang=rnd(0,PI*2),r=rnd(185,200);const u=makeGUni
 function allyShoot(u,tg){if(u.gunLost)return;const tp=eye(tg);tp.y-=tg.veh?.7:.35;
   if(u.kind==='tank'){const a=u.yaw+u.tyaw,from=u.p.clone().add(V(Math.sin(a)*4.8,2.0,Math.cos(a)*4.8)),dist=from.distanceTo(tp),w=u.ally?TSHELL:TSHELL_E,aim=tp.clone();aim.y+=dist*dist*w.grav/(2*w.vel*w.vel);
     const te=u.ally?.005:.012*(1.3-u.skill*.4),dir=aim.sub(from).normalize();dir.x+=randn()*te;dir.y+=randn()*te*.6;dir.z+=randn()*te;fireBullet(from,dir.normalize(),w,u);shotSnd(from,1.7);puff(from,'#FFB050',8,2,.25,3,0);puff(from,'#9A968C',8,1.5,1.2,3,-1);u.recoil=.35;return;}
+  if(u.rpg){const from=eye(u);from.y-=.05;const dist=from.distanceTo(tp);if(dist<9)return;const aim=tp.clone();aim.addScaledVector(tg.v,dist/ARPG.vel*.7);aim.y+=dist*dist*ARPG.grav/(2*ARPG.vel*ARPG.vel);
+    const dir=aim.sub(from).normalize();dir.x+=randn()*.01;dir.y+=randn()*.007;dir.z+=randn()*.01;fireBullet(from,dir.normalize(),ARPG,u);shotSnd(from,1.2);puff(from,'#FFB050',6,1.5,.2,3,0);puff(from.clone().addScaledVector(dir,-1),'#BEB8AC',8,1.2,1,2.5,-.5);return;}
   const from=u.kind==='jeep'?u.p.clone().add(V(0,2.05,0)):eye(u);from.y-=.08;const dist=from.distanceTo(tp),w=u.kind==='jeep'?GMG:GRIFLE,aim=tp.clone();
   aim.addScaledVector(tg.v,dist/w.vel*.8);aim.y+=.5*9.8*(dist/w.vel)**2;const err=(u.kind==='jeep'?.016:.013)*(1+dist/150),dir=aim.sub(from).normalize();
   dir.x+=randn()*err;dir.y+=randn()*err*.7;dir.z+=randn()*err;dir.normalize();fireBullet(from,dir,w,u);shotSnd(from,.6);puff(from.clone().addScaledVector(dir,.7),'#FFD27A',2,.3,.06,1.5,0);}
@@ -1075,9 +1080,9 @@ function gStep(u,dt){
   if(u.march){if(u.march.col.broken)u.march=null;else{u.goal=marchSlot(u);u.goalT=1;if(u.veh){const gd=Math.hypot(u.goal.x-u.p.x,u.goal.z-u.p.z);u.spd=gd>6?8:gd>2?3.4:2.5;}}}
   if(u.guard){u.goal=guardSlot(u.gi);u.goalT=1;if(u.veh){const gd=Math.hypot(u.goal.x-u.p.x,u.goal.z-u.p.z);u.spd=gd>35?26:gd>14?17:gd>5?9:5;}}
   // shooting
-  let aim=false;const range=K==='tank'?190:K==='jeep'?120:110;
-  if(u.burst>0){aim=true;u.burstT-=dt;if(u.burstT<=0){u.burstT=K==='jeep'?.09:.12;if(tg&&u.see)allyShoot(u,tg);u.burst--;if(!u.burst)u.cool=K==='tank'?rnd(3.5,5):K==='jeep'?rnd(.8,1.6):rnd(1,2.2);}}
-  else if(tg&&u.see&&u.cool<=0&&dist<range){aim=true;u.aimT+=dt;if(u.aimT>(K==='tank'?.8:.35)){u.aimT=0;u.burst=K==='tank'?1:K==='jeep'?6:3;u.burstT=0;}}
+  let aim=false;const range=K==='tank'||u.rpg?190:K==='jeep'?120:110;
+  if(u.burst>0){aim=true;u.burstT-=dt;if(u.burstT<=0){u.burstT=K==='jeep'?.09:.12;if(tg&&u.see)allyShoot(u,tg);u.burst--;if(!u.burst)u.cool=u.rpg?rnd(2.2,3.6):K==='tank'?rnd(3.5,5):K==='jeep'?rnd(.8,1.6):rnd(1,2.2);}}
+  else if(tg&&u.see&&u.cool<=0&&dist<range){aim=true;u.aimT+=dt;if(u.aimT>(K==='tank'?.8:.35)){u.aimT=0;u.burst=K==='tank'||u.rpg?1:K==='jeep'?6:3;u.burstT=0;}}
   else u.aimT=0;
   const old=u.p.clone();let walk=0;
   if(u.veh){const dx=u.goal.x-u.p.x,dz=u.goal.z-u.p.z,gd=Math.hypot(dx,dz);let dd=Math.atan2(dx,dz)-u.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));const tr=K==='jeep'?1.4:.6;
@@ -1287,7 +1292,7 @@ function marchStep(dt){for(const c of marches){if(c.broken)continue;const alive=
     for(const o of fighters()){if(!aliveC(o)||o.dead||!(o.isP||o.fac===2))continue;if(o.af&&o.p.y-H(o.p.x,o.p.z)>30)continue;if(Math.hypot(o.p.x-c.head.x,o.p.z-c.head.z)<70){breakMarch(c,'敵を見つけた');break;}}}
   marches=marches.filter(c=>!c.broken);}
 function spawnAllGround(){for(const u of gallies)if(u)scene.remove(u.root);gallies=[];GCOMP.forEach((k,i)=>spawnGround(k,i));}
-function gCount(k){return gallies.filter(u=>u.kind===k&&!u.dead).length;}
+function gCount(k){return gallies.filter(u=>(u.rpg?'rpg':u.kind)===k&&!u.dead).length;}
 /* ================= 自分専用戦闘ビッグヘリ (player's big combat helicopter) ================= */
 const HCAN={n:'30mm機関砲',vel:330,grav:0,dmg:45,scale:.5,ex:{dmg:75,rad:3.4,twd:170},tracer:1};
 const HRKT={n:'ロケット弾',vel:150,grav:.6,rocket:1,dmg:0,scale:1.1,ex:{dmg:320,rad:8,twd:1200}};
@@ -2431,7 +2436,7 @@ function step(dt){time+=dt;cullStep(dt);FCACHE=null;FG=null;
   if(state==='play'){if(P.alive){if(P.inRk)rkFly(dt);else if(P.inZero)zeroFly(dt);else if(P.inHeli)heliFly(dt);else if(P.inCar)carDrive(dt);else if(P.inV)gvDrive(dt);else playerStep(dt);}
     if(!enemies.some(e=>!e.dead)&&!evs.some(u=>!u.dead)){waveT+=dt;if(waveT>4&&P.alive){P.hp=Math.min(PMAX,P.hp+70);LW.forEach((w,i)=>{if(w.throw)P.mag[i]=Math.min(w.mag+2,P.mag[i]+2);else P.res[i]=Math.min(Math.round(w.res*(w.ex?2:1.8)),P.res[i]+Math.max(1,Math.round(w.res*(w.ex?.25:.4))));});
         if(myTower.alive)myTower.hp=Math.min(myTower.max,myTower.hp+400);score+=wave*100;feed(`第${wave}波 クリア +${wave*100}（体力・弾・やぐら回復）`);{const d=myTower.door;if(d&&myTower.alive){if(d.broken){resetDoor();feed('扉を修理した');}else d.hp=d.max;}}
-        refillBGuards();refillAides();refillEShips();refillAShips();refillAF();refillEAF();{let n=0;gallies.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnGround(u.kind,i);n++;}else if(!u.veh)u.hp=u.max;});if(n)feed(`援軍：地上の仲間 ${n} が到着`);}
+        refillBGuards();refillAides();refillEShips();refillAShips();refillAF();refillEAF();{let n=0;gallies.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnGround(u.gk||u.kind,i);n++;}else if(!u.veh)u.hp=u.max;});if(n)feed(`援軍：地上の仲間 ${n} が到着`);}
         if(heli){if(heli.dead&&!P.inHeli){initHeli();feed('ビッグヘリがヘリポートに再配備された');}else if(!heli.dead){heli.hp=Math.min(heli.max,heli.hp+heli.max*.35);heli.rk=38;}}
         for(const v of [...VEHS]){if(v.dead&&P.inV!==v){initGV(v.key);feed(v.D.name+'が駐車場に再配備された');}else if(!v.dead){v.hp=Math.min(v.max,v.hp+v.max*.35);v.ammo=v.D.main.ammo;}}
         for(const v of ownVehs())fixGuns(v);
