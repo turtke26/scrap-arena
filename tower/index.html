@@ -984,7 +984,7 @@ let CRASHED=[],crashN=0,airCD=0;const vRoot=v=>v.m&&v.m.g||v.root||v.g||null;
 function crashWreck(v,q,away,pv){const root=vRoot(v);v.wburst=1;hurt(v,(v.max||v.hp||1)*50+1e5,null,'衝突して大破した',q);if(!v.dead)return;
   if(root&&root.parent&&root.visible){const keepV=v.v;v.v=V(pv.x+away.x*rnd(6,11),pv.y,pv.z+away.z*rnd(6,11));detachPart(v,root,root,rnd(1.8,2.6));v.v=keepV;
     const d=DEBRIS[DEBRIS.length-1];if(d){d.userData.r=.25;d.userData.hulk=1;d.userData.av.multiplyScalar(.45);d.userData.dv.addScaledVector(away,rnd(4,9));}root.visible=true;CRASHED.push({v,root,s:root.scale.clone()});root.scale.setScalar(1e-4);}
-  if(v===car&&P.inCar||v===P.inV||v===heli&&P.inHeli||v===P.inZero||v===rocket&&P.inRk)hurt(P,70,null,'乗り物が衝突して大破した！',q);}
+}
 function crashStep(dt){
   for(let i=CRASHED.length-1;i>=0;i--){const c=CRASHED[i];if(!c.v.dead||vRoot(c.v)!==c.root||!c.root.parent){c.root.scale.copy(c.s);CRASHED.splice(i,1);}else c.root.scale.setScalar(1e-4);}
   if(state!=='play'||dt<=0)return;airCD-=dt;const L=[],G2=new Map(),CS=16;
@@ -998,11 +998,19 @@ function crashStep(dt){
         const nx=dh>1e-3?dx/dh:1,nz=dh>1e-3?dz/dh:0,rvx=a.vx-b.vx,rvy=a.vy-b.vy,rvz=a.vz-b.vz,close=-(rvx*nx+rvz*nz),rel=Math.hypot(rvx,rvy,rvz);
         if(close<7)continue;if(a.c.af&&b.c.af){if(airCD>0)continue;airCD=8;}
         const q=V((a.c.p.x+b.c.p.x)/2,Math.max(a.y0,b.y0)+Math.min(a.y1-a.y0,b.y1-b.y0)*.5,(a.c.p.z+b.c.p.z)/2);
+        const isA=c=>c.ally||c.fac===2,aA=isA(a.c),bA=isA(b.c),mine=c=>c===car||c===P.inV||c===heli||c===P.inZero||c===rocket;
+        if((aA&&(a.c._bumpT||0)>time)||(bA&&(b.c._bumpT||0)>time))continue;
+        // allied vehicles only get a dent: small damage, a shove apart, sparks
+        const bump=(c,sx,sz)=>{c._bumpT=time+1.2;hurt(c,Math.min((c.max||1000)*.05,350),null,'ぶつかった',q);const k=(a.r+b.r-dh)*.5+.3;c.p.x+=sx*k;c.p.z+=sz*k;
+          if(c.sp)c.sp*=.3;if(c.spd&&c.af)c.spd*=.9;if(c.v&&!c.af)c.v.multiplyScalar(.3);SND.thunk(q,1);puff(q,'#FFD27A',14,3,.25,3,.5);puff(q,'#8A867C',10,2,1,2,-.3);
+          if(mine(c)&&(P.inCar||P.inV||P.inHeli||P.inZero||P.inRk))feed('ガツン！ ぶつかった（少しダメージ）');};
+        if(aA&&bA){bump(a.c,nx,nz);bump(b.c,-nx,-nz);continue;}
         SND.boom(q);SND.crash&&SND.crash(q);puff(q,'#FF8A2A',60,9,.9,4,2.5);puff(q,'#FFD27A',30,5,.4,6,1);puff(q,'#3A3A36',40,5,2.6,4.5,-1.5);
-        crashWreck(a.c,q,V(nx,0,nz),V(a.vx*.4,Math.max(0,a.vy)*.4,a.vz*.4));crashWreck(b.c,q,V(-nx,0,-nz),V(b.vx*.4,Math.max(0,b.vy)*.4,b.vz*.4));
-        explode(q,null,160,10,400);crashN++;
-        const pv=[car,P.inV,heli,P.inZero,rocket].includes(a.c)||[car,P.inV,heli,P.inZero,rocket].includes(b.c);
-        feed(`💥 ${a.c.name||'乗り物'} と ${b.c.name||'乗り物'} が衝突して大破した！`);if(pv&&(P.inCar||P.inV||P.inHeli||P.inZero||P.inRk))banner('衝突！','乗り物が大破して吹っ飛んだ！');}}}}
+        if(aA)bump(a.c,nx,nz);else crashWreck(a.c,q,V(nx,0,nz),V(a.vx*.4,Math.max(0,a.vy)*.4,a.vz*.4));
+        if(bA)bump(b.c,-nx,-nz);else crashWreck(b.c,q,V(-nx,0,-nz),V(b.vx*.4,Math.max(0,b.vy)*.4,b.vz*.4));
+        explode(q,aA?a.c:bA?b.c:null,160,10,400,aA||bA);crashN++;
+        if(aA||bA){const al=aA?a.c:b.c,en=aA?b.c:a.c;feed(`💥 ${al.name||'仲間の乗り物'} が ${en.name||'敵の乗り物'} に体当たり！ 敵は大破して吹っ飛んだ`);if(mine(al)&&(P.inCar||P.inV||P.inHeli||P.inZero||P.inRk))banner('体当たり！','敵の乗り物が大破して吹っ飛んだ！');}
+        else feed(`💥 ${a.c.name||'乗り物'} と ${b.c.name||'乗り物'} が衝突して大破した！`);}}}}
 const GRIFLE=Object.assign({},ALL[38]),GMG=Object.assign({},ALL[80],{dmg:24}),TSHELL={vel:150,grav:2,rocket:1,ex:{dmg:230,rad:6.5,twd:350},dmg:0,tracer:0},TSHELL_E={vel:150,grav:2,rocket:1,ex:{dmg:100,rad:5.5,twd:300},dmg:0,tracer:0};
 function vehMats(f){const M=(c,r=.7,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});return{body:M(['#4A3E2C','#2F3F26','#3A4A2A'][f],.55,.35),dark:M('#1A1B18',.9,.2),metal:M('#2A2C30',.4,.6),blue:M(['#B02A20','#3A8A2A','#1E4AA0'][f],.5,.2),star:M(f===2?'#F2F2EA':'#151515',.6),glass:M('#9AB4C4',.15,.3)};}
 const VMATS=[vehMats(0),vehMats(1),vehMats(2)];
