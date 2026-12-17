@@ -85,7 +85,7 @@ canvas{display:block;width:100%;height:100%}
   <div id="hit"></div>
   <div class="panel" id="tl">第 <span class="big" id="wave">1</span> 波 ・ 敵 <span class="big" id="left">0</span><div id="boss" style="font-size:13px;color:#F2C84A"></div></div>
   <div class="panel" id="tr">スコア <span class="big" id="score">0</span></div>
-  <div class="panel" id="bl"><div>体力 <b id="hp">200</b><span id="regen" style="color:#7AE07A;font-size:12px;display:none"></span><span style="color:#E8C060;font-size:12px;margin-left:6px">🛡 鎧（ダメージ55%減）</span></div><div class="bar"><i id="hpf"></i></div>
+  <div class="panel" id="bl"><div>体力 <b id="hp">200</b><span id="regen" style="color:#7AE07A;font-size:12px;display:none"></span><span style="color:#E8C060;font-size:12px;margin-left:6px">🛡 鎧（ダメージ55%減） ⛑ 兜（頭へのダメージさらに65%減）</span></div><div class="bar"><i id="hpf"></i></div>
     <div style="margin-top:6px">自分のやぐら 耐久 <b id="tw">無敵</b></div><div class="bar"><i id="twf"></i></div><div style="margin-top:6px">扉 <b id="door">閉まっている</b></div><div id="allies"></div><div id="gal" style="margin-top:6px;font-size:12px;color:#9EC4F0"></div><div id="heliS" style="margin-top:4px;font-size:12px;color:#A8E8A0"></div><div id="carS" style="font-size:12px;color:#E8D8A0"></div><div id="gvS" style="font-size:12px;color:#F0C890"></div><div id="zeroS" style="font-size:12px;color:#C8E0F0"></div><div id="rkS" style="font-size:12px;color:#F0D8C8"></div></div>
   <div class="panel" id="br"><div id="wn">狙撃ライフル</div><div><span class="big" id="mag">5</span> / <span id="res">35</span></div></div>
   <div id="feed"></div><div id="msg"></div><div id="sub"></div><div id="hint"></div><div id="wbar"></div>
@@ -660,6 +660,14 @@ const PMAX=200;
 const P={isP:true,fac:2,p:V(0,0,0),v:V(),yaw:PI,pitch:0,hp:PMAX,alive:true,ch:1,crouch:false,ground:true,climb:null,step:0,hurtT:0,
   wi:0,mag:[],res:[],cool:0,reloadT:0,trig:false,zoom:false,kick:0,flash:0,throwP:0,fallV:0,sway:V(),name:'あなた'};
 const vm=new T.Group();cam.add(vm);let VMS=null;
+// 兜: the player's samurai helmet — its lacquered brim, gold trim and crest peek in at the top of the view
+const KAB=new T.Group();cam.add(KAB);{const lac=new T.MeshStandardMaterial({color:'#1A1412',roughness:.25,metalness:.35}),gd=new T.MeshStandardMaterial({color:'#D4A537',roughness:.3,metalness:.7,emissive:'#3A2600'}),red=new T.MeshStandardMaterial({color:'#8A1A14',roughness:.4});
+  const km=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.renderOrder=10;KAB.add(m);return m;};
+  // the visor (mabizashi): a lacquered brim whose front edge runs across the top of the view, with gold trim, studs and the crest mount
+  km(new T.BoxGeometry(1.7,.018,.32),lac,0,.322,-.31,-.14);km(new T.BoxGeometry(1.7,.016,.018),gd,0,.3,-.468);km(new T.BoxGeometry(1.7,.008,.01),red,0,.291,-.47);
+  for(let i=-4;i<=4;i++)if(i)km(new T.SphereGeometry(.007,6,5),gd,i*.11,.3,-.479);
+  km(new T.CircleGeometry(.018,20),gd,0,.296,-.478);km(new T.TorusGeometry(.026,.005,6,20,PI),gd,0,.302,-.48,0,0,PI);
+  KAB.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material.depthTest=true;}});}
 function buildVM(w){while(vm.children.length)vm.remove(vm.children[0]);const M=(c,r=.5,m=0,em)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:em||'#000000'}),metal=M('#2A2C30',.35,.7),wood=M('#6A4628',.7),skin=M('#C9A07A',.6),olive=M('#4E5A36',.6),
     gold=M('#E2B13C',.3,.55,'#3A2600'),bm=w.gold?gold:metal,wd=w.gold?M('#3A2418',.5):wood,glow=M('#7FD8FF',.3,0,'#3FA8FF'),red=M('#C83020',.5,0,'#A01808');
   const add=(geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);vm.add(m);return m;},bx=(a,b,c,mat,x,y,z)=>add(new T.BoxGeometry(a,b,c),mat,x,y,z),cy=(r,len,mat,x,y,z,r2)=>add(new T.CylinderGeometry(r,r2||r,len,12).rotateX(PI/2),mat,x,y,z);
@@ -769,7 +777,7 @@ function hurt(c,amt,by,why,from){if(!aliveC(c)||state!=='play')return null;if(c.
   if(foe&&!by.dead&&!c.demon){c.tgt=by;c.see=true;c.seeT=.8;}return null;}
 function playerKill(e,z,how){kills++;let pts=e.veh?(e.kind==='tank'?400:150):100;const dist=Math.round(e.p.distanceTo(P.p));if(z==='head'){heads++;pts+=50;SND.head();}if(dist>80)pts+=dist-80;score+=pts;longest=Math.max(longest,dist);
   feed(`${how||''}${z==='head'?'ヘッドショット！ ':''}${e.name} を倒した ${dist}m +${pts}`);hitMark(true);updHud();}
-function hitChar(c,z,q,dmg,own,from,why){const d=dmg*ZM[z]*(c.isP||c.ally?.6:1)*(c.armor||1);if(own.isP)hits++;if(c.veh){puff(q,'#FFD27A',5,2,.2);SND.thunk(q,.7);}else{puff(q,'#9A2A22',8,1.4,.5);SND.flesh(c.isP?1:clamp(1-c.p.distanceTo(P.p)/90,.08,1));}
+function hitChar(c,z,q,dmg,own,from,why){const d=dmg*ZM[z]*(c.isP||c.ally?.6:1)*(c.isP&&z==='head'?.35:1)*(c.armor||1);if(own.isP)hits++;if(c.veh){puff(q,'#FFD27A',5,2,.2);SND.thunk(q,.7);}else{puff(q,'#9A2A22',8,1.4,.5);SND.flesh(c.isP?1:clamp(1-c.p.distanceTo(P.p)/90,.08,1));}
   const r=hurt(c,d,own,why||`${ZN[z]}を撃たれた！`,from);if(own.isP&&!c.isP){if(r==='kill')playerKill(c,z);else if(aliveC(c))hitMark(false);}}
 function damageTower(tw,amt,by){if(!tw.alive||state!=='play'||tw.mine)return;if((tw.gold||tw.mansion)&&amt<20)return;tw.hp-=amt*(tw.mine?.4:tw.allyT?.5:tw.king?.1:tw.gold?.12:tw.mansion?.15:1);if(tw.mine)updHud();if(tw.hp<=0)collapse(tw,by);}
 function collapse(tw,by){tw.alive=false;tw.hp=0;for(const b of tw.boxes)b.dead=true;tw.fall=0;const a=rnd(0,PI*2);tw.ax.set(Math.cos(a),0,Math.sin(a));tw.av=.15;tw.ang=0;
@@ -2547,7 +2555,7 @@ function placeCam(){if(P.inRk&&rocket){rkCam();sun.position.set(P.p.x+SUN.x*150,
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 let last=performance.now();
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state!=='paused')step(dt);placeCam();R.render(scene,cam);requestAnimationFrame(loop);}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state!=='paused')step(dt);placeCam();KAB.visible=vm.visible;R.render(scene,cam);requestAnimationFrame(loop);}
 
 /* ================= flow ================= */
 function resetGame(){for(const d of DEBRIS)scene.remove(d);DEBRIS.length=0;for(const e of enemies)scene.remove(e.a.root);for(const b of bullets)if(b.m)scene.remove(b.m);for(const g of grenades)scene.remove(g.m);
