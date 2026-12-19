@@ -283,6 +283,15 @@ const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,b
   const M=(c,r=.8,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   const WALL=M('#EEE7D6',.85),WD=M('#2C1C14',.7),STN=M('#858078',.95),STN2=M('#6C675F',.95),SHOJI=new T.MeshStandardMaterial({color:'#FFF0C4',emissive:'#4A3410',roughness:.9}),LAC=M('#7A1A12',.55),DOOR=M('#3A2416',.6);
   const mesh=(geo,mat,x,y,z,ry=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
+  // 窓: glass pane in a lacquered frame with a wooden lattice, a sill and little shutters, filling each open wall bay
+  const WGLS=new T.MeshStandardMaterial({color:'#BFE3F2',roughness:.08,metalness:.3,transparent:true,opacity:.3,side:T.DoubleSide,depthWrite:false}),WFR=M('#5A1810',.5);
+  const win=(mx,mz,L,X,ws,wt)=>{const ry=X?0:PI/2,h=wt-ws,cy=(ws+wt)/2,at=(f,o=0)=>[mx+(X?f:o),mz+(X?o:f)];
+    for(const [sx,w] of[[-.25*L,L*.44],[.25*L,L*.44]]){const [x,z]=at(sx);const gl=mesh(new T.PlaneGeometry(w,h-.2),WGLS,x,cy,z,ry);gl.castShadow=false;gl.receiveShadow=false;
+      for(let k=1;k<4;k++){const [bx,bz]=at(sx-w/2+k*w/4);mesh(new T.BoxGeometry(.05,h-.2,.06),WD,bx,cy,bz,ry);}
+      for(const yy of[cy-h/6,cy+h/6])mesh(new T.BoxGeometry(w,.05,.06),WD,x,yy,z,ry);
+      for(const so of[-1,1]){const [fx,fz]=at(sx+so*w/2);mesh(new T.BoxGeometry(.09,h-.1,.12),WFR,fx,cy,fz,ry);}
+      for(const yy of[ws+.08,wt-.08])mesh(new T.BoxGeometry(w,.09,.12),WFR,x,yy,z,ry);}
+    for(const o of[-1,1]){const [x,z]=at(0,o*.24);mesh(new T.BoxGeometry(L*.96,.08,.2),WFR,x,ws-.02,z,ry);}};
   const box=(x0,y0,z0,x1,y1,z1,kind='post')=>addBox({x0,y0:base+y0,z0,x1,y1:base+y1,z1,kind,tower:myTower});
   const hip=(cx,cz,hx,hz,y,h)=>{const r=mesh(new T.CylinderGeometry(.28,1,1,4,1).rotateY(PI/4),ROOFR,cx,y+h/2,cz);r.scale.set(hx/.7071,h,hz/.7071);
     for(const sz of[-1,1])mesh(new T.BoxGeometry(2*hx+.2,.22,.22),GOLD,cx,y+.05,cz+sz*hz);for(const sx of[-1,1])mesh(new T.BoxGeometry(.22,.22,2*hz+.2),GOLD,cx+sx*hx,y+.05,cz);
@@ -303,7 +312,7 @@ const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,b
   const room=(hx,hz,cz,y0,y1)=>{const ws=y0+1.1,wt=Math.min(y1-.9,y0+3.9),T2=.4;
     const bayG=(ax,az,bx,bz)=>{const L=Math.hypot(bx-ax,bz-az),mx=(ax+bx)/2,mz=(az+bz)/2,X=Math.abs(bx-ax)>Math.abs(bz-az),ry=X?0:PI/2;
       mesh(new T.BoxGeometry(L,ws-y0,T2),WALL,mx,(y0+ws)/2,mz,ry);mesh(new T.BoxGeometry(L,y1-wt,T2),WALL,mx,(wt+y1)/2,mz,ry);mesh(new T.BoxGeometry(L,.12,T2+.12),WD,mx,ws,mz,ry);mesh(new T.BoxGeometry(L,.14,T2+.12),WD,mx,wt,mz,ry);
-      for(const f of[-.25,.25])mesh(new T.BoxGeometry(.07,wt-ws,.07),WD,mx+(X?f*L:0),(ws+wt)/2,mz+(X?0:f*L));
+      win(mx,mz,L,X,ws,wt);
       if(X){box(Math.min(ax,bx),y0,mz-T2/2,Math.max(ax,bx),ws,mz+T2/2);box(Math.min(ax,bx),wt,mz-T2/2,Math.max(ax,bx),y1,mz+T2/2);}else{box(mx-T2/2,y0,Math.min(az,bz),mx+T2/2,ws,Math.max(az,bz));box(mx-T2/2,wt,Math.min(az,bz),mx+T2/2,y1,Math.max(az,bz));}};
     const nx=Math.max(2,Math.round(2*hx/3.6)),nz=Math.max(2,Math.round(2*hz/3.6));
     for(let i=0;i<nx;i++){const a=-hx+i*2*hx/nx,b=a+2*hx/nx;bayG(a,cz+hz,b,cz+hz);bayG(a,cz-hz,b,cz-hz);}for(let i=0;i<nz;i++){const a=cz-hz+i*2*hz/nz,b=a+2*hz/nz;bayG(-hx,a,-hx,b);bayG(hx,a,hx,b);}
@@ -334,7 +343,7 @@ const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,b
   {const hx=20,hz=10.5,cz=-19.5,y0=2.3,y1=9,ws=3.4,wt=6.3,T2=.4;
    const bay=(ax,az,bx,bz,door)=>{const L=Math.hypot(bx-ax,bz-az),mx=(ax+bx)/2,mz=(az+bz)/2,X=Math.abs(bx-ax)>Math.abs(bz-az),ry=X?0:PI/2;
      if(!door){mesh(new T.BoxGeometry(L,ws-y0,T2),WALL,mx,(y0+ws)/2,mz,ry);if(X)box(Math.min(ax,bx),y0,mz-T2/2,Math.max(ax,bx),ws,mz+T2/2);else box(mx-T2/2,y0,Math.min(az,bz),mx+T2/2,ws,Math.max(az,bz));
-       mesh(new T.BoxGeometry(L,.12,T2+.12),WD,mx,ws,mz,ry);for(const f of[-.25,.25])mesh(new T.BoxGeometry(.07,wt-ws,.07),WD,mx+(X?f*L:0),(ws+wt)/2,mz+(X?0:f*L));}
+       mesh(new T.BoxGeometry(L,.12,T2+.12),WD,mx,ws,mz,ry);win(mx,mz,L,X,ws,wt);}
      mesh(new T.BoxGeometry(L,y1-wt,T2),WALL,mx,(wt+y1)/2,mz,ry);mesh(new T.BoxGeometry(L,.14,T2+.12),WD,mx,wt,mz,ry);
      if(X)box(Math.min(ax,bx),wt,mz-T2/2,Math.max(ax,bx),y1,mz+T2/2);else box(mx-T2/2,wt,Math.min(az,bz),mx+T2/2,y1,Math.max(az,bz));};
    const pil=(x,z)=>{mesh(new T.BoxGeometry(.5,y1-y0,.5),WD,x,(y0+y1)/2,z);box(x-.25,y0,z-.25,x+.25,y1,z+.25);};
@@ -387,15 +396,16 @@ const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,b
   bakeDeep(g,o=>keep.has(o));g.userData.parts=parts;g.userData.mats={WALL,WD,LAC,STN,ROOF:ROOFR,GOLD};return g;})();
 /* ---- 屋敷の扉: real sliding doors on both porches. Closed by default; they open by themselves for you and your
    soldiers, stop ordinary enemies and bullets, and only the elite army can batter them down ---- */
-const MDOOR_M=new T.MeshStandardMaterial({color:'#3A2416',roughness:.45,metalness:.15}),MDOOR_L=new T.MeshStandardMaterial({color:'#7A1A12',roughness:.4}),MDOOR_G=new T.MeshStandardMaterial({color:'#E2B13C',roughness:.3,metalness:.6,emissive:'#2A1C00'});
+const MDOOR_M=new T.MeshStandardMaterial({color:'#3A2416',roughness:.45,metalness:.15}),MDOOR_L=new T.MeshStandardMaterial({color:'#7A1A12',roughness:.4}),MDOOR_G=new T.MeshStandardMaterial({color:'#E2B13C',roughness:.3,metalness:.6,emissive:'#2A1C00'}),MDOOR_S=new T.MeshStandardMaterial({color:'#3E4248',roughness:.35,metalness:.85});
 const MDOORS=[-12,12].map(px=>{const B=myTower.base,panels=[];
   for(const sx of[-1,1]){const g=new T.Group();g.position.set(px+sx*1,B+4.3,-9.45);scene.add(g);const mk=(geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
-    mk(new T.BoxGeometry(2,4,.16),MDOOR_M,0,0,0);for(const yy of[-1.9,1.9,0])mk(new T.BoxGeometry(2.02,.14,.2),MDOOR_L,0,yy,0);for(const xx of[-.95,.95])mk(new T.BoxGeometry(.12,4,.2),MDOOR_L,xx,0,0);
+    mk(new T.BoxGeometry(2,4,.22),MDOOR_M,0,0,0);for(const yy of[-1.9,1.9,0])mk(new T.BoxGeometry(2.02,.14,.2),MDOOR_L,0,yy,0);for(const xx of[-.95,.95])mk(new T.BoxGeometry(.12,4,.2),MDOOR_L,xx,0,0);
     for(let r=0;r<3;r++)for(let c=0;c<3;c++)for(const zz of[.11,-.11])mk(new T.SphereGeometry(.06,6,4),MDOOR_G,-.55+c*.55,-1.3+r*1.3,zz);
+    for(const yy of[-1.35,1.35])for(const zz of[.13,-.13])mk(new T.BoxGeometry(2,.22,.04),MDOOR_S,0,yy,zz);for(const zz of[.13,-.13])for(let r=0;r<2;r++)for(let c=0;c<6;c++)mk(new T.SphereGeometry(.045,5,4),MDOOR_S,-.85+c*.34,(r?1.35:-1.35),zz*1.25);
     mk(new T.TorusGeometry(.16,.03,6,14),MDOOR_G,-sx*.78,0,.12);mk(new T.TorusGeometry(.16,.03,6,14),MDOOR_G,-sx*.78,0,-.12);
     const cr=mk(new T.CircleGeometry(.32,20),MDOOR_G,0,1.0,.1);cr.castShadow=false;panels.push(g);}
   const box=addBox({x0:px-2,y0:B+2.3,z0:-9.66,x1:px+2,y1:B+6.3,z1:-9.24,kind:'post',mdoor:1});
-  return{px,panels,box,s:0,hp:2500,max:2500,broken:false,auto:0,bashT:0,warn:0};});
+  return{px,panels,box,s:0,hp:40000,max:40000,calm:0,broken:false,auto:0,bashT:0,warn:0};});
 function mdoorNear(u,d,r=2.6){return Math.abs(u.p.x-d.px)<r&&u.p.z>-12.2&&u.p.z<-6.2&&Math.abs(u.p.y-(myTower.base+2.3))<2.2;}
 function mdoorStep(dt){const B=myTower.base;
   for(const d of MDOORS){if(d.broken){continue;}
@@ -407,7 +417,8 @@ function mdoorStep(dt){const B=myTower.base;
     d.panels.forEach((g,i)=>{const sx=i?1:-1;g.position.x=d.px+sx*(1+d.s*1.95);});
     // the elite army batters a closed door
     if(d.s<.6&&state==='play'){let n=0;for(const e of enemies){if(e.elite&&!e.dead&&mdoorNear(e,d,2.4))n++;if(n>=4)break;}
-      if(n){d.hp-=60*n*dt;d.bashT-=dt;if(d.bashT<=0){d.bashT=.45;const q=V(d.px+rnd(-1.5,1.5),B+rnd(3,5.5),-9.2);SND.thunk(q,1);puff(q,'#9A8A70',4,1,.4);if(!d.warn){d.warn=1;feed('☠ 最強軍が屋敷の扉を壊そうとしている！');}}
+      if(!n){d.calm+=dt;if(d.calm>3&&d.hp<d.max)d.hp=Math.min(d.max,d.hp+d.max*.02*dt);}
+      if(n){d.calm=0;d.hp-=60*n*dt;d.bashT-=dt;if(d.bashT<=0){d.bashT=.45;const q=V(d.px+rnd(-1.5,1.5),B+rnd(3,5.5),-9.2);SND.thunk(q,1);puff(q,'#9A8A70',4,1,.4);if(!d.warn){d.warn=1;feed('☠ 最強軍が屋敷の鉄張りの扉を叩いている！（最強の扉・自動修復つき）');}}
         if(d.hp<=0)mdoorBreak(d);}}}}
 function mdoorBreak(d){d.broken=true;d.hp=0;d.box.dead=true;const q=V(d.px,myTower.base+4.3,-9.4);SND.crash(q);SND.boom(q);puff(q,'#9A8A70',30,4,1.2,3);puff(q,'#FFD27A',12,2,.4,3);
   for(const g of d.panels){const c=g.clone(true);g.visible=false;c.position.copy(g.position);scene.add(c);c.userData={dv:V(rnd(-2,2),rnd(3,6),rnd(5,9)),av:V(rnd(-3,3),rnd(-2,2),rnd(-3,3)),t:0,r:.3};DEBRIS.push(c);}
