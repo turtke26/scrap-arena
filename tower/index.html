@@ -103,7 +103,7 @@ canvas{display:block;width:100%;height:100%}
     <b>H（自走砲・ロケット砲車・MRAP）</b><span>やぐらの東に<b>自走砲</b>（P 榴弾砲：狙った場所へ山なりに撃つ大爆発、30発）、南東に<b>多連装ロケット砲車</b>（P 12発のロケット一斉発射、72発）、南西に<b>MRAP</b>（P 40mm擲弾銃・Q 重機関銃、速い）。どれも10人乗りで、乗っている仲間10人が自動で撃つ。操作は戦争車と同じ（↑↓←→・マウス・Q・P・V・H）</span>
     <b>V（歩いているとき）</b><span>自分専用の乗り物（ヘリ・戦争車・自走砲・ロケット砲車・MRAP）を全部自分のところへ呼ぶ。乗り物はだれも乗らないまま10秒たつと、仲間だけで自動で敵を探して戦いに行く（自動運転・自動射撃）</span>
     <b>H（零戦）</b><span>やぐらの東の滑走路にある零戦に乗る・降りる（降りるのは着陸して止まってから）。<b>Space</b> スロットル上げ・<b>Shift</b> 下げ、滑走路を加速して <b>↑</b> で離陸。<b>↑↓</b> 機首上げ・下げ、<b>←→</b> 機体を傾けて旋回。<b>Q</b>（左クリック）7.7mm機銃と20mm機関砲、<b>P</b>（右クリック）爆弾（2発、滑走路で止まると補給）、<b>V</b> 後ろ／操縦席の視点。地面に急降下でぶつかったり、やぐらに激突すると墜落する</span>
-    <b>E</b><span>自分のやぐらの扉を開ける・閉める（はしごを登り降りするときは開ける。閉めておくと敵が入れないが、攻撃されると壊れる）</span>
+    <b>E</b><span>屋敷の玄関の扉・自分のやぐらの扉を開ける・閉める（はしごを登り降りするときは開ける。閉めておくと敵が入れないが、攻撃されると壊れる）</span>
     <b>F 長押し</b><span>扉のそばで扉を修理する。壊れた扉も作り直せる（修理中は撃てない。波をクリアしても自動で直る）</span>
     <b>仲間</b><span>あなたのやぐらには強い仲間が4人（青いヘルメット・体力200・金色の伝説の銃）。やぐらの上を歩きまわり、敵のいる側の手すりへ移動して撃ちます。仲間も撃たれると体力が減り、やられることがあります（少しずつ回復。やられた仲間は次の波で援軍が来る）</span>
     <b>地上の仲間</b><span>地上にも仲間が50人（歩兵30人・ジープ8台に2人ずつ・戦車4台）。歩いたりジープや戦車に乗ったりして敵と戦います。ジープは機関銃、戦車は大砲。戦車は弾ではほとんど傷つかないが、ロケットや爆発には弱い</span>
@@ -175,17 +175,17 @@ function segBox(ox,oy,oz,dx,dy,dz,len,b){let t0=0,t1=len,ta,tb;
   return t0;}
 const GROUND={kind:'ground'};
 // first static hit along o + d*t, t in [0,len]
-function rayStatic(o,d,len){let best=len,hit=null;stamp++;
+function rayStatic(o,d,len,sight){let best=len,hit=null;stamp++;
   const ex=o.x+d.x*len,ez=o.z+d.z*len,gx0=Math.floor(Math.min(o.x,ex)/CELL),gx1=Math.floor(Math.max(o.x,ex)/CELL),gz0=Math.floor(Math.min(o.z,ez)/CELL),gz1=Math.floor(Math.max(o.z,ez)/CELL);
   const ylo=Math.min(o.y,o.y+d.y*len),yhi=Math.max(o.y,o.y+d.y*len);
   for(let gx=gx0;gx<=gx1;gx++)for(let gz=gz0;gz<=gz1;gz++){const L=GRID.get(gx+','+gz);if(!L)continue;
-    for(const b of L){if(b.st===stamp||b.dead||b.nob)continue;b.st=stamp;if(b.y1<ylo||b.y0>yhi)continue;const t=segBox(o.x,o.y,o.z,d.x,d.y,d.z,best,b);if(t>=0&&t<best){best=t;hit=b;}}}
+    for(const b of L){if(b.st===stamp||b.dead||b.nob&&sight)continue;b.st=stamp;if(b.y1<ylo||b.y0>yhi)continue;const t=segBox(o.x,o.y,o.z,d.x,d.y,d.z,best,b);if(t>=0&&t<best){best=t;hit=b;}}}
   const step=1.5,n=Math.ceil(best/step);let prev=0;
   for(let i=1;i<=n;i++){const t=Math.min(best,i*step);if(o.y+d.y*t<H(o.x+d.x*t,o.z+d.z*t)){let lo=prev,hi=t;for(let k=0;k<10;k++){const m=(lo+hi)/2;if(o.y+d.y*m<H(o.x+d.x*m,o.z+d.z*m))hi=m;else lo=m;}
       if(hi<=best){best=hi;hit=GROUND;}break;}prev=t;}
   return hit?{t:best,b:hit}:null;}
 const _d=V();
-function canSee(a,b){_d.subVectors(b,a);const len=_d.length();_d.divideScalar(len);const h=rayStatic(a,_d,len-.3);return !h;}
+function canSee(a,b){_d.subVectors(b,a);const len=_d.length();_d.divideScalar(len);const h=rayStatic(a,_d,len-.3,true);return !h;}
 function nearBoxes(x,z,r){const out=[];stamp++;for(let gx=Math.floor((x-r)/CELL);gx<=Math.floor((x+r)/CELL);gx++)for(let gz=Math.floor((z-r)/CELL);gz<=Math.floor((z+r)/CELL);gz++){const L=GRID.get(gx+','+gz);if(!L)continue;for(const b of L){if(b.st===stamp||b.dead)continue;b.st=stamp;out.push(b);}}return out;}
 // standable height under (x,z) not higher than y+step
 function groundAt(x,z,y,step=.45){let h=H(x,z);for(const b of nearBoxes(x,z,.1)){if(b.kind!=='floor')continue;if(x<b.x0||x>b.x1||z<b.z0||z>b.z1)continue;if(b.y1<=y+step&&b.y1>h)h=b.y1;}return h;}
@@ -292,7 +292,7 @@ const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,b
       for(const so of[-1,1]){const [fx,fz]=at(sx+so*w/2);mesh(new T.BoxGeometry(.09,h-.1,.12),WFR,fx,cy,fz,ry);}
       for(const yy of[ws+.08,wt-.08])mesh(new T.BoxGeometry(w,.09,.12),WFR,x,yy,z,ry);}
     for(const o of[-1,1]){const [x,z]=at(0,o*.24);mesh(new T.BoxGeometry(L*.96,.08,.2),WFR,x,ws-.02,z,ry);}
-    // the glass stops bodies (nobody climbs in through a window) but not bullets or eyesight
+    // bulletproof glass: stops bodies and every bullet, but you can still see through it
     const wb=X?box(mx-L/2,ws,mz-.2,mx+L/2,wt,mz+.2):box(mx-.2,ws,mz-L/2,mx+.2,wt,mz+L/2);wb.nob=1;};
   const box=(x0,y0,z0,x1,y1,z1,kind='post')=>addBox({x0,y0:base+y0,z0,x1,y1:base+y1,z1,kind,tower:myTower});
   const hip=(cx,cz,hx,hz,y,h)=>{const r=mesh(new T.CylinderGeometry(.28,1,1,4,1).rotateY(PI/4),ROOFR,cx,y+h/2,cz);r.scale.set(hx/.7071,h,hz/.7071);
@@ -407,16 +407,12 @@ const MDW=40/11,MDOORS=[-1,1].map(sg=>{const px=sg*(-20+8.5*MDW),B=myTower.base,
     mk(new T.TorusGeometry(.16,.03,6,14),MDOOR_G,-sx*.78,0,.12);mk(new T.TorusGeometry(.16,.03,6,14),MDOOR_G,-sx*.78,0,-.12);
     const cr=mk(new T.CircleGeometry(.32,20),MDOOR_G,0,1.0,.1);cr.castShadow=false;panels.push(g);}
   const box=addBox({x0:px-MDW/2,y0:B+2.3,z0:-9.7,x1:px+MDW/2,y1:B+6.3,z1:-9.2,kind:'post',mdoor:1});
-  return{px,panels,box,s:0,hp:150000,max:150000,calm:0,broken:false,auto:0,bashT:0,warn:0};});
+  return{px,panels,box,s:0,open:false,hp:150000,max:150000,calm:0,broken:false,auto:0,bashT:0,warn:0};});
 function mdoorNear(u,d,r=2.6){return Math.abs(u.p.x-d.px)<r&&u.p.z>-12.2&&u.p.z<-6.2&&Math.abs(u.p.y-(myTower.base+2.3))<2.2;}
 function mdoorStep(dt){const B=myTower.base;
   for(const d of MDOORS){if(d.broken){continue;}
-    // friendly traffic opens the door automatically
-    let want=false;if(P.alive&&!P.inV&&!P.inCar&&mdoorNear(P,d,3.2))want=true;
-    // your soldiers never open it while an enemy is on the porch (only you can choose to)
-    let foe=false;for(const L of[enemies,evs,intr]){for(const u of L)if(u&&!u.dead&&!u.ally&&Math.abs(u.p.x-d.px)<6&&u.p.z>-9.4&&u.p.z<1){foe=true;break;}if(foe)break;}
-    if(!want&&!foe)for(const L of[aides,bwalk,mguards])for(const u of L){if(u&&!u.dead&&!u.gone&&mdoorNear(u,d,2.8)){want=true;break;}}
-    if(want)d.auto=1.5;else d.auto-=dt;const open=d.auto>0,ps=d.s;d.s=clamp(d.s+(open?dt*2.2:-dt*1.6),0,1);d.box.dead=d.s>.6;
+    // only you open or close it (E next to the door)
+    const open=d.open,ps=d.s;d.s=clamp(d.s+(open?dt*2.2:-dt*1.6),0,1);d.box.dead=d.s>.6;
     if((ps===0&&d.s>0||ps===1&&d.s<1)&&state==='play'&&P.p.distanceTo(V(d.px,B+4,-9.4))<40){SND.creak&&SND.creak();}
     d.panels.forEach((g,i)=>{const sx=i?1:-1;g.position.x=d.px+sx*(MDW/4+d.s*MDW/2);});
     // the elite army batters a closed door
@@ -433,7 +429,7 @@ let mdoorChk=0;function mdoorGuard(dt){mdoorChk-=dt;if(mdoorChk>0||MDOORS.some(d
 function mdoorBreak(d){d.broken=true;d.hp=0;d.box.dead=true;const q=V(d.px,myTower.base+4.3,-9.4);SND.crash(q);SND.boom(q);puff(q,'#9A8A70',30,4,1.2,3);puff(q,'#FFD27A',12,2,.4,3);
   for(const g of d.panels){const c=g.clone(true);g.visible=false;c.position.copy(g.position);scene.add(c);c.userData={dv:V(rnd(-2,2),rnd(3,6),rnd(5,9)),av:V(rnd(-3,3),rnd(-2,2),rnd(-3,3)),t:0,r:.3};DEBRIS.push(c);}
   feed('☠ 最強軍が屋敷の扉を破った！ 中になだれこんでくる！');banner('屋敷の扉が破られた！','最強軍が屋敷に乗りこんでくる！');}
-function mdoorRepair(){let n=0;for(const d of MDOORS){if(d.broken||d.hp<d.max)n++;d.broken=false;d.hp=d.max;d.warn=0;d.panels.forEach(g=>g.visible=true);}if(n)feed('屋敷の扉を大工が直した');}
+function mdoorRepair(){let n=0;for(const d of MDOORS){if(d.broken)d.open=false;if(d.broken||d.hp<d.max)n++;d.broken=false;d.hp=d.max;d.warn=0;d.panels.forEach(g=>g.visible=true);}if(n)feed('屋敷の扉を大工が直した');}
 /* ---- the mansion sheds fittings when it is attacked; everything is put back when a wave is cleared ---- */
 let manLost=0,manChunkT=0;
 function manBreak(q,pow=1,n=1){const P_=myMansion.userData.parts;let took=0;
@@ -2636,6 +2632,7 @@ function playerStep(dt){const k=c=>keys.has(c),w=LW[P.wi],up=k('ArrowUp')||k('Ke
         if(d.broken){d.rb=(d.rb||0)+dt;hint=`扉を作り直している… ${Math.min(100,Math.round(d.rb/2.5*100))}%`;if(d.rb>=2.5){d.rb=0;resetDoor();d.hp=d.max*.3;feed('扉を作り直した（Fでさらに修理できる）');updHud();}}
         else{d.hp=Math.min(d.max,d.hp+d.max*.2*dt);hint=`扉を修理中… ${Math.round(d.hp/d.max*100)}%`;if(Math.random()<dt*8)updHud();if(d.hp>=d.max){feed('扉の修理が終わった');updHud();}}}
       else if(!hint){if(d.broken)hint='F 長押しで扉を作り直す';else hint='E で扉を'+(d.open?'閉める':'開ける')+(d.hp<d.max?'　F 長押しで修理':'');}}}
+  if(!hint&&P.alive&&!P.inV&&!P.inCar){const md=MDOORS.find(m=>mdoorNear(m.broken?{p:V(1e9,0,0)}:P,m,3.2));if(md)hint='E で屋敷の扉を'+(md.open?'閉める':'開ける');}
   if(!hint&&rocket&&!rocket.dead&&rocket.onG&&Math.hypot(P.p.x-rocket.p.x,P.p.z-rocket.p.z)<11&&Math.abs(P.p.y-rocket.p.y)<6)hint='H でバカでかいロケットに乗る';
   if(!hint)for(const pl of planes())if(!pl.dead&&pl.onG&&Math.hypot(P.p.x-pl.p.x,P.p.z-pl.p.z)<7*pl.S&&Math.abs(P.p.y-pl.p.y)<5*pl.S){hint='H で'+pl.name+'に乗る';break;}
   if(!hint)for(const v of VEHS)if(!v.dead&&Math.hypot(P.p.x-v.p.x,P.p.z-v.p.z)-v.vr<4.5&&Math.abs(P.p.y-v.p.y)<4){hint='H で'+v.D.name+'に乗る';break;}
@@ -2784,7 +2781,7 @@ addEventListener('mousedown',e=>{if(state!=='play'||document.pointerLockElement!
 addEventListener('mouseup',e=>{if(e.button===0){if(P.trig&&state==='play'&&LW[P.wi].throw)throwNow();P.trig=false;}if(e.button===2)P.zoom=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{keys.add(e.code);if(state==='play'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(state!=='play'||!P.alive)return;
-  if(e.code==='Space'&&P.ground&&!P.climb){P.v.y=6;P.ground=false;}if(e.code==='KeyC')P.crouch=!P.crouch;if(e.code==='KeyQ'&&!e.repeat&&document.pointerLockElement===R.domElement)P.trig=true;if(e.code==='KeyH')toggleVeh();if(e.code==='KeyL'&&!e.repeat)toggleShadows();if(e.code==='KeyG'&&P.inV)ufvToggle();if(e.code==='KeyV'&&P.inHeli&&heli){heli.view^=1;heli.m.pilot.root.visible=heli.view===0;feed('視点：'+['後ろから','操縦席'][heli.view]);}if(e.code==='KeyV'&&P.inCar&&car){car.view=(car.view+1)%3;car.m.drv.root.visible=car.view!==2;feed('視点：'+['後ろから','砲手','運転席'][car.view]);}if(e.code==='KeyV'&&P.inV){const v=P.inV;v.view=(v.view+1)%3;if(v.D.drvR!=null)v.crew[v.D.drvR].a.root.visible=v.view!==2;feed('視点：'+['後ろから','砲手','運転席'][v.view]);}if(e.code==='KeyV'&&P.inZero){const z=P.inZero;z.view^=1;feed('視点：'+['後ろから','操縦席'][z.view]);}if(e.code==='KeyV'&&P.inRk&&rocket){rocket.view^=1;feed('視点：'+['後ろから','操縦席'][rocket.view]);}if(e.code==='KeyT'&&P.inRk&&rocket){rocket.ap=!rocket.ap;rocket.manT=0;feed('自動操縦：'+(rocket.ap?'オン':'オフ'));}if(e.code==='KeyT'&&P.inZero){const z=P.inZero;z.ap=!z.ap;z.manT=0;feed('自動操縦：'+(z.ap?'オン':'オフ'));}if(P.inHeli||P.inCar||P.inV||P.inZero||P.inRk)return;if(e.code==='KeyV')callVehicles();if(e.code==='KeyR')reload();if(e.code==='KeyE'){const d=myTower.door;if(d&&!d.broken&&P.p.distanceTo(doorCenter())<2.6)setDoor(!d.open);}
+  if(e.code==='Space'&&P.ground&&!P.climb){P.v.y=6;P.ground=false;}if(e.code==='KeyC')P.crouch=!P.crouch;if(e.code==='KeyQ'&&!e.repeat&&document.pointerLockElement===R.domElement)P.trig=true;if(e.code==='KeyH')toggleVeh();if(e.code==='KeyL'&&!e.repeat)toggleShadows();if(e.code==='KeyG'&&P.inV)ufvToggle();if(e.code==='KeyV'&&P.inHeli&&heli){heli.view^=1;heli.m.pilot.root.visible=heli.view===0;feed('視点：'+['後ろから','操縦席'][heli.view]);}if(e.code==='KeyV'&&P.inCar&&car){car.view=(car.view+1)%3;car.m.drv.root.visible=car.view!==2;feed('視点：'+['後ろから','砲手','運転席'][car.view]);}if(e.code==='KeyV'&&P.inV){const v=P.inV;v.view=(v.view+1)%3;if(v.D.drvR!=null)v.crew[v.D.drvR].a.root.visible=v.view!==2;feed('視点：'+['後ろから','砲手','運転席'][v.view]);}if(e.code==='KeyV'&&P.inZero){const z=P.inZero;z.view^=1;feed('視点：'+['後ろから','操縦席'][z.view]);}if(e.code==='KeyV'&&P.inRk&&rocket){rocket.view^=1;feed('視点：'+['後ろから','操縦席'][rocket.view]);}if(e.code==='KeyT'&&P.inRk&&rocket){rocket.ap=!rocket.ap;rocket.manT=0;feed('自動操縦：'+(rocket.ap?'オン':'オフ'));}if(e.code==='KeyT'&&P.inZero){const z=P.inZero;z.ap=!z.ap;z.manT=0;feed('自動操縦：'+(z.ap?'オン':'オフ'));}if(P.inHeli||P.inCar||P.inV||P.inZero||P.inRk)return;if(e.code==='KeyV')callVehicles();if(e.code==='KeyR')reload();if(e.code==='KeyE'){const md=!P.inV&&!P.inCar&&MDOORS.find(m=>!m.broken&&mdoorNear(P,m,3.2));if(md){md.open=!md.open;feed(md.open?'屋敷の扉を開けた（E で閉める）':'屋敷の扉を閉めた');}else{const d=myTower.door;if(d&&!d.broken&&P.p.distanceTo(doorCenter())<2.6)setDoor(!d.open);}}
   const m=/^Digit(\d)$/.exec(e.code);if(m){const i=m[1]==='0'?9:+m[1]-1;if(i<LW.length)setWeapon(i);}});
 addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyQ'){if(P.trig&&state==='play'&&!P.inHeli&&!P.inCar&&!P.inV&&!P.inZero&&!P.inRk&&LW[P.wi].throw)throwNow();P.trig=false;}});addEventListener('blur',()=>keys.clear());
 addEventListener('wheel',e=>{if(state!=='play'||!P.alive)return;setWeapon((P.wi+(e.deltaY>0?1:LW.length-1))%LW.length);},{passive:true});
