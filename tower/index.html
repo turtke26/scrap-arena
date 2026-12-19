@@ -883,8 +883,9 @@ function collapse(tw,by){tw.alive=false;tw.hp=0;for(const b of tw.boxes)b.dead=t
 function doorCenter(){return V(myTower.x,myTower.top+1.05,myTower.z+myTower.half-.06);}
 function resetDoor(){const d=myTower.door;if(!d)return;Object.assign(d,{hp:d.max,open:false,broken:false,ang:0,vy:0,warn:0,rb:0});d.box.dead=!myTower.alive;d.g.visible=true;d.g.position.set(-.5,myTower.h,myTower.half-.06);d.g.rotation.set(0,0,0);}
 function setDoor(open){const d=myTower.door;if(!d||d.broken||!myTower.alive||d.open===open)return;d.open=open;d.box.dead=open;SND.creak();SND.thunk(doorCenter(),.6);feed(open?'扉を開けた':'扉を閉めた');updHud();}
-function damageDoor(amt,by){const d=myTower.door;return;if(!d||d.broken||!myTower.alive||state!=='play')return;d.hp-=amt*.7;
-  if(d.hp<=0){d.hp=0;d.broken=true;d.box.dead=true;d.vy=1.5;const q=doorCenter();puff(q,'#9AA2AC',16,3,1,2);puff(q,'#E2B13C',6,2,.8,1.5);SND.crash(q);feed('やぐらの扉が壊された！');}updHud();}
+function damageDoor(amt,by){const d=myTower.door;if(!(by&&by.elite))return;// only the elite army can break the door
+  if(!d||d.broken||!myTower.alive||state!=='play')return;d.hp-=amt*.7;
+  if(d.hp<=0){d.hp=0;d.broken=true;d.box.dead=true;d.vy=1.5;const q=doorCenter();puff(q,'#9AA2AC',16,3,1,2);puff(q,'#E2B13C',6,2,.8,1.5);SND.crash(q);feed('☠ 最強軍がやぐらの扉を壊した！ 中に入ってくる！');banner('扉が破られた！','最強軍がやぐらに乗りこんでくる！');}updHud();}
 let shieldN=0;function manShield(q,b){shieldN++;if(Math.random()<.7)manBreak(q,b&&b.ex?clamp(b.ex.dmg/250,.7,2.2):1,b&&b.ex&&b.ex.dmg>250?2:1);puff(q,'#FFE680',14,3,.5,1.6,1);puff(q,'#9AE6FF',10,2.2,.4,1.2,1);if(shieldN%4===1)SND.thunk(q,.6);}
 function explode(q,own,dmg,rad,twd,safe){const qIn=inHall(q.x,q.z)&&q.y<myTower.base+23;SND.boom(q);puff(q,'#FF8A2A',30,6,.7,2.4,2);puff(q,'#4A4A4A',22,3,1.6,3,-1);
   if(safe){SND.boom(q);setTimeout(()=>SND.boom(q),120);puff(q,'#FFE070',60,22,.9,9,1);puff(q,'#FF5A1A',60,14,1.2,8,1);puff(q,'#3A3A36',60,8,3,10,-1.5);if(q.distanceTo(P.p)<120){P.kick=.35;P.pitch=clamp(P.pitch+.04,-1.5,1.5);}}
@@ -1013,7 +1014,7 @@ function enemyStep(e,dt){const a=e.a;
   if(e.tgt&&(e.tgt.isP?!P.alive:e.tgt.dead)){e.tgt=null;e.see=false;}
   const T0=e.tgt||(e.ally?e.lookT:P),tp=eye(T0),dist=e.p.distanceTo(T0.p),pdist=e.p.distanceTo(P.p);
   let mv=V(),aim=false,walk=0;
-  if(e.climb){const L=e.climb;if(!L.tower.alive){e.climb=null;}else{e.p.x=L.x;e.p.z=L.z;e.p.y+=2.2*dt;e.yaw=PI;const dr=L.tower.door;if(dr&&!dr.open&&!dr.broken&&e.p.y>=L.top-.35){e.p.y=L.top-.35;e.bash=(e.bash||0)+dt;if(e.bash>.6){e.bash=0;if(!dr.warn){dr.warn=1;feed('敵が扉を叩いている！');}damageDoor(22,e);SND.thunk(doorCenter(),1);puff(doorCenter(),'#9AA2AC',3,1,.3);}}
+  if(e.climb){const L=e.climb;if(!L.tower.alive){e.climb=null;}else{e.p.x=L.x;e.p.z=L.z;e.p.y+=2.2*dt;e.yaw=PI;const dr=L.tower.door;if(dr&&!dr.open&&!dr.broken&&e.p.y>=L.top-.35){e.p.y=L.top-.35;e.bash=(e.bash||0)+dt;if(e.bash>.6){e.bash=0;if(!dr.warn||e.elite&&dr.warn<2){dr.warn=e.elite?2:1;feed(e.elite?'☠ 最強軍がやぐらの扉を壊そうとしている！':'敵が扉を叩いている！');}damageDoor(e.elite?150:22,e);SND.thunk(doorCenter(),1);puff(doorCenter(),'#9AA2AC',3,1,.3);}}
       else if(e.p.y>=L.top){e.p.y=L.top;e.p.z=L.z-1.2;e.climb=null;e.tw=L.tower;}a.root.position.copy(e.p);a.root.rotation.set(0,e.yaw,0);poseSoldier(a,1,time*8,false,0);return;}}
   if(e.kind==='tower'){if(e.ally){allyMove(e,dt);walk=Math.hypot(e.v.x,e.v.z);e.walk+=dt*walk*2.6;}
     if(e.st==='hide'){e.ch+=(.55-e.ch)*Math.min(1,dt*8);e.stT-=dt;if(e.stT<=0&&e.stag<=0){e.st='aim';e.stT=rnd(.9,1.8)-e.skill*.4;}}
