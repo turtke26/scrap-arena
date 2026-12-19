@@ -179,7 +179,7 @@ function rayStatic(o,d,len){let best=len,hit=null;stamp++;
   const ex=o.x+d.x*len,ez=o.z+d.z*len,gx0=Math.floor(Math.min(o.x,ex)/CELL),gx1=Math.floor(Math.max(o.x,ex)/CELL),gz0=Math.floor(Math.min(o.z,ez)/CELL),gz1=Math.floor(Math.max(o.z,ez)/CELL);
   const ylo=Math.min(o.y,o.y+d.y*len),yhi=Math.max(o.y,o.y+d.y*len);
   for(let gx=gx0;gx<=gx1;gx++)for(let gz=gz0;gz<=gz1;gz++){const L=GRID.get(gx+','+gz);if(!L)continue;
-    for(const b of L){if(b.st===stamp||b.dead)continue;b.st=stamp;if(b.y1<ylo||b.y0>yhi)continue;const t=segBox(o.x,o.y,o.z,d.x,d.y,d.z,best,b);if(t>=0&&t<best){best=t;hit=b;}}}
+    for(const b of L){if(b.st===stamp||b.dead||b.nob)continue;b.st=stamp;if(b.y1<ylo||b.y0>yhi)continue;const t=segBox(o.x,o.y,o.z,d.x,d.y,d.z,best,b);if(t>=0&&t<best){best=t;hit=b;}}}
   const step=1.5,n=Math.ceil(best/step);let prev=0;
   for(let i=1;i<=n;i++){const t=Math.min(best,i*step);if(o.y+d.y*t<H(o.x+d.x*t,o.z+d.z*t)){let lo=prev,hi=t;for(let k=0;k<10;k++){const m=(lo+hi)/2;if(o.y+d.y*m<H(o.x+d.x*m,o.z+d.z*m))hi=m;else lo=m;}
       if(hi<=best){best=hi;hit=GROUND;}break;}prev=t;}
@@ -291,7 +291,9 @@ const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,b
       for(const yy of[cy-h/6,cy+h/6])mesh(new T.BoxGeometry(w,.05,.06),WD,x,yy,z,ry);
       for(const so of[-1,1]){const [fx,fz]=at(sx+so*w/2);mesh(new T.BoxGeometry(.09,h-.1,.12),WFR,fx,cy,fz,ry);}
       for(const yy of[ws+.08,wt-.08])mesh(new T.BoxGeometry(w,.09,.12),WFR,x,yy,z,ry);}
-    for(const o of[-1,1]){const [x,z]=at(0,o*.24);mesh(new T.BoxGeometry(L*.96,.08,.2),WFR,x,ws-.02,z,ry);}};
+    for(const o of[-1,1]){const [x,z]=at(0,o*.24);mesh(new T.BoxGeometry(L*.96,.08,.2),WFR,x,ws-.02,z,ry);}
+    // the glass stops bodies (nobody climbs in through a window) but not bullets or eyesight
+    const wb=X?box(mx-L/2,ws,mz-.2,mx+L/2,wt,mz+.2):box(mx-.2,ws,mz-L/2,mx+.2,wt,mz+L/2);wb.nob=1;};
   const box=(x0,y0,z0,x1,y1,z1,kind='post')=>addBox({x0,y0:base+y0,z0,x1,y1:base+y1,z1,kind,tower:myTower});
   const hip=(cx,cz,hx,hz,y,h)=>{const r=mesh(new T.CylinderGeometry(.28,1,1,4,1).rotateY(PI/4),ROOFR,cx,y+h/2,cz);r.scale.set(hx/.7071,h,hz/.7071);
     for(const sz of[-1,1])mesh(new T.BoxGeometry(2*hx+.2,.22,.22),GOLD,cx,y+.05,cz+sz*hz);for(const sx of[-1,1])mesh(new T.BoxGeometry(.22,.22,2*hz+.2),GOLD,cx+sx*hx,y+.05,cz);
@@ -405,13 +407,15 @@ const MDW=40/11,MDOORS=[-1,1].map(sg=>{const px=sg*(-20+8.5*MDW),B=myTower.base,
     mk(new T.TorusGeometry(.16,.03,6,14),MDOOR_G,-sx*.78,0,.12);mk(new T.TorusGeometry(.16,.03,6,14),MDOOR_G,-sx*.78,0,-.12);
     const cr=mk(new T.CircleGeometry(.32,20),MDOOR_G,0,1.0,.1);cr.castShadow=false;panels.push(g);}
   const box=addBox({x0:px-MDW/2,y0:B+2.3,z0:-9.7,x1:px+MDW/2,y1:B+6.3,z1:-9.2,kind:'post',mdoor:1});
-  return{px,panels,box,s:0,hp:40000,max:40000,calm:0,broken:false,auto:0,bashT:0,warn:0};});
+  return{px,panels,box,s:0,hp:150000,max:150000,calm:0,broken:false,auto:0,bashT:0,warn:0};});
 function mdoorNear(u,d,r=2.6){return Math.abs(u.p.x-d.px)<r&&u.p.z>-12.2&&u.p.z<-6.2&&Math.abs(u.p.y-(myTower.base+2.3))<2.2;}
 function mdoorStep(dt){const B=myTower.base;
   for(const d of MDOORS){if(d.broken){continue;}
     // friendly traffic opens the door automatically
     let want=false;if(P.alive&&!P.inV&&!P.inCar&&mdoorNear(P,d,3.2))want=true;
-    if(!want)for(const L of[aides,bwalk,mguards])for(const u of L){if(u&&!u.dead&&!u.gone&&mdoorNear(u,d,2.8)){want=true;break;}}
+    // your soldiers never open it while an enemy is on the porch (only you can choose to)
+    let foe=false;for(const L of[enemies,evs,intr]){for(const u of L)if(u&&!u.dead&&!u.ally&&Math.abs(u.p.x-d.px)<6&&u.p.z>-9.4&&u.p.z<1){foe=true;break;}if(foe)break;}
+    if(!want&&!foe)for(const L of[aides,bwalk,mguards])for(const u of L){if(u&&!u.dead&&!u.gone&&mdoorNear(u,d,2.8)){want=true;break;}}
     if(want)d.auto=1.5;else d.auto-=dt;const open=d.auto>0,ps=d.s;d.s=clamp(d.s+(open?dt*2.2:-dt*1.6),0,1);d.box.dead=d.s>.6;
     if((ps===0&&d.s>0||ps===1&&d.s<1)&&state==='play'&&P.p.distanceTo(V(d.px,B+4,-9.4))<40){SND.creak&&SND.creak();}
     d.panels.forEach((g,i)=>{const sx=i?1:-1;g.position.x=d.px+sx*(MDW/4+d.s*MDW/2);});
@@ -420,6 +424,12 @@ function mdoorStep(dt){const B=myTower.base;
       if(!n){d.calm+=dt;if(d.calm>3&&d.hp<d.max)d.hp=Math.min(d.max,d.hp+d.max*.02*dt);}
       if(n){d.calm=0;d.hp-=60*n*dt;d.bashT-=dt;if(d.bashT<=0){d.bashT=.45;const q=V(d.px+rnd(-1.5,1.5),B+rnd(3,5.5),-9.2);SND.thunk(q,1);puff(q,'#9A8A70',4,1,.4);if(!d.warn){d.warn=1;feed('☠ 最強軍が屋敷の鉄張りの扉を叩いている！（最強の扉・自動修復つき）');}}
         if(d.hp<=0)mdoorBreak(d);}}}}
+// no enemy may be inside the mansion until a door has been broken: anyone who slips in is thrown back out
+function inManRooms(p){const B=myTower.base,y=p.y-B;if(!inHall(p.x,p.z)||y<1.3)return false;if(y<9)return true;
+  if(y<15.9)return Math.abs(p.x)<14&&p.z>-26.5&&p.z<-12.5;if(y<22.4)return Math.abs(p.x)<7.5&&p.z>-24.1&&p.z<-14.9;return false;}
+let mdoorChk=0;function mdoorGuard(dt){mdoorChk-=dt;if(mdoorChk>0||MDOORS.some(d=>d.broken))return;mdoorChk=.25;
+  for(const L of[enemies,evs,intr])for(const u of L){if(!u||u.dead||u.ally||u.isP||u.duel||!inManRooms(u.p))continue;
+    const sg=u.p.x<0?-1:1,x=sg*10.9+rnd(-5,5),z=rnd(-1.5,2);u.p.set(x,groundAt(x,z,myTower.base+3),z);u.climb=null;u.goal=null;if(u.v)u.v.set(0,0,0);u.inside=false;if(u.root)u.root.position.copy(u.p);}}
 function mdoorBreak(d){d.broken=true;d.hp=0;d.box.dead=true;const q=V(d.px,myTower.base+4.3,-9.4);SND.crash(q);SND.boom(q);puff(q,'#9A8A70',30,4,1.2,3);puff(q,'#FFD27A',12,2,.4,3);
   for(const g of d.panels){const c=g.clone(true);g.visible=false;c.position.copy(g.position);scene.add(c);c.userData={dv:V(rnd(-2,2),rnd(3,6),rnd(5,9)),av:V(rnd(-3,3),rnd(-2,2),rnd(-3,3)),t:0,r:.3};DEBRIS.push(c);}
   feed('☠ 最強軍が屋敷の扉を破った！ 中になだれこんでくる！');banner('屋敷の扉が破られた！','最強軍が屋敷に乗りこんでくる！');}
@@ -567,7 +577,7 @@ let intr=[],intrT=25;
 function spawnIntruder(){const f=Math.random()<.5?0:1,r=Math.random(),fl=r<.6?1:r<.85?2:3,L=manSlots()[fl],sl=L.length?L[Math.random()*L.length|0]:{x:rnd(-17,17),z:rnd(-28,-11.5)},x=sl.x,z=sl.z;const u=makeGUnit('foot',f,x,z,rnd(0,PI*2));u.p.y=myTower.base+(L.length?MFY[fl]:2.3);u.name=FAC[f].n+'の忍び込み兵';u.hp=u.max=150;u.inside=true;
   scene.add(u.root);u.root.position.copy(u.p);u.root.traverse(o=>{if(o.isMesh)o.castShadow=false;});intr.push(u);return u;}
 function intrStep(dt){for(let i=intr.length-1;i>=0;i--){const u=intr[i];gStep(u,dt);if(u.dead>8){scene.remove(u.root);intr.splice(i,1);}}
-  if(state!=='play')return;intrT-=dt;if(intrT<=0){intrT=rnd(35,55);const alive=intr.filter(u=>!u.dead).length;if(alive<8){const n=Math.min(8-alive,3+(Math.random()*3|0));for(let k=0;k<n;k++)spawnIntruder();feed(`屋敷に敵が${n}人忍び込んだ！ 中に入って戦え！`);}}}
+  if(state!=='play')return;intrT-=dt;if(intrT<=0&&!MDOORS.some(d=>d.broken)){intrT=rnd(20,30);}if(intrT<=0){intrT=rnd(35,55);const alive=intr.filter(u=>!u.dead).length;if(alive<8){const n=Math.min(8-alive,3+(Math.random()*3|0));for(let k=0;k<n;k++)spawnIntruder();feed(`屋敷に敵が${n}人忍び込んだ！ 中に入って戦え！`);}}}
 let raidSqT=20;
 function raidSquads(dt){if(state!=='play')return;raidSqT-=dt;if(raidSqT>0)return;raidSqT=rnd(20,30);const n=Math.min(20,8+wave*2),fac=Math.random()<.5?0:1,ang=rnd(0,PI*2);
   for(let i=0;i<n;i++){const e=spawnEnemy('ground',null,fac);const a=ang+rnd(-.25,.25),d=rnd(45,65);e.p.set(Math.sin(a)*d,0,Math.cos(a)*d-10);e.p.y=H(e.p.x,e.p.z);if(!e.raid){e.raid=i%2?'tw':'man';e.hp*=2;e.name=FAC[fac].n+'の突撃兵';}e.hp*=1.3;e.armor=.12;}
@@ -2689,7 +2699,7 @@ let cullT=0;function cullStep(dt){cullT-=dt;if(cullT>0)return;cullT=.2;const cp=
     const rs=u.riders||u.crew;if(rs&&rs.length&&u.veh){const near=d2<R2;for(const c of rs){if(c.off)continue;const a=c.a||c;const ro=a.root;if(!ro)continue;if(!near){if(ro.visible){ro.visible=false;ro.userData.far=1;}}else if(ro.userData.far){ro.visible=true;ro.userData.far=0;}}}}}
 function toggleShadows(){SHADOWS=!SHADOWS;R.shadowMap.enabled=SHADOWS;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true);});try{localStorage.setItem('tw_shadow',SHADOWS?'1':'0');}catch(e){}feed('影 '+(SHADOWS?'ON（きれい・重い）':'OFF（軽い）')+'（L で切りかえ）');}
 function soldierLod(a){const c=a.root.clone(true);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);c.traverse(o=>{if(o!==c&&!o.isMesh)o.visible=true;});bakeDeep(c);const g=new T.Group();for(const o of [...c.children])if(o.isMesh)g.add(o);g.visible=false;a.root.add(g);a.lod=g;}
-function step(dt){time+=dt;manChunkT-=dt;if(typeof mdoorStep==='function')mdoorStep(dt);cullStep(dt);FCACHE=null;FG=null;
+function step(dt){time+=dt;manChunkT-=dt;if(typeof mdoorStep==='function'){mdoorStep(dt);mdoorGuard(dt);}cullStep(dt);FCACHE=null;FG=null;
   if(state==='play'){if(P.alive){if(P.inRk)rkFly(dt);else if(P.inZero)zeroFly(dt);else if(P.inHeli)heliFly(dt);else if(P.inCar)carDrive(dt);else if(P.inV)gvDrive(dt);else playerStep(dt);}
     if(!enemies.some(e=>!e.dead)&&!evs.some(u=>!u.dead)&&eliteLeft<=0&&eliteT<0){waveT+=dt;if(waveT>4&&P.alive){P.hp=Math.min(PMAX,P.hp+70);LW.forEach((w,i)=>{if(w.throw)P.mag[i]=Math.min(w.mag+2,P.mag[i]+2);else P.res[i]=Math.min(Math.round(w.res*(w.ex?2:1.8)),P.res[i]+Math.max(1,Math.round(w.res*(w.ex?.25:.4))));});
         if(myTower.alive)myTower.hp=Math.min(myTower.max,myTower.hp+400);score+=wave*100;feed(`第${wave}波 クリア +${wave*100}（体力・弾・やぐら回復）`);{const d=myTower.door;if(d&&myTower.alive){if(d.broken){resetDoor();feed('扉を修理した');}else d.hp=d.max;}}
