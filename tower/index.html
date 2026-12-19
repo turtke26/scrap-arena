@@ -279,6 +279,7 @@ const myGuards=[[-29,-12],[29,-12],[-18,18],[18,18]].map(([x,z])=>{const t=build
 /* ================= 自分の巨大屋敷 : the player's giant mansion, with the tower as its keep ================= */
 const MYMAN={x0:-23,x1:23,z0:-33,z1:-6.5},inMyMan=(x,z,m=0)=>x>MYMAN.x0-m&&x<MYMAN.x1+m&&z>MYMAN.z0-m&&z<MYMAN.z1+m;
 function myManRoof(x,z){if(!inMyMan(x,z,2))return -1e9;const b=myTower.base;if(Math.abs(x)<8.5&&z>-25&&z<-14)return b+27.5;if(Math.abs(x)<15&&z>-27.5&&z<-11.5)return b+19;return b+12;}
+const MWIN=[];
 const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,base,0);scene.add(g);
   const M=(c,r=.8,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   const WALL=M('#EEE7D6',.85),WD=M('#2C1C14',.7),STN=M('#858078',.95),STN2=M('#6C675F',.95),SHOJI=new T.MeshStandardMaterial({color:'#FFF0C4',emissive:'#4A3410',roughness:.9}),LAC=M('#7A1A12',.55),DOOR=M('#3A2416',.6);
@@ -286,14 +287,14 @@ const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,b
   // 窓: glass pane in a lacquered frame with a wooden lattice, a sill and little shutters, filling each open wall bay
   const WGLS=new T.MeshStandardMaterial({color:'#BFE3F2',roughness:.08,metalness:.3,transparent:true,opacity:.3,side:T.DoubleSide,depthWrite:false}),WFR=M('#5A1810',.5);
   const win=(mx,mz,L,X,ws,wt)=>{const ry=X?0:PI/2,h=wt-ws,cy=(ws+wt)/2,at=(f,o=0)=>[mx+(X?f:o),mz+(X?o:f)];
-    for(const [sx,w] of[[-.25*L,L*.44],[.25*L,L*.44]]){const [x,z]=at(sx);const gl=mesh(new T.PlaneGeometry(w,h-.2),WGLS,x,cy,z,ry);gl.castShadow=false;gl.receiveShadow=false;
+    const panes=[];for(const [sx,w] of[[-.25*L,L*.44],[.25*L,L*.44]]){const [x,z]=at(sx);const gl=mesh(new T.PlaneGeometry(w,h-.2),WGLS,x,cy,z,ry);gl.castShadow=false;gl.receiveShadow=false;panes.push(gl);
       for(let k=1;k<4;k++){const [bx,bz]=at(sx-w/2+k*w/4);mesh(new T.BoxGeometry(.05,h-.2,.06),WD,bx,cy,bz,ry);}
       for(const yy of[cy-h/6,cy+h/6])mesh(new T.BoxGeometry(w,.05,.06),WD,x,yy,z,ry);
       for(const so of[-1,1]){const [fx,fz]=at(sx+so*w/2);mesh(new T.BoxGeometry(.09,h-.1,.12),WFR,fx,cy,fz,ry);}
       for(const yy of[ws+.08,wt-.08])mesh(new T.BoxGeometry(w,.09,.12),WFR,x,yy,z,ry);}
     for(const o of[-1,1]){const [x,z]=at(0,o*.24);mesh(new T.BoxGeometry(L*.96,.08,.2),WFR,x,ws-.02,z,ry);}
     // bulletproof glass: stops bodies and every bullet, but you can still see through it
-    const wb=X?box(mx-L/2,ws,mz-.2,mx+L/2,wt,mz+.2):box(mx-.2,ws,mz-L/2,mx+.2,wt,mz+L/2);wb.nob=1;};
+    const wb=X?box(mx-L/2,ws,mz-.2,mx+L/2,wt,mz+.2):box(mx-.2,ws,mz-L/2,mx+.2,wt,mz+L/2);wb.nob=1;const W={panes,box:wb,hp:900,max:900,broken:false,c:V(mx,base+cy,mz),X,L,h};wb.win=W;MWIN.push(W);};
   const box=(x0,y0,z0,x1,y1,z1,kind='post')=>addBox({x0,y0:base+y0,z0,x1,y1:base+y1,z1,kind,tower:myTower});
   const hip=(cx,cz,hx,hz,y,h)=>{const r=mesh(new T.CylinderGeometry(.28,1,1,4,1).rotateY(PI/4),ROOFR,cx,y+h/2,cz);r.scale.set(hx/.7071,h,hz/.7071);
     for(const sz of[-1,1])mesh(new T.BoxGeometry(2*hx+.2,.22,.22),GOLD,cx,y+.05,cz+sz*hz);for(const sx of[-1,1])mesh(new T.BoxGeometry(.22,.22,2*hz+.2),GOLD,cx+sx*hx,y+.05,cz);
@@ -409,6 +410,17 @@ const MDW=40/11,MDOORS=[-1,1].map(sg=>{const px=sg*(-20+8.5*MDW),B=myTower.base,
   const box=addBox({x0:px-MDW/2,y0:B+2.3,z0:-9.7,x1:px+MDW/2,y1:B+6.3,z1:-9.2,kind:'post',mdoor:1});
   return{px,panels,box,s:0,open:false,hp:150000,max:150000,calm:0,broken:false,auto:0,bashT:0,warn:0};});
 // HUD: hit points of both mansion doors (number, % and a bar that turns yellow / red)
+/* ---- 窓は壊せる: bulletproof glass that cracks under fire and finally shatters (repaired after each wave) ---- */
+let winBroken=0;const WGLS0=MWIN.length?MWIN[0].panes[0].material:null;const WSHARD=new T.MeshStandardMaterial({color:'#CFEFFF',roughness:.05,metalness:.3,transparent:true,opacity:.6,side:T.DoubleSide});
+function hitWin(W,dmg,q){if(W.broken)return;W.hp-=dmg;if(Math.random()<.5)puff(q,'#DFF4FF',3,.8,.25,1.5,.5);
+  if(!W.cracked&&W.hp<W.max*.5){W.cracked=1;for(const p of W.panes){p.material=p.material.clone();p.material.opacity=.55;p.material.color.set('#E8F4FA');}}
+  if(W.hp<=0)breakWin(W,q);}
+function breakWin(W,q){W.broken=true;W.hp=0;W.box.dead=true;winBroken++;for(const p of W.panes)p.visible=false;const c=W.c;SND.thunk(c,1.1);if(SND.crack)SND.crack(c);puff(c,'#E8F8FF',16,2,.4,2.5,.5);
+  for(let k=0;k<14;k++){const sz=rnd(.12,.4),m=new T.Mesh(new T.PlaneGeometry(sz,sz*rnd(.5,1.4)),WSHARD);m.position.set(c.x+(W.X?rnd(-W.L/2,W.L/2):0),c.y+rnd(-W.h/2,W.h/2),c.z+(W.X?0:rnd(-W.L/2,W.L/2)));scene.add(m);
+    const dir=q?Math.sign((W.X?q.z-c.z:q.x-c.x)||1):1;m.userData={dv:V((W.X?rnd(-2,2):-dir*rnd(2,6)),rnd(1,4),(W.X?-dir*rnd(2,6):rnd(-2,2))),av:V(rnd(-9,9),rnd(-9,9),rnd(-9,9)),t:0,r:.05};DEBRIS.push(m);if(DEBRIS.length>140){const x=DEBRIS.shift();scene.remove(x);}}
+  if(winBroken%5===1)feed(`屋敷の窓ガラスが割れた！（割れた窓 ${winBroken}枚）`);if(typeof mdoorHud==='function')mdoorHud();}
+function winBlast(q,dmg,rad){for(const W of MWIN){if(W.broken)continue;const d=W.c.distanceTo(q);if(d<rad+W.L/2)hitWin(W,dmg*clamp(1-d/(rad+W.L/2),.2,1)*3,q);}}
+function winRepair(){let n=0;for(const W of MWIN){if(W.broken||W.hp<W.max)n++;W.broken=false;W.cracked=0;W.hp=W.max;W.box.dead=false;for(const p of W.panes){p.visible=true;p.material=WGLS0;}}winBroken=0;if(n)feed(`屋敷の窓ガラス ${n} 枚を入れ直した`);}
 /* ---- 屋敷のボロボロ度: the more the mansion is hit, the more scorch marks, holes, cracks, fires, smoke and rubble appear ---- */
 let manRuin=0,manRuinShown=0,manFireT=0;const RUIN=(()=>{const B=myTower.base,spots=[];
   const wall=(n,f)=>{for(let i=0;i<n;i++)spots.push(f(i));};
@@ -441,7 +453,7 @@ function manRuinStep(dt){const r=manRuin;
       if(r>.6&&Math.random()<.5)puff(V(rnd(-12,12),myTower.base+rnd(18,26),-19.5+rnd(-6,6)),'#2E2C2A',2,2,3,5,-1.5);}}}
 function manRuinRepair(){if(manRuin>0)feed('ボロボロになった屋敷を大工がすっかり直した');manRuin=0;manRuinShown=-1;}
 function manRuinLabel(){const r=manRuin;return r<.05?'無傷':r<.25?'少し傷ついた':r<.5?'焦げあと・ひび割れ':r<.75?'燃えている！':r<.95?'ボロボロ！':'崩れかけ！';}
-function mdoorHud(){const el=$('mdoorS');if(!el)return;const rr=manRuin,rc=rr<.25?'#5FD068':rr<.5?'#F2C230':'#F0503A';el.innerHTML=`<div>屋敷の損傷 <b style="color:${rc}">${Math.round(rr*100)}%（${manRuinLabel()}）</b></div>`+MDOORS.map((d,i)=>{const f=d.broken?0:d.hp/d.max,c=f>.6?'#5FD068':f>.3?'#F2C230':'#F0503A';
+function mdoorHud(){const el=$('mdoorS');if(!el)return;const rr=manRuin,rc=rr<.25?'#5FD068':rr<.5?'#F2C230':'#F0503A';el.innerHTML=`<div>屋敷の損傷 <b style="color:${rc}">${Math.round(rr*100)}%（${manRuinLabel()}）</b>　窓 <b style="color:${winBroken?'#F0503A':'#5FD068'}">${winBroken?'割れた '+winBroken+'/'+MWIN.length+'枚':'無事'}</b></div>`+MDOORS.map((d,i)=>{const f=d.broken?0:d.hp/d.max,c=f>.6?'#5FD068':f>.3?'#F2C230':'#F0503A';
   return `<div>屋敷の扉（${i?'右':'左'}） <b style="color:${c}">${d.broken?'こわれた！':Math.ceil(d.hp).toLocaleString()+' / '+d.max.toLocaleString()+'（'+Math.ceil(f*100)+'%）'}</b>${d.broken?'':d.open?' 開いている':' 閉まっている'}</div><div class="bar"><i style="width:${f*100}%;background:${c}"></i></div>`;}).join('');}
 let mdoorHudT=0,mdoorHudK='';
 function mdoorNear(u,d,r=2.6){return Math.abs(u.p.x-d.px)<r&&u.p.z>-12.2&&u.p.z<-6.2&&Math.abs(u.p.y-(myTower.base+2.3))<2.2;}
@@ -970,8 +982,8 @@ function setDoor(open){const d=myTower.door;if(!d||d.broken||!myTower.alive||d.o
 function damageDoor(amt,by){const d=myTower.door;if(!(by&&by.elite))return;// only the elite army can break the door
   if(!d||d.broken||!myTower.alive||state!=='play')return;d.hp-=amt*.7;
   if(d.hp<=0){d.hp=0;d.broken=true;d.box.dead=true;d.vy=1.5;const q=doorCenter();puff(q,'#9AA2AC',16,3,1,2);puff(q,'#E2B13C',6,2,.8,1.5);SND.crash(q);feed('☠ 最強軍がやぐらの扉を壊した！ 中に入ってくる！');banner('扉が破られた！','最強軍がやぐらに乗りこんでくる！');}updHud();}
-let shieldN=0;function manShield(q,b){shieldN++;if(Math.random()<.7)manBreak(q,b&&b.ex?clamp(b.ex.dmg/250,.7,2.2):1,b&&b.ex&&b.ex.dmg>250?2:1);puff(q,'#FFE680',14,3,.5,1.6,1);puff(q,'#9AE6FF',10,2.2,.4,1.2,1);if(shieldN%4===1)SND.thunk(q,.6);}
-function explode(q,own,dmg,rad,twd,safe){const qIn=inHall(q.x,q.z)&&q.y<myTower.base+23;SND.boom(q);puff(q,'#FF8A2A',30,6,.7,2.4,2);puff(q,'#4A4A4A',22,3,1.6,3,-1);
+let shieldN=0;function manShield(q,b){shieldN++;if(b&&b.ex)winBlast(q,b.ex.dmg,b.ex.rad);if(Math.random()<.7)manBreak(q,b&&b.ex?clamp(b.ex.dmg/250,.7,2.2):1,b&&b.ex&&b.ex.dmg>250?2:1);puff(q,'#FFE680',14,3,.5,1.6,1);puff(q,'#9AE6FF',10,2.2,.4,1.2,1);if(shieldN%4===1)SND.thunk(q,.6);}
+function explode(q,own,dmg,rad,twd,safe){if(inMyMan(q.x,q.z,rad+1))winBlast(q,dmg,rad);const qIn=inHall(q.x,q.z)&&q.y<myTower.base+23;SND.boom(q);puff(q,'#FF8A2A',30,6,.7,2.4,2);puff(q,'#4A4A4A',22,3,1.6,3,-1);
   if(safe){SND.boom(q);setTimeout(()=>SND.boom(q),120);puff(q,'#FFE070',60,22,.9,9,1);puff(q,'#FF5A1A',60,14,1.2,8,1);puff(q,'#3A3A36',60,8,3,10,-1.5);if(q.distanceTo(P.p)<120){P.kick=.35;P.pitch=clamp(P.pitch+.04,-1.5,1.5);}}
   for(const c of fighters()){if(!aliveC(c)||own&&c!==own&&!foes(c,own)||safe&&c===own)continue;if(!qIn&&inHall(c.p.x,c.p.z)&&c.p.y<myTower.base+23)continue;const cp=c.p.clone();cp.y+=.9*(c.ch||1);const d=cp.distanceTo(q);if(d<rad&&(safe||canSee(q.clone().setY(q.y+.2),cp))||d<rad*.35){const r=hurt(c,dmg*(1-d/rad)*(c.raid&&c.armor&&!c.veh?c.armor:1),own,'爆発に巻き込まれた！',q);if(own&&own.isP&&r==='kill')playerKill(c,'body','爆発で ');}}
   for(const tw of towers){if(!tw.alive||safe&&tw.mine&&own&&own.fac===2||tw.allyT&&own&&own.fac===2)continue;const dx=Math.max(0,Math.abs(q.x-tw.x)-tw.half),dz=Math.max(0,Math.abs(q.z-tw.z)-tw.half),dy=q.y<tw.base?tw.base-q.y:q.y>tw.top+3?q.y-tw.top-3:0,d=Math.hypot(dx,dy,dz);
@@ -1008,7 +1020,7 @@ function bulletStep(b,dt){b.t+=dt;const a=b.p.clone();b.v.y-=b.grav*dt;if(b.drag
   b.p.addScaledVector(d,len);if(b.tr)tracer(a,b.p.clone(),b.col);
   if(b.ex){b.m.position.copy(b.p);b.m.lookAt(b.p.clone().add(b.v));if(b.mega){puff(b.p,'#FF8A2A',2,.6,.4,5,-.5);puff(b.p,'#CCC6BE',2,.8,1.6,7,-.5);}else if(b.rocket&&Math.random()<.9)puff(b.p,'#BBB6AE',1,.3,1,2.2,-.5);}
   return b.t<(b.ex?8:3);}
-function impact(b,s,q){if(s&&s.tower===myTower&&b.own&&b.own.fac!==2&&!b.own.isP&&inMyMan(q.x,q.z,1.5)&&Math.random()<(b.ex?.9:.12))manBreak(q,b.ex?1.5:.7,1);
+function impact(b,s,q){if(s&&s.win&&!b.ex){hitWin(s.win,b.dmg*(b.twd||1),q);puff(q,'#DFF4FF',3,1,.2,1.5,.3);return;}if(s&&s.tower===myTower&&b.own&&b.own.fac!==2&&!b.own.isP&&inMyMan(q.x,q.z,1.5)&&Math.random()<(b.ex?.9:.12))manBreak(q,b.ex?1.5:.7,1);
   if(b.ex){explode(q,b.own,b.ex.dmg,b.ex.rad,b.ex.twd,b.ex.safe);return;}
   if(s===GROUND){puff(q,'#6E5A3E',6,1.2,.5);SND.thunk(q,.5);}
   else if(s.door){puff(q,'#9AA2AC',6,1.2,.4);SND.thunk(q,.9);if(!b.own.ally)damageDoor(b.dmg*.5*b.twd,b.own);}
@@ -3046,7 +3058,7 @@ function step(dt){time+=dt;manChunkT-=dt;if(typeof mdoorStep==='function'){mdoor
   if(state==='play'){if(P.alive){if(P.inRk)rkFly(dt);else if(P.inZero)zeroFly(dt);else if(P.inHeli)heliFly(dt);else if(P.inCar)carDrive(dt);else if(P.inV)gvDrive(dt);else playerStep(dt);}
     if(!enemies.some(e=>!e.dead)&&!evs.some(u=>!u.dead)&&eliteLeft<=0&&eliteT<0){waveT+=dt;if(waveT>4&&P.alive){P.hp=Math.min(PMAX,P.hp+70);LW.forEach((w,i)=>{if(w.throw)P.mag[i]=Math.min(w.mag+2,P.mag[i]+2);else P.res[i]=Math.min(Math.round(w.res*(w.ex?2:1.8)),P.res[i]+Math.max(1,Math.round(w.res*(w.ex?.25:.4))));});
         if(myTower.alive)myTower.hp=Math.min(myTower.max,myTower.hp+400);score+=wave*100;feed(`第${wave}波 クリア +${wave*100}（体力・弾・やぐら回復）`);{const d=myTower.door;if(d&&myTower.alive){if(d.broken){resetDoor();feed('扉を修理した');}else d.hp=d.max;}}
-        refillBGuards();refillMGuards();manRepair();mdoorRepair();manRuinRepair();refillCav();refillAides();refillEShips();refillAShips();refillAF();refillEAF();{let n=0;gallies.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnGround(u.gk||u.kind,i);n++;}else if(!u.veh)u.hp=u.max;});if(n)feed(`援軍：地上の仲間 ${n} が到着`);}
+        refillBGuards();refillMGuards();manRepair();mdoorRepair();manRuinRepair();winRepair();refillCav();refillAides();refillEShips();refillAShips();refillAF();refillEAF();{let n=0;gallies.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnGround(u.gk||u.kind,i);n++;}else if(!u.veh)u.hp=u.max;});if(n)feed(`援軍：地上の仲間 ${n} が到着`);}
         if(heli){if(heli.dead&&!P.inHeli){initHeli();feed('ビッグヘリがヘリポートに再配備された');}else if(!heli.dead){heli.hp=Math.min(heli.max,heli.hp+heli.max*.35);heli.rk=38;}}
         for(const v of [...VEHS]){if(v.dead&&P.inV!==v){initGV(v.key);feed(v.D.name+'が駐車場に再配備された');}else if(!v.dead){v.hp=Math.min(v.max,v.hp+v.max*.35);v.ammo=v.D.main.ammo;}}
         for(const v of ownVehs())fixGuns(v);
