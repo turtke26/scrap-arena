@@ -693,10 +693,10 @@ const put=(im,x,y,z,ry,sx=1,sy=1,sz=1,rx=0,rz=0)=>{if(im.count>=im.instanceMatri
   const lc=['#4E7A34','#5A8A3A','#3E6A2C'].map(c=>new T.Color(c).convertSRGBToLinear());const PINE=['#24482A','#2C5430'].map(c=>new T.Color(c).convertSRGBToLinear());
   const clear=(x,z,r)=>!inMyMan(x,z,r+3)&&Math.hypot(x,z-21)>7+r&&towers.every(t=>Math.hypot(t.x-x,t.z-z)>t.half+r+3)&&Math.hypot(x-HPAD.x,z-HPAD.z)>12+r&&Math.hypot(x-CPAD.x,z-CPAD.z)>11+r&&VPADS.every(p=>Math.hypot(x-p.x,z-p.z)>11+r)&&Math.hypot(x-GZPAD.x,z-GZPAD.z)>19+r&&Math.hypot(x-RKPAD.x,z-RKPAD.z)>17+r&&!inRW(x,z,r+4)&&!inRW2(x,z,r+4);
   for(let i=0;i<340;i++){const a=rnd(0,PI*2),d=Math.sqrt(Math.random())*(RAD-10);const x=Math.sin(a)*d,z=Math.cos(a)*d;if(!clear(x,z,2.5))continue;const y=H(x,z)-.2,h=rnd(4,9);
-    put(trunk,x,y,z,rnd(0,7),1,h,1);addBox({x0:x-.25,y0:y,z0:z-.25,x1:x+.25,y1:y+h,z1:z+.25,kind:'tree'});
-    if(Math.random()<.5){const w=rnd(1.8,2.6);for(let k=0;k<3;k++){put(cone,x,y+h*.4+k*h*.25,z,rnd(0,7),w*(1-k*.25),h*.5,w*(1-k*.25));cone.setColorAt(cone.count-1,PINE[(i+k)%2]);}}
-    else{const w=rnd(2,3);put(blob,x,y+h+w*.3,z,rnd(0,7),w,w*.85,w);blob.setColorAt(blob.count-1,lc[i%3]);put(blob,x+rnd(-1,1),y+h,z+rnd(-1,1),rnd(0,7),w*.7,w*.6,w*.7);blob.setColorAt(blob.count-1,lc[(i+1)%3]);}}
-  for(let i=0;i<90;i++){const a=rnd(0,PI*2),d=Math.sqrt(Math.random())*(RAD-10),x=Math.sin(a)*d,z=Math.cos(a)*d;if(!clear(x,z,2))continue;const s=rnd(.8,2.4),y=H(x,z)+s*.2;put(rock,x,y,z,rnd(0,7),s*1.2,s,s*1.1,rnd(0,1),rnd(0,1));addBox({x0:x-s*.8,y0:y-s,z0:z-s*.8,x1:x+s*.8,y1:y+s*.75,z1:z+s*.8,kind:'rock'});}
+    const nat=[],P2=(im,...a)=>{const c=im.count;put(im,...a);if(im.count>c)nat.push([im,c]);};P2(trunk,x,y,z,rnd(0,7),1,h,1);addBox({x0:x-.25,y0:y,z0:z-.25,x1:x+.25,y1:y+h,z1:z+.25,kind:'tree',nat,col:'#5A8A3A'});
+    if(Math.random()<.5){const w=rnd(1.8,2.6);for(let k=0;k<3;k++){P2(cone,x,y+h*.4+k*h*.25,z,rnd(0,7),w*(1-k*.25),h*.5,w*(1-k*.25));cone.setColorAt(cone.count-1,PINE[(i+k)%2]);}}
+    else{const w=rnd(2,3);P2(blob,x,y+h+w*.3,z,rnd(0,7),w,w*.85,w);blob.setColorAt(blob.count-1,lc[i%3]);P2(blob,x+rnd(-1,1),y+h,z+rnd(-1,1),rnd(0,7),w*.7,w*.6,w*.7);blob.setColorAt(blob.count-1,lc[(i+1)%3]);}}
+  for(let i=0;i<90;i++){const a=rnd(0,PI*2),d=Math.sqrt(Math.random())*(RAD-10),x=Math.sin(a)*d,z=Math.cos(a)*d;if(!clear(x,z,2))continue;const s=rnd(.8,2.4),y=H(x,z)+s*.2,rc=rock.count;put(rock,x,y,z,rnd(0,7),s*1.2,s,s*1.1,rnd(0,1),rnd(0,1));addBox({x0:x-s*.8,y0:y-s,z0:z-s*.8,x1:x+s*.8,y1:y+s*.75,z1:z+s*.8,kind:'rock',nat:rock.count>rc?[[rock,rc]]:[],col:'#8A8880'});}
   const gr=IM(new T.ConeGeometry(.06,.45,3).translate(0,.22,0),new T.MeshStandardMaterial({color:'#6E8E3E',roughness:1}),7000,false);
   for(let i=0;i<7000;i++){const a=rnd(0,PI*2),d=Math.sqrt(Math.random())*RAD,x=Math.sin(a)*d,z=Math.cos(a)*d;put(gr,x,H(x,z)-.05,z,rnd(0,7),1,rnd(.6,1.6),1,rnd(-.3,.3),rnd(-.3,.3));}
   scene.traverse(o=>{if(o.isInstancedMesh){o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true;}});dummy.scale.set(1,1,1);}
@@ -2194,7 +2194,7 @@ function makeHenshin(){const g=new T.Group(),M=vMats(),{mk,grp,wheel}=vKit(g);
   // 7: ドリル戦車
   {const f=form(),q=f.g;mk(new T.BoxGeometry(2.6,1.1,4.6),org,0,1.1,-.3,q);for(const s of[-1,1]){mk(new T.BoxGeometry(.6,.9,5.0),blk,s*1.5,.55,-.3,q);for(let k=0;k<5;k++)wheel(s*1.5,.42,-2.3+k*1.0,.36,.7,M,q);}
     const dr=grp(0,1.2,2.0,q);const cone=mk(new T.ConeGeometry(1.2,3.2,12).rotateX(PI/2),sil,0,0,1.6,dr);for(let k=0;k<4;k++){const r=mk(new T.TorusGeometry(1.0-k*.24,.08,6,16),yel,0,0,.6+k*.75,dr);}
-    f.spin=[[dr,'z',0]];mk(new T.BoxGeometry(1.4,.6,1.2),blk,0,1.95,-1.2,q);[f.tur,f.gp]=simpleTur(q,0,2.3,-1.4,1.4,.1);}
+    f.spin=[[dr,'z',0]];f.drill=1;mk(new T.BoxGeometry(1.4,.6,1.2),blk,0,1.95,-1.2,q);[f.tur,f.gp]=simpleTur(q,0,2.3,-1.4,1.4,.1);}
   // 8: 消防車
   {const f=form(),q=f.g;mk(new T.BoxGeometry(2.4,1.5,6.2),fred,0,1.55,0,q);mk(new T.BoxGeometry(2.3,1.0,1.8),fred,0,2.6,2.0,q);mk(new T.BoxGeometry(2.2,.6,.05),tint,0,2.75,2.92,q);
     mk(new T.BoxGeometry(2.42,.12,6.22),wht,0,1.2,0,q);for(const s of[-1,1]){mk(new T.CylinderGeometry(.12,.12,.2,8),M.head,s*.6,3.2,2.3,q);for(const z of[2.0,-1.0,-2.2])wheel(s*1.15,.55,z,.55,.4,M,q);}
@@ -2216,6 +2216,69 @@ function makeHenshin(){const g=new T.Group(),M=vMats(),{mk,grp,wheel}=vKit(g);
     mk(new T.SphereGeometry(1.5,16,10,0,PI*2,0,PI/2),tint,0,.45,0,q).position.y=2.65;for(let k=0;k<10;k++){const a=k/10*PI*2;mk(new T.SphereGeometry(.2,8,6),glow,Math.cos(a)*3.1,-.15,Math.sin(a)*3.1,disc).castShadow=false;}
     mk(new T.CylinderGeometry(1.0,1.2,.2,16),glow,0,1.25,0,q).castShadow=false;f.spin=[[disc,'y',1.5]];
     const tur=grp(0,1.15,0,q);const gp=grp(0,0,0,tur);mk(new T.SphereGeometry(.35,10,8),glow,0,0,0,gp).castShadow=false;barrel(gp,0,0,.2,1.0,.08);f.tur=tur;f.gp=gp;}
+  // ---- 12〜29: さらに18種 ----
+  const B=(q,w,h,d,mat,x,y,z,rx=0,ry=0,rz=0)=>mk(new T.BoxGeometry(w,h,d),mat,x,y,z,q,rx,ry,rz),Cy=(q,r1,r2,h,mat,x,y,z,rx=0,ry=0,rz=0,sg=12)=>mk(new T.CylinderGeometry(r1,r2,h,sg),mat,x,y,z,q,rx,ry,rz),
+    Sp=(q,r,mat,x,y,z,sx=1,sy=1,sz=1)=>{const o=mk(new T.SphereGeometry(r,16,12),mat,x,y,z,q);o.scale.set(sx,sy,sz);return o;},
+    rotor=(q,x,y,z,len,n=3,axis='y',mat=blk)=>{const r=grp(x,y,z,q);for(let i=0;i<n;i++){const a=i/n*PI*2;const b=axis==='y'?B(r,len,.04,.22,mat,0,0,0):B(r,.22,len,.05,mat,0,0,0);if(axis==='y')b.rotation.y=a;else b.rotation.z=a;}return r;},
+    lights=(q,y,z)=>{B(q,1.4,.18,.35,blk,0,y,z);Cy(q,.14,.14,.2,M.M('#FF2A2A',.3,.2,'#C00000'),-.35,y+.16,z);Cy(q,.14,.14,.2,M.M('#2A5AFF',.3,.2,'#0020C0'),.35,y+.16,z);},
+    wh4=(q,x,z1,z2,r,wd,y=r)=>{for(const s of[-1,1])for(const z of[z1,z2])wheel(s*x,y,z,r,wd,M,q);};
+  const pnk=M.M('#E86AA0',.5,.2),pur=M.M('#7A3AB8',.5,.3),dgr=M.M('#3A3E44',.5,.6),stl=M.M('#20242A',.35,.7),wd=M.M('#8A5A30',.8,.1),brz=M.M('#B07A3A',.4,.7);
+  // 12 救急車
+  {const f=form(),q=f.g;B(q,2.3,2.2,4.0,wht,0,1.9,-.9);B(q,2.2,1.4,1.6,wht,0,1.5,1.9);B(q,2.1,.6,.05,tint,0,1.85,2.71);B(q,2.32,.25,5.6,fred,0,1.4,0);
+    for(const s of[-1,1]){B(q,.05,.9,.25,fred,s*1.16,2.2,-.9);B(q,.05,.25,.9,fred,s*1.16,2.2,-.9);}lights(q,3.05,.4);wh4(q,1.1,1.8,-1.9,.5,.4);[f.tur,f.gp]=simpleTur(q,0,3.05,-1.6,.9,.06);}
+  // 13 パトカー
+  {const f=form(),q=f.g;B(q,2.1,.6,4.6,blk,0,.85,0);B(q,2.12,.35,4.62,wht,0,1.3,0);B(q,1.8,.55,2.2,wht,0,1.75,-.3);B(q,1.82,.4,2.0,tint,0,1.75,-.3);lights(q,2.15,-.2);
+    B(q,.04,.2,.9,M.M('#C9A040',.4,.6),1.07,1.3,.2);B(q,.04,.2,.9,M.M('#C9A040',.4,.6),-1.07,1.3,.2);wh4(q,1.0,1.5,-1.5,.45,.35);[f.tur,f.gp]=simpleTur(q,0,2.1,-1.1,.8,.05);}
+  // 14 ブルドーザー
+  {const f=form(),q=f.g;B(q,2.4,1.3,3.6,yel,0,1.4,-.3);B(q,1.6,1.3,1.5,tint,0,2.7,-.9);B(q,1.7,.12,1.6,yel,0,3.4,-.9);for(const s of[-1,1]){B(q,.6,.9,4.0,blk,s*1.45,.55,-.3);for(let k=0;k<4;k++)wheel(s*1.45,.4,-1.8+k*1.0,.35,.6,M,q);}
+    B(q,3.6,1.5,.3,yel,0,.85,2.3,-.2);for(const s of[-1,1])B(q,.18,.18,1.4,blk,s*1.0,1.0,1.55);Cy(q,.12,.12,1.2,blk,.7,2.7,.3);[f.tur,f.gp]=simpleTur(q,-.6,2.2,.9,1.0,.08);}
+  // 15 クレーン車
+  {const f=form(),q=f.g;B(q,2.4,1.0,6.4,yel,0,1.3,0);B(q,2.0,1.4,1.5,yel,0,2.5,2.2);B(q,1.9,.6,.05,tint,0,2.7,2.96);wh4(q,1.15,2.1,-2.2,.55,.45);wheel(1.15,.55,-1.1,.55,.45,M,q);wheel(-1.15,.55,-1.1,.55,.45,M,q);
+    const tur=grp(0,2.0,-1.2,q);B(tur,1.8,1.0,2.2,org,0,.5,0);const gp=grp(0,1.0,.5,tur);B(gp,.5,.5,7.5,yel,0,0,3.7);for(let k=0;k<7;k++)B(gp,.55,.04,.04,blk,0,.26,.5+k*1.0);Cy(gp,.02,.02,2.2,blk,0,-1.1,7.4);B(gp,.4,.5,.3,stl,0,-2.3,7.4);f.tur=tur;f.gp=gp;}
+  // 16 バス
+  {const f=form(),q=f.g;B(q,2.5,2.6,9.0,yel,0,2.0,0);B(q,2.52,.12,9.02,blk,0,1.5,0);for(const s of[-1,1])for(let k=0;k<6;k++)B(q,.04,.8,1.1,tint,s*1.26,2.55,-3.5+k*1.3);B(q,2.2,1.0,.05,tint,0,2.55,4.51);
+    wh4(q,1.2,3.0,-3.0,.55,.4);B(q,2.0,.3,.2,M.head,0,1.1,4.5);[f.tur,f.gp]=simpleTur(q,0,3.4,-1,1.0,.07);}
+  // 17 蒸気機関車
+  {const f=form(),q=f.g;Cy(q,1.0,1.0,5.0,stl,0,2.1,1.0,PI/2);Cy(q,1.05,1.05,.15,brz,0,2.1,3.5,PI/2);Cy(q,.35,.5,1.3,stl,0,3.6,2.6);Cy(q,.35,.35,.5,stl,0,3.1,1.0);B(q,2.4,2.4,2.2,stl,0,2.3,-2.4);B(q,2.6,.15,2.4,fred,0,3.55,-2.4);
+    B(q,2.0,.6,.05,tint,0,2.8,-1.29);B(q,2.6,.5,7.4,fred,0,.9,0);for(const s of[-1,1])for(const z of[2.6,1.0,-.6])wheel(s*1.1,.75,z,.75,.25,M,q);B(q,2.2,.3,.6,stl,0,.6,3.9,-.5);f.smoke=V(0,4.4,2.6);[f.tur,f.gp]=simpleTur(q,0,3.7,-2.4,1.0,.07);}
+  // 18 F1カー
+  {const f=form(),q=f.g;B(q,1.0,.45,4.4,fred,0,.6,0);B(q,1.9,.08,.6,fred,0,.4,2.4);B(q,1.7,.08,.6,fred,0,1.4,-2.0);for(const s of[-1,1])B(q,.06,.7,.6,fred,s*.85,1.05,-2.0);B(q,.7,.35,1.0,blk,0,.95,-.2);
+    Sp(q,.25,wht,0,1.05,.1);B(q,.5,.5,1.4,fred,0,.9,-1.1);wh4(q,.95,1.5,-1.4,.42,.45,.42);[f.tur,f.gp]=simpleTur(q,0,1.25,-1.1,.7,.05);}
+  // 19 ホバークラフト
+  {const f=form(),q=f.g;B(q,3.4,.9,6.0,M.M('#3A6AA8',.5,.3),0,1.2,0);B(q,3.7,.7,6.3,blk,0,.45,0);B(q,2.4,1.2,2.4,wht,0,2.2,.6);B(q,2.2,.5,.05,tint,0,2.4,1.81);
+    for(const s of[-1,1]){const d=grp(s*.9,2.6,-2.4,q);mk(new T.TorusGeometry(.9,.1,6,18),dgr,0,0,0,d);const pr=rotor(d,0,0,0,1.6,4,'z');f.spin=(f.spin||[]).concat([[pr,'z',20]]);}
+    [f.tur,f.gp]=simpleTur(q,0,2.9,.6,1.0,.07);}
+  // 20 月面ローバー
+  {const f=form(),q=f.g;B(q,2.2,.3,3.6,sil,0,1.3,0);B(q,1.6,.6,1.6,gold,0,1.75,-.4);for(const s of[-1,1])for(const z of[1.4,0,-1.4]){wheel(s*1.35,.5,z,.5,.4,M,q);B(q,.08,.6,.08,sil,s*1.2,.95,z);}
+    B(q,2.6,.05,1.2,M.M('#1A2A6A',.2,.6),0,2.25,-1.2);Cy(q,.04,.04,1.2,sil,.7,2.4,.9);const dish=mk(new T.SphereGeometry(.45,12,6,0,PI*2,0,PI/3),wht,.7,3.0,.9,q,-1);dish.material=wht;[f.tur,f.gp]=simpleTur(q,-.4,2.2,.8,.9,.06);}
+  // 21 ロボ犬
+  {const f=form(),q=f.g;f.legs=[];f.arms=[];B(q,1.4,1.1,3.2,sil,0,2.4,0);B(q,1.0,.9,1.2,sil,0,3.0,2.0);B(q,.9,.2,.05,glow,0,3.1,2.62).castShadow=false;for(const s of[-1,1])B(q,.15,.5,.15,red,s*.35,3.6,1.8,0,0,s*.3);
+    for(const [s,z,L] of[[-1,1.2,'legs'],[1,1.2,'legs'],[-1,-1.2,'arms'],[1,-1.2,'arms']]){const h=grp(s*.6,2.1,z,q);B(h,.35,1.0,.35,dgr,0,-.5,0);B(h,.3,1.0,.3,sil,0,-1.4,.1);B(h,.45,.2,.55,blk,0,-1.95,.15);f[L].push(h);}
+    Cy(q,.08,.05,1.0,dgr,0,2.9,-1.9,-.6);[f.tur,f.gp]=simpleTur(q,0,3.05,-.4,1.1,.08);}
+  // 22 旅客機
+  {const f=form(),q=f.g;Cy(q,1.0,1.0,12,wht,0,2.2,0,PI/2);Sp(q,1.0,wht,0,2.2,6,1,1,1.6);Cy(q,1.0,.3,2.5,wht,0,2.4,-7.2,PI/2);B(q,16,.2,2.4,wht,0,1.9,.2,0,0,0);B(q,5.5,.15,1.4,wht,0,2.6,-7.6);B(q,.15,2.6,1.8,blu,0,3.8,-7.6);
+    B(q,2.0,.3,.05,tint,0,2.75,6.9);for(const s of[-1,1]){for(let k=0;k<9;k++)B(q,.05,.25,.3,tint,s*1.0,2.5,-4.5+k*1.1);Cy(q,.45,.5,2,stl,s*3.6,1.4,.8,PI/2);}B(q,2.05,.25,12,blu,0,1.9,0);[f.tur,f.gp]=simpleTur(q,0,1.1,4,.8,.05);}
+  // 23 熱気球
+  {const f=form(),q=f.g;Sp(q,3.2,fred,0,7.2,0,1,1.15,1);for(let k=0;k<3;k++){const r=mk(new T.TorusGeometry(3.25-k*.4,.12,6,24),yel,0,6.2+k*1.4,0,q,PI/2);}Cy(q,1.2,.7,1.4,fred,0,3.5,0);
+    B(q,1.4,1.0,1.4,wd,0,1.0,0);for(const s of[-1,1])for(const t of[-1,1])Cy(q,.02,.02,2.6,blk,s*.65,2.6,t*.65);Cy(q,.2,.3,.5,stl,0,2.2,0);f.flame=1;[f.tur,f.gp]=simpleTur(q,0,1.55,.4,.8,.05);}
+  // 24 飛行船
+  {const f=form(),q=f.g;Sp(q,2.4,dgr,0,5.0,0,1,1,3.5);for(const [x,y] of[[0,2.4],[0,-2.4],[2.4,0],[-2.4,0]])B(q,x?1.4:.1,y?1.4:.1,2.0,fred,x*.9,5.0+y*.9,-7.4);B(q,1.4,1.0,3.0,sil,0,2.3,.5);B(q,1.42,.4,2.8,tint,0,2.4,.5);
+    const pr=rotor(q,0,2.3,-1.2,1.4,3,'z');f.spin=[[pr,'z',22]];B(q,.1,.8,6,yel,2.45,5,0);[f.tur,f.gp]=simpleTur(q,0,1.55,1.4,.9,.06);}
+  // 25 スペースシャトル
+  {const f=form(),q=f.g;Cy(q,1.1,1.1,9,wht,0,2.2,0,PI/2);mk(new T.ConeGeometry(1.1,2.4,14).rotateX(PI/2),blk,0,2.2,5.7,q);B(q,8,.25,4.5,wht,0,1.6,-1.6);B(q,8.02,.05,4.52,blk,0,1.45,-1.6);B(q,.2,3.0,2.4,wht,0,4.0,-3.6,0,0,0);
+    B(q,1.4,.35,.05,tint,0,2.95,4.4);for(const [x,y] of[[-.6,2.6],[.6,2.6],[0,1.8]]){Cy(q,.4,.55,.9,stl,x,y,-4.9,PI/2);mk(new T.CircleGeometry(.38,12),fire,x,y,-5.36,q,0,PI,0).castShadow=false;}[f.tur,f.gp]=simpleTur(q,0,3.3,1,1.0,.06);}
+  // 26 オスプレイ
+  {const f=form(),q=f.g;B(q,2.0,2.0,7.5,M.M('#5A6656',.6,.4),0,2.2,0);Sp(q,1.0,tint,0,2.6,3.8,1,.8,1.2);B(q,8.6,.3,1.4,M.M('#5A6656',.6,.4),0,3.4,0);B(q,4.0,.15,1.0,M.M('#5A6656',.6,.4),0,3.0,-3.8);for(const s of[-1,1])B(q,.12,1.4,1.0,M.M('#5A6656',.6,.4),s*2.0,3.6,-3.8);
+    f.spin=[];for(const s of[-1,1]){Cy(q,.45,.45,2.2,dgr,s*4.3,4.3,0);const r=rotor(q,s*4.3,5.5,0,5.5,3);f.spin.push([r,'y',s*24]);}[f.tur,f.gp]=simpleTur(q,0,1.0,2.6,1.0,.06);}
+  // 27 ドローン
+  {const f=form(),q=f.g;B(q,1.6,.6,1.6,wht,0,1.6,0);f.spin=[];for(const [x,z] of[[1.6,1.6],[-1.6,1.6],[1.6,-1.6],[-1.6,-1.6]]){B(q,.15,.15,2.3,dgr,x/2,1.7,z/2,0,Math.atan2(x,z),0);Cy(q,.2,.2,.3,blk,x,1.85,z);mk(new T.TorusGeometry(.9,.05,6,18),dgr,x,2.0,z,q,PI/2);const r=rotor(q,x,2.05,z,1.6,2);f.spin.push([r,'y',30]);}
+    for(const s of[-1,1])B(q,.08,.9,.08,blk,s*.6,1.0,0);for(const s of[-1,1])B(q,.08,.08,1.6,blk,s*.6,.55,0);Sp(q,.3,tint,0,1.15,.6);[f.tur,f.gp]=simpleTur(q,0,1.15,.4,.7,.05);}
+  // 28 ステルス機
+  {const f=form(),q=f.g;const st=M.M('#22262C',.45,.6);for(const s of[-1,1])B(q,5.2,.35,4.2,st,s*1.9,1.6,-.4,0,s*.55,0);B(q,1.8,.7,7.0,st,0,1.75,.2);mk(new T.ConeGeometry(.9,2.2,4).rotateX(PI/2),st,0,1.75,4.6,q,0,0,PI/4);
+    B(q,.8,.3,1.4,tint,0,2.15,2.4);for(const s of[-1,1])B(q,.1,1.2,1.2,st,s*.9,2.4,-3.2,0,0,s*.45);for(const s of[-1,1])mk(new T.CircleGeometry(.3,10),fire,s*.5,1.7,-3.05,q,0,PI,0).castShadow=false;[f.tur,f.gp]=simpleTur(q,0,1.25,1.8,.8,.05,st);}
+  // 29 複葉機
+  {const f=form(),q=f.g;B(q,1.2,1.2,5.0,yel,0,2.0,0);B(q,8,.12,1.5,fred,0,2.7,.6);B(q,7,.12,1.4,fred,0,1.4,.6);for(const s of[-1,1])for(const x of[1.6,3.2])Cy(q,.04,.04,1.3,wd,s*x,2.05,.6);B(q,3.0,.1,.9,fred,0,2.1,-2.3);B(q,.1,1.0,.9,fred,0,2.6,-2.3);
+    Cy(q,.5,.6,.5,stl,0,2.0,2.6,PI/2);const pr=rotor(q,0,2.0,2.9,2.4,2,'z',wd);f.spin=[[pr,'z',28]];wheel(.7,.45,1.2,.45,.2,M,q);wheel(-.7,.45,1.2,.45,.2,M,q);B(q,.8,.4,.9,tint,0,2.75,-.6);[f.tur,f.gp]=simpleTur(q,0,3.0,.2,.8,.05);}
   for(let i=1;i<F.length;i++)F[i].g.visible=false;
   const out={g,tur:F[0].tur,gp:F[0].gp,qm:F[0].gp,riders:[],fans,glow,forms:F,qmz:V(0,0,1.2)};addShipToUFV(out);return out;}
 const HROCK={n:'ロケット弾',vel:150,grav:2,rocket:1,dmg:0,scale:.8,ex:{dmg:380,rad:6,twd:900},tracer:1},HSHELL={n:'変身戦車砲弾',vel:330,grav:4,rocket:1,dmg:0,scale:1.3,ex:{dmg:1600,rad:10,twd:4000},tracer:1},
@@ -2234,7 +2297,25 @@ const HFORMS=[
   {n:'消防車',o:{fwd:34,back:10,turn:1.3,camD:15,vr:1.8,vh:3.2,ch:1.8,mz:V(0,0,1.9),main:{w:HWATER,rate:.06,ammo:3000,arc:false,name:'放水砲'},q:{dmg:90,rate:.05,name:'機関銃'}}},
   {n:'新幹線',o:{fwd:80,back:15,turn:1.1,camD:18,vr:1.6,vh:3,ch:1.8,armor:.04,mz:V(0,0,1.6),main:{w:HMSL,rate:.4,ammo:200,arc:false,name:'ミサイル'},q:{dmg:100,rate:.05,name:'機関銃'},ram:2000}},
   {n:'爆撃機',o:{fwd:24,back:6,turn:1.0,camD:22,vr:3,vh:3,ch:1.6,canFly:1,fsp:85,mz:V(0,0,1.3),main:{w:HBOMB,rate:2.2,ammo:240,arc:false,salvo:6,name:'爆弾'},q:{dmg:110,rate:.04,name:'機銃'}}},
-  {n:'UFO',o:{fwd:30,back:20,turn:2.4,camD:18,vr:3.4,vh:3.2,ch:2,canFly:1,fsp:90,armor:.03,mz:V(0,0,1.2),main:{w:HUFO,rate:.12,ammo:2000,arc:false,name:'UFO光線'},q:{dmg:130,rate:.05,name:'光線銃'}}}];
+  {n:'UFO',o:{fwd:30,back:20,turn:2.4,camD:18,vr:3.4,vh:3.2,ch:2,canFly:1,fsp:90,armor:.03,mz:V(0,0,1.2),main:{w:HUFO,rate:.12,ammo:2000,arc:false,name:'UFO光線'},q:{dmg:130,rate:.05,name:'光線銃'}}},
+  {n:'救急車',o:{fwd:42,back:12,turn:1.6,camD:13,vr:1.6,vh:3,ch:1.8,mz:V(0,0,1.1),heal:1,main:{w:HROCK,rate:.5,ammo:200,arc:false,name:'ロケット砲'},q:{dmg:90,rate:.05,name:'機関銃'}}},
+  {n:'パトカー',o:{fwd:55,back:14,turn:2.1,camD:11,vr:1.4,vh:2,ch:1.2,mz:V(0,0,1.0),main:{w:HROCK,rate:.45,ammo:250,arc:false,name:'ロケット砲'},q:{dmg:100,rate:.04,name:'機関銃'}}},
+  {n:'ブルドーザー',o:{fwd:16,back:8,turn:1.0,camD:14,vr:2.2,vh:3.4,ch:2,armor:.03,mz:V(0,0,1.3),main:{w:HSHELL,rate:1.5,ammo:100,arc:false,name:'砲'},q:{dmg:110,rate:.06,name:'機関銃'},ram:2500}},
+  {n:'クレーン車',o:{fwd:26,back:9,turn:1.1,camD:17,vr:1.8,vh:3,ch:1.8,trav:1.6,mz:V(0,-2.3,7.4),main:{w:HSHELL,rate:1.0,ammo:150,arc:false,name:'鉄球砲'},q:{dmg:100,rate:.06,name:'機関銃'}}},
+  {n:'バス',o:{fwd:36,back:10,turn:1.0,camD:17,vr:1.8,vh:3.4,ch:2,armor:.04,mz:V(0,0,1.2),main:{w:HROCK,rate:.3,ammo:400,arc:false,name:'屋根のロケット砲'},q:{dmg:110,rate:.05,name:'機関銃'},ram:1500}},
+  {n:'蒸気機関車',o:{fwd:40,back:10,turn:.9,camD:17,vr:1.8,vh:3.8,ch:2.2,armor:.03,mz:V(0,0,1.2),main:{w:HSHELL,rate:1.0,ammo:150,arc:false,name:'蒸気砲'},q:{dmg:110,rate:.05,name:'機関銃'},ram:3000}},
+  {n:'F1カー',o:{fwd:90,back:15,turn:2.4,camD:10,vr:1.2,vh:1.4,ch:1,mz:V(0,0,.9),main:{w:HROCK,rate:.5,ammo:150,arc:false,name:'ミニロケット'},q:{dmg:80,rate:.05,name:'機関銃'}}},
+  {n:'ホバークラフト',o:{fwd:46,back:14,turn:1.8,camD:16,vr:2.2,vh:3,ch:1.8,mz:V(0,0,1.2),main:{w:HMSL,rate:.5,ammo:200,arc:false,name:'ミサイル'},q:{dmg:100,rate:.05,name:'機関銃'}}},
+  {n:'月面ローバー',o:{fwd:30,back:12,turn:1.8,camD:12,vr:1.6,vh:2.6,ch:1.6,mz:V(0,0,1.1),main:{w:HBEAM,rate:.5,ammo:300,arc:false,name:'レーザー'},q:{dmg:100,rate:.05,name:'機関銃'}}},
+  {n:'ロボ犬',o:{fwd:34,back:12,turn:2.2,camD:13,vr:1.2,vh:3.6,ch:2.2,armor:.04,mz:V(0,0,1.3),main:{w:HBEAM,rate:.4,ammo:400,arc:false,name:'口のビーム'},q:{dmg:120,rate:.05,name:'背中の機関銃'}}},
+  {n:'旅客機',o:{fwd:24,back:6,turn:.9,camD:26,vr:3.5,vh:3.6,ch:2,canFly:1,fsp:140,mz:V(0,0,1.0),main:{w:HMSL,rate:.35,ammo:300,arc:false,name:'ミサイル'},q:{dmg:100,rate:.04,name:'機銃'}}},
+  {n:'熱気球',o:{fwd:10,back:6,turn:1.0,camD:22,vr:3.2,vh:10,ch:5,canFly:1,fsp:22,mz:V(0,0,1.0),main:{w:HBOMB,rate:1.2,ammo:200,arc:false,name:'落とし爆弾'},q:{dmg:100,rate:.05,name:'機関銃'}}},
+  {n:'飛行船',o:{fwd:10,back:6,turn:.8,camD:28,vr:3,vh:7.4,ch:4,canFly:1,fsp:35,armor:.03,mz:V(0,0,1.1),main:{w:HBOMB,rate:1.8,ammo:300,arc:false,salvo:8,name:'爆弾'},q:{dmg:110,rate:.04,name:'ゴンドラ機銃'}}},
+  {n:'スペースシャトル',o:{fwd:20,back:6,turn:.9,camD:22,vr:3,vh:4,ch:2,canFly:1,fsp:170,mz:V(0,0,1.2),main:{w:HBEAM,rate:.25,ammo:400,arc:false,name:'宇宙ビーム'},q:{dmg:120,rate:.04,name:'機銃'}}},
+  {n:'オスプレイ',o:{fwd:18,back:6,turn:1.3,camD:22,vr:3,vh:3.6,ch:2,canFly:1,fsp:85,mz:V(0,0,1.2),main:{w:HPOD,rate:2.2,ammo:400,arc:false,salvo:8,name:'ロケット弾ポッド'},q:{dmg:110,rate:.04,name:'機首機銃'}}},
+  {n:'ドローン',o:{fwd:20,back:12,turn:2.6,camD:12,vr:2.0,vh:2.4,ch:1.4,canFly:1,fsp:60,mz:V(0,0,.9),main:{w:HROCK,rate:.4,ammo:300,arc:false,name:'ミニロケット'},q:{dmg:90,rate:.04,name:'機関銃'}}},
+  {n:'ステルス機',o:{fwd:24,back:6,turn:1.2,camD:20,vr:3,vh:2.6,ch:1.4,canFly:1,fsp:160,armor:.04,mz:V(0,0,1.0),main:{w:HMSL,rate:.25,ammo:300,arc:false,name:'誘導ミサイル'},q:{dmg:120,rate:.03,name:'機関砲'}}},
+  {n:'複葉機',o:{fwd:20,back:6,turn:1.5,camD:16,vr:2.6,vh:3,ch:1.6,canFly:1,fsp:55,mz:V(0,0,1.0),main:{w:HBOMB,rate:1.0,ammo:200,arc:false,name:'爆弾'},q:{dmg:90,rate:.05,name:'機銃'}}}];
 const GVDEF={
   spg:{name:'自走砲',make:makeSPG,pad:0,hp:6000,armor:.12,vr:2.2,vh:3,ch:1.6,fwd:14,back:6,turn:.85,trav:.9,camD:16,sight:V(-.75,1.9,1.4),drv:V(-.8,2.45,2.75),num:'03',
     main:{w:HOWS,rate:3.2,ammo:30,arc:true,name:'榴弾砲'},q:{dmg:30,rate:.09,name:'機関銃'},pad2:[5,8.5]},
@@ -2254,7 +2335,20 @@ function henForm(v,i){if(v.dead)return;const old=v.form||0;if(i===old)return;con
   if(D.canFly&&!v.fly&&!v.ship){v.fly=true;v.lift=1.3;v.vy=0;}else if(!D.canFly&&v.fly===true)v.fly='land';
   const q=v.p.clone().setY(v.p.y+1.5);puff(q,'#EAF2FF',40,5,.8,3,2);puff(q,'#7AE0FF',16,3,.4,3,1);SND.thunk(v.p,1.3);
   if(P.inV===v){banner('変身！ '+HFORMS[i].n,'P '+D.main.name+'・Q '+D.q.name+(D.canFly?'・Space 上昇・C 下降':'')+'・T 次の乗り物（'+HFORMS[(i+1)%HFORMS.length].n+'）・Shift+T 前');feed('変身車が'+HFORMS[i].n+'に変身した！');updGVHud();}}
-function henAnim(v,dt){const f=v.m.forms&&v.m.forms[v.form||0];if(!f)return;if(f.spin)for(const s of f.spin)s[0].rotation[s[1]]+=(s[2]||v.sp*.6+(v.fly?3:0))*dt;if(f.lean){let yr=v.yaw-(v._py??v.yaw);yr=Math.atan2(Math.sin(yr),Math.cos(yr))/Math.max(dt,1e-3);f.lean.rotation.z+=(clamp(-yr*.35,-.5,.5)-f.lean.rotation.z)*Math.min(1,dt*5);}v._py=v.yaw;if(!f.legs)return;v.walk=(v.walk||0)+v.sp*dt*.9;const a=Math.sin(v.walk)*clamp(Math.abs(v.sp)/8,0,1)*.6;
+/* ---- ドリル戦車は木や岩を砕く ---- */
+const ZM0=new T.Matrix4().makeScale(0,0,0);let natGone=0;
+function smashNature(b,from){if(b.dead)return;b.dead=true;natGone++;const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,cy=b.kind==='rock'?(b.y0+b.y1)/2:b.y0+1.5;
+  for(const [im,i] of b.nat||[]){im.setMatrixAt(i,ZM0);im.instanceMatrix.needsUpdate=true;}
+  const q=V(cx,cy,cz),rk=b.kind==='rock';puff(q,rk?'#9A9890':'#6A4A2A',rk?26:18,3,1,3.5,1.5);if(!rk)puff(q.clone().setY(b.y1-1),'#4E8A34',20,4,1.2,3,1);SND.crash?SND.crash(q):SND.thunk(q,1.2);
+  const mat=new T.MeshStandardMaterial({color:rk?'#8A8880':'#5A4430',roughness:1,flatShading:true});
+  for(let k=0;k<(rk?7:5);k++){const d=new T.Mesh(rk?new T.DodecahedronGeometry(rnd(.2,.5),0):new T.CylinderGeometry(.18,.24,rnd(.8,1.8),6),mat);d.position.set(cx+rnd(-.6,.6),cy+rnd(0,1),cz+rnd(-.6,.6));d.castShadow=true;scene.add(d);
+    const out=V(d.position.x-from.x,0,d.position.z-from.z).normalize();d.userData={dv:V(out.x*rnd(4,9)+rnd(-2,2),rnd(4,9),out.z*rnd(4,9)+rnd(-2,2)),av:V(rnd(-8,8),rnd(-8,8),rnd(-8,8)),t:0,r:.25};DEBRIS.push(d);if(DEBRIS.length>140){const x=DEBRIS.shift();scene.remove(x);}}
+  if(P.inV&&P.inV.p.distanceTo(q)<12)feed(rk?'ドリルで岩を砕いた！':'ドリルで木をなぎ倒した！');}
+function drillStep(v){if(v.dead||Math.abs(v.sp)<1.5)return;const fx=Math.sin(v.yaw),fz=Math.cos(v.yaw),sg=v.sp>0?1:-1;
+  for(const reach of[2.5,4.2]){const x=v.p.x+fx*reach*sg,z=v.p.z+fz*reach*sg;for(const b of nearBoxes(x,z,1.8)){if(b.dead||b.kind!=='tree'&&b.kind!=='rock')continue;if(b.y1<v.p.y-.5||b.y0>v.p.y+3)continue;
+    const dx=Math.max(b.x0-x,0,x-b.x1),dz=Math.max(b.z0-z,0,z-b.z1);if(dx*dx+dz*dz<2.2*2.2)smashNature(b,v.p);}}}
+function henAnim(v,dt){if(v.m.forms&&v.m.forms[v.form||0]&&v.m.forms[v.form||0].drill)drillStep(v);const f=v.m.forms&&v.m.forms[v.form||0];if(!f)return;if(f.spin)for(const s of f.spin)s[0].rotation[s[1]]+=(s[2]||v.sp*.6+(v.fly?3:0))*dt;if(f.lean){let yr=v.yaw-(v._py??v.yaw);yr=Math.atan2(Math.sin(yr),Math.cos(yr))/Math.max(dt,1e-3);f.lean.rotation.z+=(clamp(-yr*.35,-.5,.5)-f.lean.rotation.z)*Math.min(1,dt*5);}v._py=v.yaw;if(f.smoke&&Math.abs(v.sp)>3&&Math.random()<dt*12){v.m.g.updateMatrixWorld();puff(f.g.localToWorld(f.smoke.clone()),'#E8E8E8',2,1.2,1.4,3,2);}if(f.flame&&v.fly&&Math.random()<dt*6){v.m.g.updateMatrixWorld();puff(f.g.localToWorld(V(0,2.6,0)),'#FFB040',2,.6,.25,1.5,1.5);}
+  if(v.D.heal&&P.inV===v&&P.hp<PMAX){P.hp=Math.min(PMAX,P.hp+20*dt);}if(!f.legs)return;v.walk=(v.walk||0)+v.sp*dt*.9;const a=Math.sin(v.walk)*clamp(Math.abs(v.sp)/8,0,1)*.6;
   f.legs[0].rotation.x=a;f.legs[1].rotation.x=-a;f.arms[0].rotation.x=-a*.7;f.arms[1].rotation.x=a*.7;}
 let VEHS=[];
 // pads
