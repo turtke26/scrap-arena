@@ -675,8 +675,12 @@ function spawnDSoldier(){const a=rnd(-PI,PI),r=rnd(24,55),x=mansion.x+Math.sin(a
   const hornM=new T.MeshStandardMaterial({color:'#1A1210',roughness:.4});for(const sx of[-1,1]){const c=new T.Mesh(new T.ConeGeometry(.04,.2,6),hornM);c.position.set(sx*.11,.98,0);c.rotation.z=-sx*.5;u.a.up.add(c);}
   u.root.traverse(o=>{if(o.isMesh)o.castShadow=false;});dsold.push(u);return u;}
 function refillDSold(full){for(let i=dsold.length-1;i>=0;i--)if(full||dsold[i].dead){scene.remove(dsold[i].root);dsold.splice(i,1);}if(!mansion.alive)return 0;let n=0;while(dsold.length<100){spawnDSoldier();n++;}return n;}
-for(let i=0;i<8;i++){let x,z;for(let k=0;k<40;k++){const a=i/8*PI*2+rnd(-.3,.3),d=rnd(65,150);x=Math.sin(a)*d;z=Math.cos(a)*d;if(towerSpotOk(x,z,18))break;}
-  const t=buildTower(x,z,rnd(10,18),false);t.fac=i%2;t.flag.material.color.set(FAC[t.fac].h);}
+// 敵のやぐら 20基（最初から）
+const NETW=20;for(let i=0;i<NETW;i++){let x,z,ok=false;for(let k=0;k<160;k++){const a=(k<60?i/NETW*PI*2+rnd(-.25,.25):rnd(0,PI*2)),d=rnd(62,170);x=Math.sin(a)*d;z=Math.cos(a)*d;if(towerSpotOk(x,z,k<100?18:13)){ok=true;break;}}if(!ok)continue;
+  const t=buildTower(x,z,rnd(10,19),false);t.fac=i%2;t.flag.material.color.set(FAC[t.fac].h);}
+// 自分の守り櫓をさらに8基（本陣のまわりの輪）
+for(let i=0;i<8;i++){let x,z,ok=false;for(let k=0;k<120;k++){const a=k<40?i/8*PI*2+PI/8+rnd(-.3,.3):rnd(0,PI*2),d=rnd(44,64)+(k>20?rnd(0,36):0);x=Math.sin(a)*d;z=Math.cos(a)*d;if(towerSpotOk(x,z,10)&&myGuards.every(g=>Math.hypot(g.x-x,g.z-z)>14)){ok=true;break;}}if(!ok)continue;
+  const t=buildTower(x,z,12,false,{fancy:true,half:3.5,hp:2500});t.fac=2;t.allyT=true;myGuards.push(t);}
 // each new wave the enemy builds two more towers
 function addWaveTowers(n){let made=0;for(let i=0;i<n;i++){for(let k=0;k<80;k++){const a=rnd(0,PI*2),d=rnd(55,185),x=Math.sin(a)*d,z=Math.cos(a)*d;if(!towerSpotOk(x,z))continue;
     const t=buildTower(x,z,rnd(10,19),false);t.temp=true;t.born=wave;t.fac=towers.filter(o=>o.temp).length%2;t.flag.material.color.set(FAC[t.fac].h);made++;puff(V(x,H(x,z)+2,z),'#8A7A60',20,4,1.5,3,1);break;}}
@@ -1028,14 +1032,14 @@ function spawnAlly(i){const F=FAC[2],a=makeSoldier(F.u[i%2],F.h);scene.add(a.roo
   a.root.position.copy(e.p);a.root.rotation.y=e.yaw;allies[i]=e;return e;}
 // 30 allied snipers: 6 on each guard tower + 6 on the player's tower
 let asnip=[];const SNGUN=()=>Object.assign({},ALL[53]);
-function spawnSniper(i){const tw=i<24?myGuards[i%4]:myTower;if(!tw.alive)return null;const F=FAC[2],a=makeSoldier(F.u[i%2],'#3E4A30');scene.add(a.root);
-  const slot=i<24?(i/4|0):i-24,s=tw.half-.55,ang=slot/6*PI*2+.4,px=Math.sin(ang)*s*.8,pz=Math.cos(ang)*s*.8;
+function spawnSniper(i){const NG=myGuards.length,tw=i<NG*6?myGuards[i%NG]:myTower;if(!tw.alive)return null;const F=FAC[2],a=makeSoldier(F.u[i%2],'#3E4A30');scene.add(a.root);
+  const slot=i<NG*6?(i/NG|0):i-NG*6,s=tw.half-.55,ang=slot/6*PI*2+.4,px=Math.sin(ang)*s*.8,pz=Math.cos(ang)*s*.8;
   const e={isP:false,ally:true,snip:true,slot,kind:'tower',wk:'sn',gw:SNGUN(),a,p:V(tw.x+px,tw.top,tw.z+pz),v:V(),yaw:ang,hp:160,max:160,ch:.55,dead:0,stag:0,skill:.92,st:'hide',stT:rnd(.5,3),cool:0,burst:0,burstT:0,
     see:false,seeT:rnd(0,.5),goal:null,walk:0,climb:null,tw,fac:2,tgt:null,calm:9,lookT:{p:V(tw.x+px*16,0,tw.z+pz*16),v:V(),ch:1},name:'スナイパー隊'+(i+1)+'番',stuck:0};
   e.lookT.p.y=H(e.lookT.p.x,e.lookT.p.z);
   const brim=new T.Mesh(new T.CylinderGeometry(.27,.27,.03,12),new T.MeshStandardMaterial({color:'#3E4A30',roughness:.9}));brim.position.y=.8;a.up.add(brim);a.gun.scale.set(1,1,1.35);
   a.root.traverse(o=>{if(o.isMesh)o.castShadow=false;});a.root.position.copy(e.p);asnip[i]=e;return e;}
-function refillSnipers(full){let n=0;for(let i=0;i<30;i++){const e=asnip[i];if(e&&!full&&!e.dead){e.hp=Math.min(e.max,e.hp+60);continue;}if(e)scene.remove(e.a.root);asnip[i]=null;if(spawnSniper(i)&&e)n++;}asnip=asnip.filter(Boolean);return n;}
+function refillSnipers(full){let n=0;for(let i=0;i<myGuards.length*6+6;i++){const e=asnip[i];if(e&&!full&&!e.dead){e.hp=Math.min(e.max,e.hp+60);continue;}if(e)scene.remove(e.a.root);asnip[i]=null;if(spawnSniper(i)&&e)n++;}asnip=asnip.filter(Boolean);return n;}
 function enemyShoot(e,tp,tg){tg=tg||P;const from=eye(e);from.y-=.08;const dist=from.distanceTo(tp);
   if(e.kind==='rocket'){const aim=tp.clone();aim.y+=dist*dist*1.5/(2*65*65);const dir=aim.sub(from).normalize();dir.x+=randn()*.015;dir.y+=randn()*.01;dir.z+=randn()*.015;fireBullet(from,dir.normalize(),ENEMY_RPG,e);shotSnd(from,1.2);return;}
   const w=e.gw||(e.kind==='tower'?ENEMY_SNIPER:ENEMY_AR),aim=tp.clone();aim.addScaledVector(tg.v,dist/w.vel*e.skill*.8);aim.y+=.5*9.8*(dist/w.vel)**2*(.6+.4*e.skill);
