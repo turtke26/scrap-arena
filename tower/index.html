@@ -86,7 +86,7 @@ canvas{display:block;width:100%;height:100%}
   <div class="panel" id="tl">第 <span class="big" id="wave">1</span> 波 ・ 敵 <span class="big" id="left">0</span><div id="boss" style="font-size:13px;color:#F2C84A"></div></div>
   <div class="panel" id="tr">スコア <span class="big" id="score">0</span></div>
   <div class="panel" id="bl"><div>体力 <b id="hp">200</b><span id="regen" style="color:#7AE07A;font-size:12px;display:none"></span><span style="color:#E8C060;font-size:12px;margin-left:6px">🛡 強化鎧（ダメージ80%減） ⛑ 強化兜（頭へのダメージさらに90%減）</span></div><div class="bar"><i id="hpf"></i></div>
-    <div style="margin-top:6px">自分のやぐら 耐久 <b id="tw">無敵</b></div><div class="bar"><i id="twf"></i></div><div style="margin-top:6px">扉 <b id="door">閉まっている</b></div><div id="mdoorS" style="margin-top:6px"></div><div id="allies"></div><div id="gal" style="margin-top:6px;font-size:12px;color:#9EC4F0"></div><div id="heliS" style="margin-top:4px;font-size:12px;color:#A8E8A0"></div><div id="carS" style="font-size:12px;color:#E8D8A0"></div><div id="gvS" style="font-size:12px;color:#F0C890"></div><div id="zeroS" style="font-size:12px;color:#C8E0F0"></div><div id="rkS" style="font-size:12px;color:#F0D8C8"></div></div>
+    <div style="margin-top:6px">自分のやぐら 耐久 <b id="tw">無敵</b></div><div class="bar"><i id="twf"></i></div><div style="margin-top:6px">扉 <b id="door">閉まっている</b></div><div id="mdoorS" style="margin-top:6px"></div><div id="fenS" style="margin-top:4px"></div><div id="allies"></div><div id="gal" style="margin-top:6px;font-size:12px;color:#9EC4F0"></div><div id="heliS" style="margin-top:4px;font-size:12px;color:#A8E8A0"></div><div id="carS" style="font-size:12px;color:#E8D8A0"></div><div id="gvS" style="font-size:12px;color:#F0C890"></div><div id="zeroS" style="font-size:12px;color:#C8E0F0"></div><div id="rkS" style="font-size:12px;color:#F0D8C8"></div></div>
   <div class="panel" id="br"><div id="wn">狙撃ライフル</div><div><span class="big" id="mag">5</span> / <span id="res">35</span></div></div>
   <div id="feed"></div><div id="msg"></div><div id="sub"></div><div id="hint"></div><div id="henMenu" hidden style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(900px,94vw);max-height:84vh;overflow:auto;background:rgba(10,14,20,.9);border:2px solid #E2B13C;border-radius:10px;padding:10px 12px;color:#F4EFE4;font-size:13px;z-index:30"></div><div id="wbar"></div>
 </div>
@@ -468,6 +468,58 @@ function mdoorStep(dt){const B=myTower.base;mdoorHudT-=dt;if(mdoorHudT<=0){mdoor
       if(!n){d.calm+=dt;if(d.calm>3&&d.hp<d.max)d.hp=Math.min(d.max,d.hp+d.max*.02*dt);}
       if(n){d.calm=0;d.hp-=60*n*dt;d.bashT-=dt;if(d.bashT<=0){d.bashT=.45;const q=V(d.px+rnd(-1.5,1.5),B+rnd(3,5.5),-9.2);SND.thunk(q,1);puff(q,'#9A8A70',4,1,.4);if(!d.warn){d.warn=1;feed('☠ 最強軍が屋敷の鉄張りの扉を叩いている！（最強の扉・自動修復つき）');}}
         if(d.hp<=0)mdoorBreak(d);}}}}
+/* ---- 大きな柵の囲い: a log palisade around your tower + mansion; enemies stay outside until they smash a section ---- */
+const ZM0F=new T.Matrix4().makeScale(0,0,0);
+const FEN={x0:-32,x1:32,z0:-42,z1:22,seg:4,hp:80000},FSEGS=[];let fenBroken=0,fenChk=0,fenHudK='';
+const fenceBuild=(()=>{const segs=[],{x0,x1,z0,z1,seg}=FEN;
+  for(let x=x0;x<x1-.01;x+=seg){segs.push({ax:1,a:x,b:z0});segs.push({ax:1,a:x,b:z1});}
+  for(let z=z0;z<z1-.01;z+=seg){segs.push({ax:0,a:z,b:x0});segs.push({ax:0,a:z,b:x1});}
+  const NL=6,LOG=new T.CylinderGeometry(.28,.32,5,7),TIP=new T.ConeGeometry(.3,.9,7),RAIL=new T.BoxGeometry(1,.22,.22);
+  const LM=new T.MeshStandardMaterial({color:'#7A5430',roughness:.95}),TM=new T.MeshStandardMaterial({color:'#5E3E22',roughness:.95}),RM=new T.MeshStandardMaterial({color:'#4E3420',roughness:.95});
+  const n=segs.length,iL=new T.InstancedMesh(LOG,LM,n*NL),iT=new T.InstancedMesh(TIP,TM,n*NL),iR=new T.InstancedMesh(RAIL,RM,n*2);[iL,iT,iR].forEach(m=>{m.castShadow=true;m.receiveShadow=true;scene.add(m);});
+  const o=new T.Object3D();
+  segs.forEach((S,i)=>{const cx=S.ax?S.a+seg/2:S.b,cz=S.ax?S.b:S.a+seg/2,gy=Math.min(H(cx-(S.ax?1:0),cz-(S.ax?0:1)),H(cx,cz),H(cx+(S.ax?1:0),cz+(S.ax?0:1)));
+    const F={i,ax:S.ax,cx,cz,gy,hp:FEN.hp,max:FEN.hp,broken:false,calm:0,bashT:0,cracked:0,tilt:[]};
+    F.place=(cr)=>{for(let k=0;k<NL;k++){const t=(k+.5)/NL*seg-seg/2,x=S.ax?cx+t:cx,z=S.ax?cz:cz+t,gh=H(x,z)-.6,tl=cr?(F.tilt[k]||(F.tilt[k]=rnd(-.28,.28))):((k*37+i*11)%7-3)*.012,hh=4.6+((k*13+i*7)%5)*.15;
+        o.position.set(x,gh+hh/2,z);o.rotation.set(S.ax?tl:0,0,S.ax?0:tl);o.scale.set(1,hh/5,1);o.updateMatrix();iL.setMatrixAt(i*NL+k,o.matrix);
+        const up=V(0,hh/2+.4,0).applyEuler(o.rotation);o.position.add(up);o.scale.set(1,1,1);o.updateMatrix();iT.setMatrixAt(i*NL+k,o.matrix);}
+      for(let r=0;r<2;r++){o.position.set(cx+(S.ax?0:(r?.3:-.3))*0,gy+(r?3.1:1.4),cz);o.rotation.set(0,S.ax?0:PI/2,cr&&r?.12:0);o.scale.set(seg,1,1);o.updateMatrix();iR.setMatrixAt(i*2+r,o.matrix);}
+      iL.instanceMatrix.needsUpdate=iT.instanceMatrix.needsUpdate=iR.instanceMatrix.needsUpdate=true;};
+    F.hide=()=>{for(let k=0;k<NL;k++){iL.setMatrixAt(i*NL+k,ZM0F);iT.setMatrixAt(i*NL+k,ZM0F);}iR.setMatrixAt(i*2,ZM0F);iR.setMatrixAt(i*2+1,ZM0F);iL.instanceMatrix.needsUpdate=iT.instanceMatrix.needsUpdate=iR.instanceMatrix.needsUpdate=true;};
+    F.place(0);FSEGS.push(F);});
+  const cc=new T.Color();for(const m of[iL,iT,iR])for(let j=0;j<m.count;j++){cc.setHSL(.08,.35,.42+((j*31)%9-4)*.03);m.setColorAt(j,cc);}iL.material.color.set('#FFFFFF');iT.material.color.set('#C8B8A8');iR.material.color.set('#B8A898');
+  return{iL,iT,iR};})();
+function fenHud(){const el=$('fenS');if(!el)return;let low=1;for(const F of FSEGS)if(!F.broken)low=Math.min(low,F.hp/F.max);const c=fenBroken?'#F0503A':low>.6?'#5FD068':low>.3?'#F2C230':'#F0503A';
+  el.innerHTML=`大きな柵 <b style="color:${c}">${fenBroken?'破られた '+fenBroken+'/'+FSEGS.length+'か所！':'無事（いちばん弱い所 '+Math.ceil(low*100)+'%）'}</b>`;}
+function fenHit(F,dmg,q){if(F.broken||state!=='play')return;F.hp-=dmg;F.calm=0;
+  if(!F.cracked&&F.hp<F.max*.5){F.cracked=1;F.place(1);}
+  if(F.hp<=0)fenBreak(F,q);}
+function fenBreak(F){F.broken=true;F.hp=0;fenBroken++;F.hide();const q=V(F.cx,F.gy+2,F.cz);SND.crash(q);SND.thunk(q,1.2);puff(q,'#8A7A60',24,3,1.2,3,1);
+  for(let k=0;k<8;k++){const m=new T.Mesh(new T.CylinderGeometry(.25,.3,rnd(1.5,3.5),6),fenceBuild.iL.material);m.position.set(F.cx+(F.ax?rnd(-2,2):0),F.gy+rnd(1,3),F.cz+(F.ax?0:rnd(-2,2)));m.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));scene.add(m);
+    m.userData={dv:V(rnd(-4,4),rnd(2,6),rnd(-4,4)),av:V(rnd(-5,5),rnd(-5,5),rnd(-5,5)),t:0,r:.3};DEBRIS.push(m);if(DEBRIS.length>140){const x=DEBRIS.shift();scene.remove(x);}}
+  feed(fenBroken===1?'☠ 大きな柵が破られた！ 敵が囲いの中へ入ってくる！':`☠ 柵がまた破られた（${fenBroken}か所）`);if(fenBroken===1)banner('柵が破られた！','敵が囲いの中に入ってくる');fenHud();}
+function fenBlast(q,dmg,rad){for(const F of FSEGS){if(F.broken)continue;const d=Math.hypot(F.cx-q.x,F.cz-q.z);if(d<rad+2.5&&Math.abs(q.y-F.gy-2)<rad+3)fenHit(F,dmg*clamp(1-d/(rad+2.5),.25,1),q);}}
+function fenRepair(){let n=0;for(const F of FSEGS){if(F.broken||F.hp<F.max)n++;F.broken=false;F.hp=F.max;F.cracked=0;F.tilt=[];F.place(0);}fenBroken=0;if(n)feed(`大工が柵 ${n} か所を直した`);fenHud();}
+const inFen=(x,z,m=0)=>x>FEN.x0-m&&x<FEN.x1+m&&z>FEN.z0-m&&z<FEN.z1+m;
+// nearest wall section to a point (and how far inside the line it is)
+function fenNearest(x,z){const d=[x-FEN.x0,FEN.x1-x,z-FEN.z0,FEN.z1-z];let w=0;for(let k=1;k<4;k++)if(d[k]<d[w])w=k;
+  const ax=w>=2?1:0,b=[FEN.x0,FEN.x1,FEN.z0,FEN.z1][w],t=ax?x:z,a0=ax?FEN.x0:FEN.z0,idx=Math.floor((t-a0)/FEN.seg);
+  const F=FSEGS.find(F=>F.ax===ax&&Math.abs((ax?F.cz:F.cx)-b)<.1&&Math.abs((ax?F.cx:F.cz)-(a0+(idx+.5)*FEN.seg))<.1);return{w,F,dist:d[w],b};}
+function fenGapNear(F){if(!F)return false;if(F.broken)return true;for(const G of FSEGS)if(G.broken&&G.ax===F.ax&&Math.hypot(G.cx-F.cx,G.cz-F.cz)<FEN.seg*1.6)return true;return false;}
+function fenceStep(dt){const k=FSEGS.map(F=>F.broken?'b':Math.ceil(F.hp/F.max*20)).join('');if(k!==fenHudK){fenHudK=k;fenHud();}
+  for(const F of FSEGS){if(F.broken)continue;F.calm+=dt;if(F.calm>3&&F.hp<F.max)F.hp=Math.min(F.max,F.hp+F.max*.03*dt);}
+  fenChk-=dt;if(fenChk>0)return;const DT=.2;fenChk=DT;
+  const L=[enemies,evs,demons,boss,cavs.filter(u=>!u.ally)];
+  for(const list of L)for(const u of list){if(!u||u.dead||u.ally||u.isP||!u.p)continue;const x=u.p.x,z=u.p.z;
+    if(!inFen(x,z,2.2)){u.inFen=0;continue;}if(u.inFen)continue;if(u.p.y>H(x,z)+7)continue;
+    const n=fenNearest(x,z);const inside=inFen(x,z);
+    if(fenGapNear(n.F)){if(inside)u.inFen=1;continue;}
+    // still outside the line: batter the logs
+    const dm=list===evs?400:list===demons?600:list===boss?800:u.elite?120:40;
+    if(n.F){fenHit(n.F,dm*DT,u.p);n.F.bashT-=DT;if(n.F.bashT<=0){n.F.bashT=.5;const q=V(n.F.cx+rnd(-1.5,1.5),n.F.gy+rnd(1,3),n.F.cz+rnd(-1.5,1.5));SND.thunk(q,.8);puff(q,'#9A8A70',3,1,.4);if(!n.F.warn){n.F.warn=1;if(Math.random()<.3)feed('敵が大きな柵を壊そうとしている！');}}}
+    if(inside){// shove back to just outside the line
+      const o=1.2;if(n.w===0)u.p.x=FEN.x0-o;else if(n.w===1)u.p.x=FEN.x1+o;else if(n.w===2)u.p.z=FEN.z0-o;else u.p.z=FEN.z1+o;
+      u.p.y=groundAt(u.p.x,u.p.z,u.p.y+2);if(u.v)u.v.set(0,0,0);u.climb=null;if(u.root)u.root.position.copy(u.p);if(u.a&&u.a.root)u.a.root.position.copy(u.p);}}}
 // no enemy may be inside the mansion until a door has been broken: anyone who slips in is thrown back out
 function inManRooms(p){const B=myTower.base,y=p.y-B;if(!inHall(p.x,p.z)||y<1.3)return false;if(y<9)return true;
   if(y<15.9)return Math.abs(p.x)<14&&p.z>-26.5&&p.z<-12.5;if(y<22.4)return Math.abs(p.x)<7.5&&p.z>-24.1&&p.z<-14.9;return false;}
@@ -999,7 +1051,7 @@ function damageDoor(amt,by){const d=myTower.door;if(!(by&&by.elite))return;// on
   if(!d||d.broken||!myTower.alive||state!=='play')return;d.hp-=amt*.7;
   if(d.hp<=0){d.hp=0;d.broken=true;d.box.dead=true;d.vy=1.5;const q=doorCenter();puff(q,'#9AA2AC',16,3,1,2);puff(q,'#E2B13C',6,2,.8,1.5);SND.crash(q);feed('☠ 最強軍がやぐらの扉を壊した！ 中に入ってくる！');banner('扉が破られた！','最強軍がやぐらに乗りこんでくる！');}updHud();}
 let shieldN=0;function manShield(q,b){shieldN++;if(b&&b.ex)winBlast(q,b.ex.dmg,b.ex.rad);if(Math.random()<.7)manBreak(q,b&&b.ex?clamp(b.ex.dmg/250,.7,2.2):1,b&&b.ex&&b.ex.dmg>250?2:1);puff(q,'#FFE680',14,3,.5,1.6,1);puff(q,'#9AE6FF',10,2.2,.4,1.2,1);if(shieldN%4===1)SND.thunk(q,.6);}
-function explode(q,own,dmg,rad,twd,safe){if(inMyMan(q.x,q.z,rad+1))winBlast(q,dmg,rad);const qIn=inHall(q.x,q.z)&&q.y<myTower.base+23;SND.boom(q);puff(q,'#FF8A2A',30,6,.7,2.4,2);puff(q,'#4A4A4A',22,3,1.6,3,-1);
+function explode(q,own,dmg,rad,twd,safe){const allyX=own&&!own.isP&&(own.fac===2||own.ally);if(!allyX&&inFen(q.x,q.z,rad+3)&&!inFen(q.x,q.z,-rad-3))fenBlast(q,dmg,rad);if(!allyX&&inMyMan(q.x,q.z,rad+1))winBlast(q,dmg,rad);const qIn=inHall(q.x,q.z)&&q.y<myTower.base+23;SND.boom(q);puff(q,'#FF8A2A',30,6,.7,2.4,2);puff(q,'#4A4A4A',22,3,1.6,3,-1);
   if(safe){SND.boom(q);setTimeout(()=>SND.boom(q),120);puff(q,'#FFE070',60,22,.9,9,1);puff(q,'#FF5A1A',60,14,1.2,8,1);puff(q,'#3A3A36',60,8,3,10,-1.5);if(q.distanceTo(P.p)<120){P.kick=.35;P.pitch=clamp(P.pitch+.04,-1.5,1.5);}}
   for(const c of fighters()){if(!aliveC(c)||own&&c!==own&&!foes(c,own)||safe&&c===own)continue;if(!qIn&&inHall(c.p.x,c.p.z)&&c.p.y<myTower.base+23)continue;const cp=c.p.clone();cp.y+=.9*(c.ch||1);const d=cp.distanceTo(q);if(d<rad&&(safe||canSee(q.clone().setY(q.y+.2),cp))||d<rad*.35){const r=hurt(c,dmg*(1-d/rad)*(c.raid&&c.armor&&!c.veh?c.armor:1),own,'爆発に巻き込まれた！',q);if(own&&own.isP&&r==='kill')playerKill(c,'body','爆発で ');}}
   for(const tw of towers){if(!tw.alive||safe&&tw.mine&&own&&own.fac===2||tw.allyT&&own&&own.fac===2)continue;const dx=Math.max(0,Math.abs(q.x-tw.x)-tw.half),dz=Math.max(0,Math.abs(q.z-tw.z)-tw.half),dy=q.y<tw.base?tw.base-q.y:q.y>tw.top+3?q.y-tw.top-3:0,d=Math.hypot(dx,dy,dz);
@@ -1036,7 +1088,7 @@ function bulletStep(b,dt){b.t+=dt;const a=b.p.clone();b.v.y-=b.grav*dt;if(b.drag
   b.p.addScaledVector(d,len);if(b.tr)tracer(a,b.p.clone(),b.col);
   if(b.ex){b.m.position.copy(b.p);b.m.lookAt(b.p.clone().add(b.v));if(b.mega){puff(b.p,'#FF8A2A',2,.6,.4,5,-.5);puff(b.p,'#CCC6BE',2,.8,1.6,7,-.5);}else if(b.rocket&&Math.random()<.9)puff(b.p,'#BBB6AE',1,.3,1,2.2,-.5);}
   return b.t<(b.ex?8:3);}
-function impact(b,s,q){if(s&&s.win&&!b.ex){hitWin(s.win,b.dmg*(b.twd||1),q);puff(q,'#DFF4FF',3,1,.2,1.5,.3);return;}if(s&&s.tower===myTower&&b.own&&b.own.fac!==2&&!b.own.isP&&inMyMan(q.x,q.z,1.5)&&Math.random()<(b.ex?.9:.12))manBreak(q,b.ex?1.5:.7,1);
+function impact(b,s,q){if(s&&s.win&&!b.ex){if(!(b.own&&!b.own.isP&&(b.own.fac===2||b.own.ally)))hitWin(s.win,b.dmg*(b.twd||1),q);puff(q,'#DFF4FF',3,1,.2,1.5,.3);return;}if(s&&s.tower===myTower&&b.own&&b.own.fac!==2&&!b.own.isP&&inMyMan(q.x,q.z,1.5)&&Math.random()<(b.ex?.9:.12))manBreak(q,b.ex?1.5:.7,1);
   if(b.ex){explode(q,b.own,b.ex.dmg,b.ex.rad,b.ex.twd,b.ex.safe);return;}
   if(s===GROUND){puff(q,'#6E5A3E',6,1.2,.5);SND.thunk(q,.5);}
   else if(s.door){puff(q,'#9AA2AC',6,1.2,.4);SND.thunk(q,.9);if(!b.own.ally)damageDoor(b.dmg*.5*b.twd,b.own);}
@@ -2496,7 +2548,7 @@ function henForm(v,i){if(v.dead)return;const old=v.form||0;if(i===old)return;con
   const q=v.p.clone().setY(v.p.y+1.5);puff(q,'#EAF2FF',40,5,.8,3,2);puff(q,'#7AE0FF',16,3,.4,3,1);SND.thunk(v.p,1.3);
   if(P.inV===v){banner('変身！ '+HFORMS[i].n,'P '+D.main.name+'・Q '+D.q.name+(D.canFly?'・Space 上昇・C 下降':'')+'・T 次（'+HFORMS[(i+1)%HFORMS.length].n+'）・Shift+T 前・Y 一覧');feed('変身車が'+HFORMS[i].n+'に変身した！');updGVHud();}}
 /* ---- ドリル戦車は木や岩を砕く ---- */
-const ZM0=new T.Matrix4().makeScale(0,0,0);let natGone=0;
+const ZM0=ZM0F;let natGone=0;
 function smashNature(b,from){if(b.dead)return;b.dead=true;natGone++;const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,cy=b.kind==='rock'?(b.y0+b.y1)/2:b.y0+1.5;
   for(const [im,i] of b.nat||[]){im.setMatrixAt(i,ZM0);im.instanceMatrix.needsUpdate=true;}
   const q=V(cx,cy,cz),rk=b.kind==='rock';puff(q,rk?'#9A9890':'#6A4A2A',rk?26:18,3,1,3.5,1.5);if(!rk)puff(q.clone().setY(b.y1-1),'#4E8A34',20,4,1.2,3,1);SND.crash?SND.crash(q):SND.thunk(q,1.2);
@@ -3070,11 +3122,11 @@ let cullT=0;function cullStep(dt){cullT-=dt;if(cullT>0)return;cullT=.2;const cp=
     const rs=u.riders||u.crew;if(rs&&rs.length&&u.veh){const near=d2<R2;for(const c of rs){if(c.off)continue;const a=c.a||c;const ro=a.root;if(!ro)continue;if(!near){if(ro.visible){ro.visible=false;ro.userData.far=1;}}else if(ro.userData.far){ro.visible=true;ro.userData.far=0;}}}}}
 function toggleShadows(){SHADOWS=!SHADOWS;R.shadowMap.enabled=SHADOWS;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true);});try{localStorage.setItem('tw_shadow',SHADOWS?'1':'0');}catch(e){}feed('影 '+(SHADOWS?'ON（きれい・重い）':'OFF（軽い）')+'（L で切りかえ）');}
 function soldierLod(a){const c=a.root.clone(true);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);c.traverse(o=>{if(o!==c&&!o.isMesh)o.visible=true;});bakeDeep(c);const g=new T.Group();for(const o of [...c.children])if(o.isMesh)g.add(o);g.visible=false;a.root.add(g);a.lod=g;}
-function step(dt){time+=dt;manChunkT-=dt;if(typeof mdoorStep==='function'){mdoorStep(dt);mdoorGuard(dt);manRuinStep(dt);}cullStep(dt);FCACHE=null;FG=null;
+function step(dt){time+=dt;manChunkT-=dt;if(typeof mdoorStep==='function'){mdoorStep(dt);mdoorGuard(dt);manRuinStep(dt);fenceStep(dt);}cullStep(dt);FCACHE=null;FG=null;
   if(state==='play'){if(P.alive){if(P.inRk)rkFly(dt);else if(P.inZero)zeroFly(dt);else if(P.inHeli)heliFly(dt);else if(P.inCar)carDrive(dt);else if(P.inV)gvDrive(dt);else playerStep(dt);}
     if(!enemies.some(e=>!e.dead)&&!evs.some(u=>!u.dead)&&eliteLeft<=0&&eliteT<0){waveT+=dt;if(waveT>4&&P.alive){P.hp=Math.min(PMAX,P.hp+70);LW.forEach((w,i)=>{if(w.throw)P.mag[i]=Math.min(w.mag+2,P.mag[i]+2);else P.res[i]=Math.min(Math.round(w.res*(w.ex?2:1.8)),P.res[i]+Math.max(1,Math.round(w.res*(w.ex?.25:.4))));});
         if(myTower.alive)myTower.hp=Math.min(myTower.max,myTower.hp+400);score+=wave*100;feed(`第${wave}波 クリア +${wave*100}（体力・弾・やぐら回復）`);{const d=myTower.door;if(d&&myTower.alive){if(d.broken){resetDoor();feed('扉を修理した');}else d.hp=d.max;}}
-        refillBGuards();refillMGuards();manRepair();mdoorRepair();manRuinRepair();winRepair();refillCav();refillAides();refillEShips();refillAShips();refillAF();refillEAF();{let n=0;gallies.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnGround(u.gk||u.kind,i);n++;}else if(!u.veh)u.hp=u.max;});if(n)feed(`援軍：地上の仲間 ${n} が到着`);}
+        refillBGuards();refillMGuards();manRepair();mdoorRepair();manRuinRepair();winRepair();fenRepair();refillCav();refillAides();refillEShips();refillAShips();refillAF();refillEAF();{let n=0;gallies.forEach((u,i)=>{if(u.dead){scene.remove(u.root);spawnGround(u.gk||u.kind,i);n++;}else if(!u.veh)u.hp=u.max;});if(n)feed(`援軍：地上の仲間 ${n} が到着`);}
         if(heli){if(heli.dead&&!P.inHeli){initHeli();feed('ビッグヘリがヘリポートに再配備された');}else if(!heli.dead){heli.hp=Math.min(heli.max,heli.hp+heli.max*.35);heli.rk=38;}}
         for(const v of [...VEHS]){if(v.dead&&P.inV!==v){initGV(v.key);feed(v.D.name+'が駐車場に再配備された');}else if(!v.dead){v.hp=Math.min(v.max,v.hp+v.max*.35);v.ammo=v.D.main.ammo;}}
         for(const v of ownVehs())fixGuns(v);
@@ -3120,7 +3172,7 @@ let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state!=='paused')step(dt);placeCam();KAB.visible=vm.visible;R.render(scene,cam);requestAnimationFrame(loop);}
 
 /* ================= flow ================= */
-function resetGame(){for(const d of DEBRIS)scene.remove(d);DEBRIS.length=0;for(const e of enemies)scene.remove(e.a.root);for(const b of bullets)if(b.m)scene.remove(b.m);for(const g of grenades)scene.remove(g.m);
+function resetGame(){if(typeof fenRepair==='function')fenRepair();for(const d of DEBRIS)scene.remove(d);DEBRIS.length=0;for(const e of enemies)scene.remove(e.a.root);for(const b of bullets)if(b.m)scene.remove(b.m);for(const g of grenades)scene.remove(g.m);
   for(const a of allies)scene.remove(a.a.root);allies=[];spawnAllGround();clearCav();spawnAllyCav();spawnAllMGuards();spawnAllBGuards();clearIntr();spawnAllAides();spawnAllEShips();spawnAllAShips();spawnAllAF();spawnAllEAF();
   for(const u of evs)scene.remove(u.root);evs=[];for(const d of demons)scene.remove(d.root);demons=[];demonNext=2;
   enemies=[];bullets=[];grenades=[];score=0;kills=0;heads=0;shots=0;hits=0;longest=0;wave=0;towersDown=0;
