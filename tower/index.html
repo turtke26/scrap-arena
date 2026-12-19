@@ -2440,9 +2440,17 @@ function smashNature(b,from){if(b.dead)return;b.dead=true;natGone++;const cx=(b.
   for(let k=0;k<(rk?7:5);k++){const d=new T.Mesh(rk?new T.DodecahedronGeometry(rnd(.2,.5),0):new T.CylinderGeometry(.18,.24,rnd(.8,1.8),6),mat);d.position.set(cx+rnd(-.6,.6),cy+rnd(0,1),cz+rnd(-.6,.6));d.castShadow=true;scene.add(d);
     const out=V(d.position.x-from.x,0,d.position.z-from.z).normalize();d.userData={dv:V(out.x*rnd(4,9)+rnd(-2,2),rnd(4,9),out.z*rnd(4,9)+rnd(-2,2)),av:V(rnd(-8,8),rnd(-8,8),rnd(-8,8)),t:0,r:.25};DEBRIS.push(d);if(DEBRIS.length>140){const x=DEBRIS.shift();scene.remove(x);}}
   if(P.inV&&P.inV.p.distanceTo(q)<12)feed(rk?'ドリルで岩を砕いた！':'ドリルで木をなぎ倒した！');}
-function drillStep(v){if(v.dead||Math.abs(v.sp)<1.5)return;const fx=Math.sin(v.yaw),fz=Math.cos(v.yaw),sg=v.sp>0?1:-1;
-  for(const reach of[2.5,4.2]){const x=v.p.x+fx*reach*sg,z=v.p.z+fz*reach*sg;for(const b of nearBoxes(x,z,1.8)){if(b.dead||b.kind!=='tree'&&b.kind!=='rock')continue;if(b.y1<v.p.y-.5||b.y0>v.p.y+3)continue;
-    const dx=Math.max(b.x0-x,0,x-b.x1),dz=Math.max(b.z0-z,0,z-b.z1);if(dx*dx+dz*dz<2.2*2.2)smashNature(b,v.p);}}}
+function drillStep(v){if(v.dead||Math.abs(v.sp)<1.5)return;const fx=Math.sin(v.yaw),fz=Math.cos(v.yaw),sg=v.sp>0?1:-1,by=P.inV===v?P:v;
+  for(const reach of[2.5,4.2]){const x=v.p.x+fx*reach*sg,z=v.p.z+fz*reach*sg;
+    for(const b of nearBoxes(x,z,1.8)){if(b.dead)continue;if(b.y1<v.p.y-.5||b.y0>v.p.y+3)continue;const dx=Math.max(b.x0-x,0,x-b.x1),dz=Math.max(b.z0-z,0,z-b.z1);if(dx*dx+dz*dz>=2.2*2.2)continue;
+      if(b.kind==='tree'||b.kind==='rock'){smashNature(b,v.p);continue;}
+      // enemy towers, golden towers and the demon mansion are drilled down in one go
+      const tw=b.tower;if(tw&&tw.alive&&!tw.mine&&!tw.allyT&&tw!==myTower){const q=V(x,v.p.y+1.5,z);puff(q,'#9A8A70',30,4,1.2,3.5,1.5);puff(q,'#FFD27A',14,3,.4,3,1);SND.boom(q);
+        damageTower(tw,1e7,by);if(!tw.alive&&P.inV===v)feed('⛏ ドリルで'+(tw.mansion?'悪魔の大屋敷':tw.king?'黄金の超デカ級櫓':tw.gold?'金色の櫓':'敵のやぐら')+'を粉砕した！');}}
+    // every enemy in the way — soldiers, vehicles, ships, demons, bosses — is crushed
+    for(const o of fighters()){if(o===v||o.isP||!aliveC(o)||o.dead||!foes(o,v))continue;const r=(o.vr||.6)+1.6;if(Math.hypot(o.p.x-x,o.p.z-z)>r||Math.abs(o.p.y-v.p.y)>4)continue;
+      const res=hurt(o,1e7,by,'ドリルで粉砕された',v.p);puff(o.p.clone().setY(o.p.y+1),o.veh?'#5A5A56':'#B04030',o.veh?18:8,2,.6,3,1);if(o.veh)SND.boom(o.p);
+      if(res==='kill'&&by===P)playerKill(o,'body','ドリルで ');}}}
 function henAnim(v,dt){if(v.m.forms&&v.m.forms[v.form||0]&&v.m.forms[v.form||0].drill)drillStep(v);const f=v.m.forms&&v.m.forms[v.form||0];if(!f)return;if(f.spin)for(const s of f.spin)s[0].rotation[s[1]]+=(s[2]||v.sp*.6+(v.fly?3:0))*dt;if(f.lean){let yr=v.yaw-(v._py??v.yaw);yr=Math.atan2(Math.sin(yr),Math.cos(yr))/Math.max(dt,1e-3);f.lean.rotation.z+=(clamp(-yr*.35,-.5,.5)-f.lean.rotation.z)*Math.min(1,dt*5);}v._py=v.yaw;if(f.flap){const a=Math.sin(time*(v.fly?7:2))*(v.fly?.55:.15);f.flap[0].rotation.z=a;f.flap[1].rotation.z=-a;}if(f.smoke&&Math.abs(v.sp)>3&&Math.random()<dt*12){v.m.g.updateMatrixWorld();puff(f.g.localToWorld(f.smoke.clone()),'#E8E8E8',2,1.2,1.4,3,2);}if(f.flame&&v.fly&&Math.random()<dt*6){v.m.g.updateMatrixWorld();puff(f.g.localToWorld(V(0,2.6,0)),'#FFB040',2,.6,.25,1.5,1.5);}
   if(v.D.heal&&P.inV===v&&P.hp<PMAX){P.hp=Math.min(PMAX,P.hp+20*dt);}if(!f.legs)return;v.walk=(v.walk||0)+v.sp*dt*.9;const a=Math.sin(v.walk)*clamp(Math.abs(v.sp)/8,0,1)*.6;
   f.legs[0].rotation.x=a;f.legs[1].rotation.x=-a;f.arms[0].rotation.x=-a*.7;f.arms[1].rotation.x=a*.7;}
