@@ -274,7 +274,7 @@ const myTower=buildTower(0,0,14,true);
 // the player's own four guard towers
 const RW={x:82,z:22,len:140,w:16},inRW=(x,z,m)=>Math.abs(x-RW.x)<RW.w/2+m&&Math.abs(z-RW.z)<RW.len/2+m;
 const RKPAD={x:-72,z:-8},GZPAD={x:0,z:-44,ry:-PI*.75},RW2=(()=>{const ry=-Math.PI*.75,len=150,w=30,o=17+len/2;return{ry,len,w,x:Math.sin(ry)*o,z:-44+Math.cos(ry)*o};})(),
-  inRW2=(x,z,m)=>{const dx=x-RW2.x,dz=z-RW2.z,a=dx*Math.sin(RW2.ry)+dz*Math.cos(RW2.ry),sd=dx*Math.cos(RW2.ry)-dz*Math.sin(RW2.ry);return Math.abs(a)<RW2.len/2+m&&Math.abs(sd)<RW2.w/2+m;},HPAD={x:0,z:36},CPAD={x:-36,z:6},VPADS=[{x:38,z:6,ry:0},{x:36,z:-36,ry:0},{x:-36,z:-34,ry:0},{x:-11,z:0,ry:0}];
+  inRW2=(x,z,m)=>{const dx=x-RW2.x,dz=z-RW2.z,a=dx*Math.sin(RW2.ry)+dz*Math.cos(RW2.ry),sd=dx*Math.cos(RW2.ry)-dz*Math.sin(RW2.ry);return Math.abs(a)<RW2.len/2+m&&Math.abs(sd)<RW2.w/2+m;},HPAD={x:0,z:36},CPAD={x:-36,z:6},VPADS=[{x:38,z:6,ry:0},{x:36,z:-36,ry:0},{x:-36,z:-34,ry:0},{x:-11,z:0,ry:0},{x:54,z:26,ry:0}];
 const myGuards=[[-29,-12],[29,-12],[-18,18],[18,18]].map(([x,z])=>{const t=buildTower(x,z,12,false,{fancy:true,half:3.5,hp:2500});t.fac=2;t.allyT=true;return t;});
 /* ================= 自分の巨大屋敷 : the player's giant mansion, with the tower as its keep ================= */
 const MYMAN={x0:-23,x1:23,z0:-33,z1:-6.5},inMyMan=(x,z,m=0)=>x>MYMAN.x0-m&&x<MYMAN.x1+m&&z>MYMAN.z0-m&&z<MYMAN.z1+m;
@@ -2069,6 +2069,26 @@ function eshipStep(dt){const pShip=P.inV&&P.inV.ship&&!P.inV.dead;for(const s of
       for(const t of TL){const from=t.localToWorld(t.userData.mz?t.userData.mz.clone():V(0,.95,6)),tp=eye(tg);tp.y-=tg.veh?.7:.4;tp.addScaledVector(tg.v||V(),dist/ESHELL.vel*.8);const dx=Math.hypot(tp.x-from.x,tp.z-from.z),el=solveEl(dx,tp.y-from.y,ESHELL.vel,ESHELL.grav),ya=Math.atan2(tp.x-from.x,tp.z-from.z);
         for(let b=0;b<2;b++){const d=V(Math.sin(ya)*Math.cos(el),Math.sin(el),Math.cos(ya)*Math.cos(el));d.x+=randn()*.012;d.y+=randn()*.008;d.z+=randn()*.012;fireBullet(from,d.normalize(),ESHELL,s);}
         puff(from,'#FFB050',6,3,.3,2.2,0);}SND.boom(s.p);}}}}
+/* 軍用ジープ: an ordinary open-top army jeep with a pintle machine gun */
+const JMG={n:'車載重機関銃',vel:860,grav:9.8,dmg:46,tracer:.5};
+function makeArmyJeep(){const g=new T.Group(),M=vMats(),{mk,grp,wheel}=vKit(g),ol=M.M('#4E5A36',.65,.2),olD=M.M('#3C4628',.7,.2);
+  mk(new T.BoxGeometry(1.0,.35,4.0),M.dark,0,.7,0);mk(new T.BoxGeometry(2.0,.55,3.9),ol,0,1.15,-.1);mk(new T.BoxGeometry(1.9,.45,1.4),ol,0,1.3,1.45);mk(new T.BoxGeometry(1.86,.05,1.36),olD,0,1.54,1.45);
+  for(let i=0;i<7;i++)mk(new T.BoxGeometry(.06,.35,.05),M.dark,-.6+i*.2,1.25,2.18);mk(new T.BoxGeometry(2.1,.14,.22),M.metal,0,.82,2.28);
+  for(const s of[-1,1]){mk(new T.CylinderGeometry(.13,.13,.06,14).rotateX(PI/2),M.head,s*.6,1.33,2.18).castShadow=false;mk(new T.BoxGeometry(.5,.12,1.05),olD,s*1.05,1.35,1.4);mk(new T.BoxGeometry(.5,.12,1.05),olD,s*1.05,1.35,-1.35);}
+  for(const s of[-1,1])for(const z of[1.35,-1.35])wheel(s*.98,.5,z,.5,.36,M);
+  const ws=grp(0,1.45,.72);mk(new T.BoxGeometry(1.9,.06,.06),M.dark,0,0,0,ws);mk(new T.BoxGeometry(1.9,.06,.06),M.dark,0,.62,0,ws);for(const s of[-1,1])mk(new T.BoxGeometry(.06,.66,.06),M.dark,s*.93,.31,0,ws);mk(new T.PlaneGeometry(1.8,.56),M.glass,0,.31,0,ws);ws.rotation.x=-.25;
+  mk(new T.BoxGeometry(1.9,.5,.12),ol,0,1.55,-2.0);mk(new T.CylinderGeometry(.32,.32,.22,14).rotateX(PI/2),M.rubber,0,1.5,-2.15);
+  for(const s of[-1,1]){mk(new T.BoxGeometry(.5,.1,.5),M.inter,s*.45,1.5,.05);mk(new T.BoxGeometry(.5,.5,.1),M.inter,s*.45,1.75,-.2);}mk(new T.BoxGeometry(1.6,.1,.7),M.inter,0,1.5,-1.3);
+  mk(new T.CylinderGeometry(.03,.03,.5,8),M.metal,.45,.0+.6,1.0).position.set(.45,1.55,.85);mk(new T.BoxGeometry(.06,.06,.06),M.dark,.45,1.55,.85);
+  // pintle mount in the back
+  mk(new T.CylinderGeometry(.06,.08,1.0,8),M.metal,0,1.95,-.85);const tur=grp(0,2.45,-.85);mk(new T.CylinderGeometry(.16,.16,.1,10),M.dark,0,0,0,tur);
+  const gp=grp(0,.12,0,tur);mk(new T.BoxGeometry(.16,.2,.7),M.dark,0,0,.15,gp);mk(new T.CylinderGeometry(.04,.045,1.1,8).rotateX(PI/2),M.dark,0,.02,1.05,gp);mk(new T.BoxGeometry(.3,.26,.04),M.metal,0,.05,-.05,gp);mk(new T.BoxGeometry(.14,.18,.2),olD,.15,-.12,.1,gp);
+  for(const x of[-.75])mk(new T.CylinderGeometry(.012,.015,2.2,5),M.dark,x,2.6,-1.9,g,-.1);
+  const [ins,num]=vIns('味方 07');for(const s of[-1,1]){mk(new T.CircleGeometry(.26,20),ins,s*1.01,1.2,-.6,g,0,s*PI/2).castShadow=false;mk(new T.PlaneGeometry(.9,.24),num,s*1.01,1.2,.6,g,0,s*PI/2).castShadow=false;}
+  const ins2=mk(new T.CircleGeometry(.4,20),ins,0,1.57,1.45,g,-PI/2);ins2.castShadow=false;
+  const riders=[];const R=(par,x,y,z,ry,sit)=>riders.push([par,x,y,z,ry,sit]);
+  R(g,-.45,1.62,.05,0,true);R(g,.45,1.62,.05,0,true);R(g,0,1.55,-1.45,0,false);R(g,-.55,1.62,-1.3,-PI/2,true);
+  return{g,tur,gp,qm:gp,riders,muzzle:V(0,.02,1.6),qmz:V(0,.02,1.6)};}
 const GVDEF={
   spg:{name:'自走砲',make:makeSPG,pad:0,hp:6000,armor:.12,vr:2.2,vh:3,ch:1.6,fwd:14,back:6,turn:.85,trav:.9,camD:16,sight:V(-.75,1.9,1.4),drv:V(-.8,2.45,2.75),num:'03',
     main:{w:HOWS,rate:3.2,ammo:30,arc:true,name:'榴弾砲'},q:{dmg:30,rate:.09,name:'機関銃'},pad2:[5,8.5]},
@@ -2077,10 +2097,12 @@ const GVDEF={
   mrap:{name:'MRAP',make:makeMRAP,pad:2,hp:4000,armor:.2,vr:1.9,vh:3.4,ch:1.8,fwd:28,back:8,turn:1.1,trav:2.2,camD:12,sight:V(.3,4.2,.2),drv:V(-.55,2.8,2.0),drvR:0,num:'05',
     main:{w:GL40,rate:.28,ammo:120,arc:true,name:'40mm擲弾銃'},q:{dmg:40,rate:.1,name:'重機関銃'},pad2:[5,8.5]},
   ufv:{name:'最強戦争万能車',make:makeUFV,pad:3,hp:14000,armor:.12,vr:2.4,vh:3.4,ch:1.8,fwd:34,back:10,turn:1.2,trav:2.6,camD:19,sight:V(0,1.4,.2),drv:V(-.6,2.9,2.4),drvR:0,num:'06',fly:1,mz:V(0,0,3.5),qz:V(0,0,1.5),
-    main:{w:UFVC,rate:.7,ammo:80,arc:false,name:'電磁砲'},q:{dmg:80,rate:.06,name:'ガトリング'},pad2:[5,8.5]}};
+    main:{w:UFVC,rate:.7,ammo:80,arc:false,name:'電磁砲'},q:{dmg:80,rate:.06,name:'ガトリング'},pad2:[5,8.5]},
+  jeep:{name:'軍用ジープ',make:makeArmyJeep,pad:4,hp:2200,armor:.35,vr:1.4,vh:2.2,ch:1.4,fwd:30,back:9,turn:1.6,trav:3,camD:10,sight:V(0,2.6,-.85),drv:V(-.45,2.25,.05),drvR:0,num:'07',qz:V(0,.02,1.6),
+    main:{w:JMG,rate:.11,ammo:600,arc:false,name:'車載重機関銃'},q:{dmg:30,rate:.09,name:'機関銃'},pad2:[5,8.5]}};
 let VEHS=[];
 // pads
-for(const [i,vp] of VPADS.entries()){const lab=['自走砲','ロケット砲車','MRAP','万能車'][i];const pm=new T.MeshStandardMaterial({roughness:.9,map:canvasTex(128,256,(x,w,h)=>{x.fillStyle='#55554F';x.fillRect(0,0,w,h);x.strokeStyle='#E8C020';x.lineWidth=6;x.strokeRect(6,6,w-12,h-12);
+for(const [i,vp] of VPADS.entries()){const lab=['自走砲','ロケット砲車','MRAP','万能車','軍用ジープ'][i];const pm=new T.MeshStandardMaterial({roughness:.9,map:canvasTex(128,256,(x,w,h)=>{x.fillStyle='#55554F';x.fillRect(0,0,w,h);x.strokeStyle='#E8C020';x.lineWidth=6;x.strokeRect(6,6,w-12,h-12);
     x.fillStyle='#F2F2EA';x.font='bold 24px sans-serif';x.textAlign='center';x.fillText(lab,w/2,h/2);})});
   const py=Math.max(...[[0,0],[5,8],[-5,8],[5,-8],[-5,-8]].map(([dx,dz])=>H(vp.x+dx,vp.z+dz)));const p=new T.Mesh(new T.BoxGeometry(11,1.4,17),new T.MeshStandardMaterial({color:'#6E6E68',roughness:.9}));p.position.set(vp.x,py-.6,vp.z);p.rotation.y=vp.ry;p.receiveShadow=true;scene.add(p);
   const tp=new T.Mesh(new T.PlaneGeometry(10.6,16.6).rotateX(-PI/2),pm);tp.position.set(vp.x,py+.11,vp.z);tp.rotation.y=vp.ry;tp.receiveShadow=true;scene.add(tp);vp.y=py+.1;}
