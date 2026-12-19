@@ -397,14 +397,14 @@ const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,b
 /* ---- 屋敷の扉: real sliding doors on both porches. Closed by default; they open by themselves for you and your
    soldiers, stop ordinary enemies and bullets, and only the elite army can batter them down ---- */
 const MDOOR_M=new T.MeshStandardMaterial({color:'#3A2416',roughness:.45,metalness:.15}),MDOOR_L=new T.MeshStandardMaterial({color:'#7A1A12',roughness:.4}),MDOOR_G=new T.MeshStandardMaterial({color:'#E2B13C',roughness:.3,metalness:.6,emissive:'#2A1C00'}),MDOOR_S=new T.MeshStandardMaterial({color:'#3E4248',roughness:.35,metalness:.85});
-const MDOORS=[-12,12].map(px=>{const B=myTower.base,panels=[];
-  for(const sx of[-1,1]){const g=new T.Group();g.position.set(px+sx*1,B+4.3,-9.45);scene.add(g);const mk=(geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
+const MDW=40/11,MDOORS=[-1,1].map(sg=>{const px=sg*(-20+8.5*MDW),B=myTower.base,panels=[];
+  for(const sx of[-1,1]){const g=new T.Group();g.position.set(px+sx*MDW/4,B+4.3,-9.45-(sx>0?.05:0));g.scale.x=(MDW/2+.12)/2;scene.add(g);const mk=(geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
     mk(new T.BoxGeometry(2,4,.22),MDOOR_M,0,0,0);for(const yy of[-1.9,1.9,0])mk(new T.BoxGeometry(2.02,.14,.2),MDOOR_L,0,yy,0);for(const xx of[-.95,.95])mk(new T.BoxGeometry(.12,4,.2),MDOOR_L,xx,0,0);
     for(let r=0;r<3;r++)for(let c=0;c<3;c++)for(const zz of[.11,-.11])mk(new T.SphereGeometry(.06,6,4),MDOOR_G,-.55+c*.55,-1.3+r*1.3,zz);
     for(const yy of[-1.35,1.35])for(const zz of[.13,-.13])mk(new T.BoxGeometry(2,.22,.04),MDOOR_S,0,yy,zz);for(const zz of[.13,-.13])for(let r=0;r<2;r++)for(let c=0;c<6;c++)mk(new T.SphereGeometry(.045,5,4),MDOOR_S,-.85+c*.34,(r?1.35:-1.35),zz*1.25);
     mk(new T.TorusGeometry(.16,.03,6,14),MDOOR_G,-sx*.78,0,.12);mk(new T.TorusGeometry(.16,.03,6,14),MDOOR_G,-sx*.78,0,-.12);
     const cr=mk(new T.CircleGeometry(.32,20),MDOOR_G,0,1.0,.1);cr.castShadow=false;panels.push(g);}
-  const box=addBox({x0:px-2,y0:B+2.3,z0:-9.66,x1:px+2,y1:B+6.3,z1:-9.24,kind:'post',mdoor:1});
+  const box=addBox({x0:px-MDW/2,y0:B+2.3,z0:-9.7,x1:px+MDW/2,y1:B+6.3,z1:-9.2,kind:'post',mdoor:1});
   return{px,panels,box,s:0,hp:40000,max:40000,calm:0,broken:false,auto:0,bashT:0,warn:0};});
 function mdoorNear(u,d,r=2.6){return Math.abs(u.p.x-d.px)<r&&u.p.z>-12.2&&u.p.z<-6.2&&Math.abs(u.p.y-(myTower.base+2.3))<2.2;}
 function mdoorStep(dt){const B=myTower.base;
@@ -414,7 +414,7 @@ function mdoorStep(dt){const B=myTower.base;
     if(!want)for(const L of[aides,bwalk,mguards])for(const u of L){if(u&&!u.dead&&!u.gone&&mdoorNear(u,d,2.8)){want=true;break;}}
     if(want)d.auto=1.5;else d.auto-=dt;const open=d.auto>0,ps=d.s;d.s=clamp(d.s+(open?dt*2.2:-dt*1.6),0,1);d.box.dead=d.s>.6;
     if((ps===0&&d.s>0||ps===1&&d.s<1)&&state==='play'&&P.p.distanceTo(V(d.px,B+4,-9.4))<40){SND.creak&&SND.creak();}
-    d.panels.forEach((g,i)=>{const sx=i?1:-1;g.position.x=d.px+sx*(1+d.s*1.95);});
+    d.panels.forEach((g,i)=>{const sx=i?1:-1;g.position.x=d.px+sx*(MDW/4+d.s*MDW/2);});
     // the elite army batters a closed door
     if(d.s<.6&&state==='play'){let n=0;for(const e of enemies){if(e.elite&&!e.dead&&mdoorNear(e,d,2.4))n++;if(n>=4)break;}
       if(!n){d.calm+=dt;if(d.calm>3&&d.hp<d.max)d.hp=Math.min(d.max,d.hp+d.max*.02*dt);}
