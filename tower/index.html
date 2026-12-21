@@ -150,7 +150,13 @@ const RAD=220;
 /* ---- 大海: the east side opens into a big ocean ---- */
 const SEA=-11,SEAMAX=900;function seaW(x,z){const d=Math.hypot(x,z);if(d<1)return 0;return clamp((x/d-Math.cos(1.0))/(Math.cos(.7)-Math.cos(1.0)),0,1);}
 function isSea(x,z){return seaW(x,z)>.6&&Math.hypot(x,z)>RAD-5&&H(x,z)<SEA-1.5;}
-function H(x,z){const d=Math.hypot(x,z);let h=Math.sin(x*.018)*4+Math.cos(z*.015)*4.5+Math.sin((x+z)*.04)*1.2+Math.cos(x*.07-z*.05)*.5;
+/* ---- 堀: a water-filled moat just outside the outer fence (no moat under the 2nd runway) ---- */
+const MOAT={x0:-50,x1:50,z0:-56,z1:44,a:2,b:10,d:3.4};
+function rw2Near(x,z,m){const ry=-Math.PI*.75,dx=x-Math.sin(ry)*92,dz=z-(-44+Math.cos(ry)*92),a=dx*Math.sin(ry)+dz*Math.cos(ry),sd=dx*Math.cos(ry)-dz*Math.sin(ry);return Math.abs(a)<75+m&&Math.abs(sd)<15+m;}
+function moatOut(x,z){const ex=Math.max(MOAT.x0-x,0,x-MOAT.x1),ez=Math.max(MOAT.z0-z,0,z-MOAT.z1);return Math.hypot(ex,ez);}
+function moatDepth(x,z){const o=moatOut(x,z);if(o<=MOAT.a||o>=MOAT.b)return 0;if(rw2Near(x,z,3))return 0;return MOAT.d*Math.pow(Math.sin((o-MOAT.a)/(MOAT.b-MOAT.a)*PI),.6);}
+function H(x,z){return H0(x,z)-moatDepth(x,z);}
+function H0(x,z){const d=Math.hypot(x,z);let h=Math.sin(x*.018)*4+Math.cos(z*.015)*4.5+Math.sin((x+z)*.04)*1.2+Math.cos(x*.07-z*.05)*.5;
   if(d<10)h=h*(.3+.7*d/10)+(1-d/10)*0;if(x>-22.8&&x<22.8&&z>-32.8&&z<-6.7)h=Math.min(h,x>-19.8&&x<19.8&&z>-29.8&&z<-9.2?1.2:3.4);const rim=h+(d>RAD-15?Math.min(30,Math.pow(d-RAD+15,1.3)*.25):0);if(d<RAD-5)return rim;const w=seaW(x,z);if(!w)return rim;const sd=clamp((d-(RAD-5))/45,0,1),sea=h*(1-sd)-24*sd;return rim*(1-w)+sea*w;}
 function noiseTex(base,spots,size,rep){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,size,size);
   for(const [col,n,r0,r1,a] of spots)for(let i=0;i<n;i++){x.globalAlpha=a*Math.random();x.fillStyle=col;x.beginPath();x.ellipse(Math.random()*size,Math.random()*size,rnd(r0,r1),rnd(r0,r1)*rnd(.3,1),rnd(0,3),0,7);x.fill();}
@@ -164,6 +170,17 @@ for(let i=0;i<16;i++){const a=i/16*PI*2+rnd(-.1,.1),d=rnd(430,540),h=rnd(70,170)
 
 {const wt=noiseTex('#2A6E96',[['#4A90B8',900,2,6,.35],['#1C5478',700,2,7,.35],['#E8F4FF',160,.5,2,.25]],512,90);const wm=new T.Mesh(new T.PlaneGeometry(3200,3200).rotateX(-PI/2),new T.MeshStandardMaterial({color:'#5A9EC4',map:wt,roughness:.22,metalness:.15}));
   wm.position.set(400,SEA,0);wm.receiveShadow=true;scene.add(wm);var WATER=wm;}
+/* ---- 堀の水面: a strip of water following the moat, sitting below both banks ---- */
+(()=>{const st=[],add=(x,z,nx,nz)=>st.push({x,z,nx,nz});const {x0,x1,z0,z1}=MOAT;
+  for(let x=x0;x<=x1;x+=2)add(x,z0,0,-1);for(let k=1;k<6;k++){const a=-PI/2+k/6*PI/2;add(x1,z0,Math.cos(a),Math.sin(a));}
+  for(let z=z0;z<=z1;z+=2)add(x1,z,1,0);for(let k=1;k<6;k++){const a=k/6*PI/2;add(x1,z1,Math.cos(a),Math.sin(a));}
+  for(let x=x1;x>=x0;x-=2)add(x,z1,0,1);for(let k=1;k<6;k++){const a=PI/2+k/6*PI/2;add(x0,z1,Math.cos(a),Math.sin(a));}
+  for(let z=z1;z>=z0;z-=2)add(x0,z,-1,0);for(let k=1;k<=6;k++){const a=PI+k/6*PI/2;add(x0,z0,Math.cos(a),Math.sin(a));}
+  const P=[],I=[];st.forEach((s,i)=>{const ia=MOAT.a+.6,ib=MOAT.b-.6,mx=s.x+s.nx*(MOAT.a+MOAT.b)/2,mz=s.z+s.nz*(MOAT.a+MOAT.b)/2,y=Math.min(H0(s.x+s.nx*MOAT.a,s.z+s.nz*MOAT.a),H0(s.x+s.nx*MOAT.b,s.z+s.nz*MOAT.b))-1.1;
+    s.ok=!rw2Near(mx,mz,3);P.push(s.x+s.nx*ia,y,s.z+s.nz*ia,s.x+s.nx*ib,y,s.z+s.nz*ib);});
+  for(let i=0;i<st.length-1;i++){if(!st[i].ok||!st[i+1].ok)continue;const a=i*2,b=a+1,c=a+2,d=a+3;I.push(a,c,b,b,c,d);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();
+  const m=new T.Mesh(g,new T.MeshStandardMaterial({color:'#2C6A96',roughness:.12,metalness:.25,transparent:true,opacity:.92,side:T.DoubleSide}));m.receiveShadow=true;scene.add(m);})();
 /* ================= static collision boxes (grid) ================= */
 const CELL=12,GRID=new Map(),BOXES=[];
 function addBox(b){b.dead=false;BOXES.push(b);for(let gx=Math.floor(b.x0/CELL);gx<=Math.floor(b.x1/CELL);gx++)for(let gz=Math.floor(b.z0/CELL);gz<=Math.floor(b.z1/CELL);gz++){const k=gx+','+gz;if(!GRID.has(k))GRID.set(k,[]);GRID.get(k).push(b);}return b;}
@@ -529,56 +546,62 @@ function mdoorStep(dt){const B=myTower.base;mdoorHudT-=dt;if(mdoorHudT<=0){mdoor
         if(d.hp<=0)mdoorBreak(d);}}}}
 /* ---- 大きな柵の囲い: a log palisade around your tower + mansion; enemies stay outside until they smash a section ---- */
 const ZM0F=new T.Matrix4().makeScale(0,0,0);
-const FEN={x0:-32,x1:32,z0:-42,z1:22,seg:4,hp:80000},FSEGS=[];let fenBroken=0,fenChk=0,fenHudK='';
-const fenceBuild=(()=>{const segs=[],{x0,x1,z0,z1,seg}=FEN;
-  for(let x=x0;x<x1-.01;x+=seg){segs.push({ax:1,a:x,b:z0});segs.push({ax:1,a:x,b:z1});}
-  for(let z=z0;z<z1-.01;z+=seg){segs.push({ax:0,a:z,b:x0});segs.push({ax:0,a:z,b:x1});}
+const FENS=[{x0:-32,x1:32,z0:-42,z1:22,ring:0,name:'内側の柵'},{x0:MOAT.x0,x1:MOAT.x1,z0:MOAT.z0,z1:MOAT.z1,ring:1,name:'外側の柵'}],FEN={seg:4,hp:80000},FSEGS=[];let fenBroken=0,fenChk=0,fenHudK='',moatCleared=0;
+const fenceBuild=(()=>{const segs=[],seg=FEN.seg;
+  for(const R of FENS){const {x0,x1,z0,z1,ring}=R;
+  for(let x=x0;x<x1-.01;x+=seg){segs.push({ax:1,a:x,b:z0,ring});segs.push({ax:1,a:x,b:z1,ring});}
+  for(let z=z0;z<z1-.01;z+=seg){segs.push({ax:0,a:z,b:x0,ring});segs.push({ax:0,a:z,b:x1,ring});}}
   const NL=6,LOG=new T.CylinderGeometry(.28,.32,5,7),TIP=new T.ConeGeometry(.3,.9,7),RAIL=new T.BoxGeometry(1,.22,.22);
   const LM=new T.MeshStandardMaterial({color:'#7A5430',roughness:.95}),TM=new T.MeshStandardMaterial({color:'#5E3E22',roughness:.95}),RM=new T.MeshStandardMaterial({color:'#4E3420',roughness:.95});
   const n=segs.length,iL=new T.InstancedMesh(LOG,LM,n*NL),iT=new T.InstancedMesh(TIP,TM,n*NL),iR=new T.InstancedMesh(RAIL,RM,n*2);[iL,iT,iR].forEach(m=>{m.castShadow=true;m.receiveShadow=true;scene.add(m);});
   const o=new T.Object3D();
   segs.forEach((S,i)=>{const cx=S.ax?S.a+seg/2:S.b,cz=S.ax?S.b:S.a+seg/2,gy=Math.min(H(cx-(S.ax?1:0),cz-(S.ax?0:1)),H(cx,cz),H(cx+(S.ax?1:0),cz+(S.ax?0:1)));
-    const F={i,ax:S.ax,cx,cz,gy,hp:FEN.hp,max:FEN.hp,broken:false,calm:0,bashT:0,cracked:0,tilt:[]};
+    const F={i,ax:S.ax,ring:S.ring,cx,cz,gy,hp:FEN.hp,max:FEN.hp,broken:false,calm:0,bashT:0,cracked:0,tilt:[],gate:S.ring===1&&rw2Near(cx,cz,1)};
     F.place=(cr)=>{for(let k=0;k<NL;k++){const t=(k+.5)/NL*seg-seg/2,x=S.ax?cx+t:cx,z=S.ax?cz:cz+t,gh=H(x,z)-.6,tl=cr?(F.tilt[k]||(F.tilt[k]=rnd(-.28,.28))):((k*37+i*11)%7-3)*.012,hh=4.6+((k*13+i*7)%5)*.15;
         o.position.set(x,gh+hh/2,z);o.rotation.set(S.ax?tl:0,0,S.ax?0:tl);o.scale.set(1,hh/5,1);o.updateMatrix();iL.setMatrixAt(i*NL+k,o.matrix);
         const up=V(0,hh/2+.4,0).applyEuler(o.rotation);o.position.add(up);o.scale.set(1,1,1);o.updateMatrix();iT.setMatrixAt(i*NL+k,o.matrix);}
       for(let r=0;r<2;r++){o.position.set(cx+(S.ax?0:(r?.3:-.3))*0,gy+(r?3.1:1.4),cz);o.rotation.set(0,S.ax?0:PI/2,cr&&r?.12:0);o.scale.set(seg,1,1);o.updateMatrix();iR.setMatrixAt(i*2+r,o.matrix);}
       iL.instanceMatrix.needsUpdate=iT.instanceMatrix.needsUpdate=iR.instanceMatrix.needsUpdate=true;};
     F.hide=()=>{for(let k=0;k<NL;k++){iL.setMatrixAt(i*NL+k,ZM0F);iT.setMatrixAt(i*NL+k,ZM0F);}iR.setMatrixAt(i*2,ZM0F);iR.setMatrixAt(i*2+1,ZM0F);iL.instanceMatrix.needsUpdate=iT.instanceMatrix.needsUpdate=iR.instanceMatrix.needsUpdate=true;};
-    F.place(0);FSEGS.push(F);});
+    if(F.gate)F.hide();else F.place(0);FSEGS.push(F);});
   const cc=new T.Color();for(const m of[iL,iT,iR])for(let j=0;j<m.count;j++){cc.setHSL(.08,.35,.42+((j*31)%9-4)*.03);m.setColorAt(j,cc);}iL.material.color.set('#FFFFFF');iT.material.color.set('#C8B8A8');iR.material.color.set('#B8A898');
   return{iL,iT,iR};})();
-function fenHud(){const el=$('fenS');if(!el)return;let low=1;for(const F of FSEGS)if(!F.broken)low=Math.min(low,F.hp/F.max);const c=fenBroken?'#F0503A':low>.6?'#5FD068':low>.3?'#F2C230':'#F0503A';
-  el.innerHTML=`大きな柵 <b style="color:${c}">${fenBroken?'破られた '+fenBroken+'/'+FSEGS.length+'か所！':'無事（いちばん弱い所 '+Math.ceil(low*100)+'%）'}</b>`;}
-function fenHit(F,dmg,q){if(F.broken||state!=='play')return;F.hp-=dmg;F.calm=0;
+function fenHud(){const el=$('fenS');if(!el)return;el.innerHTML=[1,0].map(r=>{let low=1,br=0,n=0;for(const F of FSEGS){if(F.ring!==r||F.gate)continue;n++;if(F.broken)br++;else low=Math.min(low,F.hp/F.max);}
+  const c=br?'#F0503A':low>.6?'#5FD068':low>.3?'#F2C230':'#F0503A';return `<div>${FENS[r].name} <b style="color:${c}">${br?'破られた '+br+'/'+n+'か所！':'無事（いちばん弱い所 '+Math.ceil(low*100)+'%）'}</b></div>`;}).join('');}
+function fenHit(F,dmg,q){if(F.broken||F.gate||state!=='play')return;F.hp-=dmg;F.calm=0;
   if(!F.cracked&&F.hp<F.max*.5){F.cracked=1;F.place(1);}
   if(F.hp<=0)fenBreak(F,q);}
 function fenBreak(F){F.broken=true;F.hp=0;fenBroken++;F.hide();const q=V(F.cx,F.gy+2,F.cz);SND.crash(q);SND.thunk(q,1.2);puff(q,'#8A7A60',24,3,1.2,3,1);
   for(let k=0;k<8;k++){const m=new T.Mesh(new T.CylinderGeometry(.25,.3,rnd(1.5,3.5),6),fenceBuild.iL.material);m.position.set(F.cx+(F.ax?rnd(-2,2):0),F.gy+rnd(1,3),F.cz+(F.ax?0:rnd(-2,2)));m.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));scene.add(m);
     m.userData={dv:V(rnd(-4,4),rnd(2,6),rnd(-4,4)),av:V(rnd(-5,5),rnd(-5,5),rnd(-5,5)),t:0,r:.3};DEBRIS.push(m);if(DEBRIS.length>140){const x=DEBRIS.shift();scene.remove(x);}}
-  feed(fenBroken===1?'☠ 大きな柵が破られた！ 敵が囲いの中へ入ってくる！':`☠ 柵がまた破られた（${fenBroken}か所）`);if(fenBroken===1)banner('柵が破られた！','敵が囲いの中に入ってくる');fenHud();}
+  {const nb=FSEGS.filter(G=>G.ring===F.ring&&G.broken).length;feed(nb===1?`☠ ${FENS[F.ring].name}が破られた！ 敵が${F.ring?'堀と内側の柵のあいだ':'お城の囲いの中'}へ入ってくる！`:`☠ ${FENS[F.ring].name}がまた破られた（${nb}か所）`);}if(fenBroken===1)banner('柵が破られた！','敵が囲いの中に入ってくる');fenHud();}
 function fenBlast(q,dmg,rad){for(const F of FSEGS){if(F.broken)continue;const d=Math.hypot(F.cx-q.x,F.cz-q.z);if(d<rad+2.5&&Math.abs(q.y-F.gy-2)<rad+3)fenHit(F,dmg*clamp(1-d/(rad+2.5),.25,1),q);}}
-function fenRepair(){let n=0;for(const F of FSEGS){if(F.broken||F.hp<F.max)n++;F.broken=false;F.hp=F.max;F.cracked=0;F.tilt=[];F.place(0);}fenBroken=0;if(n)feed(`大工が柵 ${n} か所を直した`);fenHud();}
-const inFen=(x,z,m=0)=>x>FEN.x0-m&&x<FEN.x1+m&&z>FEN.z0-m&&z<FEN.z1+m;
+function fenRepair(){let n=0;for(const F of FSEGS){if(F.gate)continue;if(F.broken||F.hp<F.max)n++;F.broken=false;F.hp=F.max;F.cracked=0;F.tilt=[];F.place(0);}fenBroken=0;if(n)feed(`大工が柵 ${n} か所を直した`);fenHud();}
+const inFR=(R,x,z,m=0)=>x>R.x0-m&&x<R.x1+m&&z>R.z0-m&&z<R.z1+m,inFen=(x,z,m=0)=>inFR(FENS[1],x,z,m),nearFenLine=(q,rad)=>FENS.some(R=>inFR(R,q.x,q.z,rad+3)&&!inFR(R,q.x,q.z,-rad-3));
 // nearest wall section to a point (and how far inside the line it is)
-function fenNearest(x,z){const d=[x-FEN.x0,FEN.x1-x,z-FEN.z0,FEN.z1-z];let w=0;for(let k=1;k<4;k++)if(d[k]<d[w])w=k;
-  const ax=w>=2?1:0,b=[FEN.x0,FEN.x1,FEN.z0,FEN.z1][w],t=ax?x:z,a0=ax?FEN.x0:FEN.z0,idx=Math.floor((t-a0)/FEN.seg);
-  const F=FSEGS.find(F=>F.ax===ax&&Math.abs((ax?F.cz:F.cx)-b)<.1&&Math.abs((ax?F.cx:F.cz)-(a0+(idx+.5)*FEN.seg))<.1);return{w,F,dist:d[w],b};}
-function fenGapNear(F){if(!F)return false;if(F.broken)return true;for(const G of FSEGS)if(G.broken&&G.ax===F.ax&&Math.hypot(G.cx-F.cx,G.cz-F.cz)<FEN.seg*1.6)return true;return false;}
+function fenNearest(x,z,R){const d=[x-R.x0,R.x1-x,z-R.z0,R.z1-z];let w=0;for(let k=1;k<4;k++)if(d[k]<d[w])w=k;
+  const ax=w>=2?1:0,b=[R.x0,R.x1,R.z0,R.z1][w],t=ax?x:z,a0=ax?R.x0:R.z0,idx=Math.floor((t-a0)/FEN.seg);
+  const F=FSEGS.find(F=>F.ring===R.ring&&F.ax===ax&&Math.abs((ax?F.cz:F.cx)-b)<.1&&Math.abs((ax?F.cx:F.cz)-(a0+(idx+.5)*FEN.seg))<.1);return{w,F,dist:d[w],b};}
+function fenGapNear(F){if(!F)return false;if(F.broken)return true;for(const G of FSEGS)if(G.broken&&G.ring===F.ring&&G.ax===F.ax&&Math.hypot(G.cx-F.cx,G.cz-F.cz)<FEN.seg*1.6)return true;return false;}
 function fenceStep(dt){const k=FSEGS.map(F=>F.broken?'b':Math.ceil(F.hp/F.max*20)).join('');if(k!==fenHudK){fenHudK=k;fenHud();}
   for(const F of FSEGS){if(F.broken)continue;F.calm+=dt;if(F.calm>3&&F.hp<F.max)F.hp=Math.min(F.max,F.hp+F.max*.03*dt);}
   fenChk-=dt;if(fenChk>0)return;const DT=.2;fenChk=DT;
   const L=[enemies,evs,demons,boss,cavs.filter(u=>!u.ally)];
+  if(!moatCleared){moatCleared=1;for(const b of BOXES){if(!b.nat)continue;const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;if(moatDepth(cx,cz)>.3||FENS.some(R=>inFR(R,cx,cz,1.5)&&!inFR(R,cx,cz,-1.5))){b.dead=true;for(const [im,i] of b.nat){im.setMatrixAt(i,ZM0F);im.instanceMatrix.needsUpdate=true;}}}}
   for(const list of L)for(const u of list){if(!u||u.dead||u.ally||u.isP||!u.p)continue;const x=u.p.x,z=u.p.z;
-    if(!inFen(x,z,2.2)){u.inFen=0;continue;}if(u.inFen)continue;if(u.p.y>H(x,z)+7)continue;
-    const n=fenNearest(x,z);const inside=inFen(x,z);
-    if(fenGapNear(n.F)){if(inside)u.inFen=1;continue;}
-    // still outside the line: batter the logs
-    const dm=list===evs?400:list===demons?600:list===boss?800:u.elite?120:40;
-    if(n.F){fenHit(n.F,dm*DT,u.p);n.F.bashT-=DT;if(n.F.bashT<=0){n.F.bashT=.5;const q=V(n.F.cx+rnd(-1.5,1.5),n.F.gy+rnd(1,3),n.F.cz+rnd(-1.5,1.5));SND.thunk(q,.8);puff(q,'#9A8A70',3,1,.4);if(!n.F.warn){n.F.warn=1;if(Math.random()<.3)feed('敵が大きな柵を壊そうとしている！');}}}
-    if(inside){// shove back to just outside the line
-      const o=1.2;if(n.w===0)u.p.x=FEN.x0-o;else if(n.w===1)u.p.x=FEN.x1+o;else if(n.w===2)u.p.z=FEN.z0-o;else u.p.z=FEN.z1+o;
-      u.p.y=groundAt(u.p.x,u.p.z,u.p.y+2);if(u.v)u.v.set(0,0,0);u.climb=null;if(u.root)u.root.position.copy(u.p);if(u.a&&u.a.root)u.a.root.position.copy(u.p);}}}
+    if(u.p.y>H(x,z)+7)continue;
+    // wading through the moat: the enemy is dragged back and barely moves
+    const md=moatDepth(x,z);if(md>.8&&!inFen(x,z)){const ex=x<MOAT.x0?-1:x>MOAT.x1?1:0,ez=z<MOAT.z0?-1:z>MOAT.z1?1:0,l=Math.hypot(ex,ez)||1,pb=list===evs?.25:list===demons||list===boss?.1:.38;
+      u.p.x+=ex/l*pb;u.p.z+=ez/l*pb;if(u.root)u.root.position.copy(u.p);if(u.a&&u.a.root)u.a.root.position.copy(u.p);if(Math.random()<.25)puff(V(u.p.x,H0(u.p.x,u.p.z)-1,u.p.z),'#CFE8F4',4,1.2,.5,1.2,6);continue;}
+    for(const R of [FENS[1],FENS[0]]){const key='inF'+R.ring;if(!inFR(R,x,z,2.2)){u[key]=0;continue;}if(u[key])continue;
+      const n=fenNearest(x,z,R);const inside=inFR(R,x,z);
+      if(inside&&n.dist>6){u[key]=1;continue;}
+      if(fenGapNear(n.F)){if(inside)u[key]=1;continue;}
+      const dm=list===evs?400:list===demons?600:list===boss?800:u.elite?120:40;
+      if(n.F&&!n.F.gate){fenHit(n.F,dm*DT,u.p);n.F.bashT-=DT;if(n.F.bashT<=0){n.F.bashT=.5;const q=V(n.F.cx+rnd(-1.5,1.5),n.F.gy+rnd(1,3),n.F.cz+rnd(-1.5,1.5));SND.thunk(q,.8);puff(q,'#9A8A70',3,1,.4);if(!n.F.warn){n.F.warn=1;if(Math.random()<.3)feed(`敵が${R.name}を壊そうとしている！`);}}}
+      if(inside){const o=1.2;if(n.w===0)u.p.x=R.x0-o;else if(n.w===1)u.p.x=R.x1+o;else if(n.w===2)u.p.z=R.z0-o;else u.p.z=R.z1+o;
+        u.p.y=groundAt(u.p.x,u.p.z,u.p.y+2);if(u.v)u.v.set(0,0,0);u.climb=null;if(u.root)u.root.position.copy(u.p);if(u.a&&u.a.root)u.a.root.position.copy(u.p);}
+      break;}}}
 // no enemy may be inside the mansion until a door has been broken: anyone who slips in is thrown back out
 function inManRooms(p){const B=myTower.base,y=p.y-B;if(!inHall(p.x,p.z)||y<1.3)return false;if(y<9)return true;
   if(y<15.9)return Math.abs(p.x)<14&&p.z>-26.5&&p.z<-12.5;if(y<22.4)return Math.abs(p.x)<7.5&&p.z>-24.1&&p.z<-14.9;return false;}
@@ -657,7 +680,7 @@ const kingGuards=[[-34,-22],[34,-22],[-34,18],[34,18]].map(([dx,dz])=>{const t=b
 const BOSSES=[{name:'最高指導者',where:'金色の櫓',tw:goldTower,guards:guardTowers,n:6,gn:3,hp:1500,bonus:5000,gname:'親衛隊の狙撃兵',gun:59,dmg:75,cape:'#A8101C'},
   {name:'戦争大王',where:'黄金の超デカ級櫓',tw:kingTower,guards:kingGuards,n:8,gn:3,hp:2500,bonus:10000,gname:'大王の近衛兵',gun:69,dmg:95,cape:'#4A1470',king:true}];
 // is (x,z) free for a new tower? (away from other towers, trees and rocks)
-function towerSpotOk(x,z,gap=16){if(inMyMan(x,z,25)||Math.hypot(x,z)>RAD-30||Math.hypot(x,z)<40||Math.hypot(x-HPAD.x,z-HPAD.z)<28||Math.hypot(x-CPAD.x,z-CPAD.z)<26||VPADS.some(p=>Math.hypot(x-p.x,z-p.z)<26)||Math.hypot(x-GZPAD.x,z-GZPAD.z)<36||Math.hypot(x-RKPAD.x,z-RKPAD.z)<34||inRW(x,z,22)||inRW2(x,z,22))return false;for(const t of towers)if(Math.hypot(t.x-x,t.z-z)<gap+t.half)return false;
+function towerSpotOk(x,z,gap=16){if(moatOut(x,z)<16&&(x<MOAT.x0+6||x>MOAT.x1-6||z<MOAT.z0+6||z>MOAT.z1-6))return false;if(inMyMan(x,z,25)||Math.hypot(x,z)>RAD-30||Math.hypot(x,z)<40||Math.hypot(x-HPAD.x,z-HPAD.z)<28||Math.hypot(x-CPAD.x,z-CPAD.z)<26||VPADS.some(p=>Math.hypot(x-p.x,z-p.z)<26)||Math.hypot(x-GZPAD.x,z-GZPAD.z)<36||Math.hypot(x-RKPAD.x,z-RKPAD.z)<34||inRW(x,z,22)||inRW2(x,z,22))return false;for(const t of towers)if(Math.hypot(t.x-x,t.z-z)<gap+t.half)return false;
   for(const b of nearBoxes(x,z,4))if(b.kind==='tree'||b.kind==='rock')return false;return true;}
 /* ================= 悪魔の大屋敷 : the demon's great mansion ================= */
 const MAZB=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.7,map:canvasTex(128,256,(x,w,h)=>{x.fillStyle='#120608';x.fillRect(0,0,w,h);x.strokeStyle='#C81818';x.lineWidth=6;x.strokeRect(8,8,w-16,h-16);
@@ -815,7 +838,7 @@ function cavAll(dt){for(const u of cavs)cavStep(u,dt);
 function duelHud(){if(!duel)return'';const bar=(u,c)=>`<i style="display:inline-block;width:70px;height:7px;background:#333;vertical-align:middle;margin:0 4px"><b style="display:block;height:100%;width:${Math.max(0,u.hp/u.max*100)}%;background:${c}"></b></i>`;
   return`<span style="color:#FFE08A;font-weight:bold">⚔ 一騎打ち 第${duel.round}合</span><br><span style="color:#8AB8FF">${duel.a.name}</span>${bar(duel.a,'#4A8AE8')}対${bar(duel.b,'#E84A3A')}<span style="color:#FF9A8A">${duel.b.name}</span><br>`;}
 let eliteT=-1;
-let eliteLeft=0,eliteFac=0,eliteChk=0;const ELITE_TOTAL=1000,ELITE_MAXON=250;
+let eliteLeft=0,eliteFac=0,eliteChk=0;const ELITE_TOTAL=200,ELITE_MAXON=200;
 function spawnElite(n=50){const fac=eliteFac,F=FAC[fac],ang=rnd(0,PI*2);
   for(let i=0;i<n;i++){const cap=Math.random()<.1,e=spawnEnemy('ground',null,fac,{u:cap?'#2A2228':'#1C1C22',h:fac?'#2E9A3E':'#D02A22'});const a=ang+rnd(-.22,.22),d=rnd(105,135);
     e.p.set(Math.sin(a)*d,0,Math.cos(a)*d-10);e.p.y=H(e.p.x,e.p.z);e.elite=1;e.raid=Math.random()<.6?'man':'tw';e.hp=(180+wave*12)*3*(cap?8:4);e.armor=.45;e.skill=1.1;e.name=F.n+(cap?'の最強軍の隊長':'の最強軍の精鋭兵');}}
@@ -1110,7 +1133,7 @@ function damageDoor(amt,by){const d=myTower.door;if(!(by&&by.elite))return;// on
   if(!d||d.broken||!myTower.alive||state!=='play')return;d.hp-=amt*.7;
   if(d.hp<=0){d.hp=0;d.broken=true;d.box.dead=true;d.vy=1.5;const q=doorCenter();puff(q,'#9AA2AC',16,3,1,2);puff(q,'#E2B13C',6,2,.8,1.5);SND.crash(q);feed('☠ 最強軍がやぐらの扉を壊した！ 中に入ってくる！');banner('扉が破られた！','最強軍がやぐらに乗りこんでくる！');}updHud();}
 let shieldN=0;function manShield(q,b){shieldN++;if(b&&b.ex)winBlast(q,b.ex.dmg,b.ex.rad);if(Math.random()<.7)manBreak(q,b&&b.ex?clamp(b.ex.dmg/250,.7,2.2):1,b&&b.ex&&b.ex.dmg>250?2:1);puff(q,'#FFE680',14,3,.5,1.6,1);puff(q,'#9AE6FF',10,2.2,.4,1.2,1);if(shieldN%4===1)SND.thunk(q,.6);}
-function explode(q,own,dmg,rad,twd,safe){const allyX=own&&!own.isP&&(own.fac===2||own.ally);if(!allyX&&inFen(q.x,q.z,rad+3)&&!inFen(q.x,q.z,-rad-3))fenBlast(q,dmg,rad);if(!allyX&&inMyMan(q.x,q.z,rad+1))winBlast(q,dmg,rad);const qIn=inHall(q.x,q.z)&&q.y<myTower.base+23;SND.boom(q);puff(q,'#FF8A2A',30,6,.7,2.4,2);puff(q,'#4A4A4A',22,3,1.6,3,-1);
+function explode(q,own,dmg,rad,twd,safe){const allyX=own&&!own.isP&&(own.fac===2||own.ally);if(!allyX&&nearFenLine(q,rad))fenBlast(q,dmg,rad);if(!allyX&&inMyMan(q.x,q.z,rad+1))winBlast(q,dmg,rad);const qIn=inHall(q.x,q.z)&&q.y<myTower.base+23;SND.boom(q);puff(q,'#FF8A2A',30,6,.7,2.4,2);puff(q,'#4A4A4A',22,3,1.6,3,-1);
   if(safe){SND.boom(q);setTimeout(()=>SND.boom(q),120);puff(q,'#FFE070',60,22,.9,9,1);puff(q,'#FF5A1A',60,14,1.2,8,1);puff(q,'#3A3A36',60,8,3,10,-1.5);if(q.distanceTo(P.p)<120){P.kick=.35;P.pitch=clamp(P.pitch+.04,-1.5,1.5);}}
   for(const c of fighters()){if(!aliveC(c)||own&&c!==own&&!foes(c,own)||safe&&c===own)continue;if(!qIn&&inHall(c.p.x,c.p.z)&&c.p.y<myTower.base+23)continue;const cp=c.p.clone();cp.y+=.9*(c.ch||1);const d=cp.distanceTo(q);if(d<rad&&(safe||canSee(q.clone().setY(q.y+.2),cp))||d<rad*.35){const r=hurt(c,dmg*(1-d/rad)*(c.raid&&c.armor&&!c.veh?c.armor:1),own,'爆発に巻き込まれた！',q);if(own&&own.isP&&r==='kill')playerKill(c,'body','爆発で ');}}
   for(const tw of towers){if(!tw.alive||safe&&tw.mine&&own&&own.fac===2||tw.allyT&&own&&own.fac===2)continue;const dx=Math.max(0,Math.abs(q.x-tw.x)-tw.half),dz=Math.max(0,Math.abs(q.z-tw.z)-tw.half),dy=q.y<tw.base?tw.base-q.y:q.y>tw.top+3?q.y-tw.top-3:0,d=Math.hypot(dx,dy,dz);
