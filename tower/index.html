@@ -542,7 +542,7 @@ function mdoorStep(dt){const B=myTower.base;mdoorHudT-=dt;if(mdoorHudT<=0){mdoor
     // the elite army batters a closed door
     if(d.s<.6&&state==='play'){let n=0;for(const e of enemies){if(e.elite&&!e.dead&&mdoorNear(e,d,2.4))n++;if(n>=4)break;}
       if(!n){d.calm+=dt;if(d.calm>3&&d.hp<d.max)d.hp=Math.min(d.max,d.hp+d.max*.01*dt);}
-      if(n){d.calm=0;d.hp-=60*n*dt;d.bashT-=dt;if(d.bashT<=0){d.bashT=.45;const q=V(d.px+rnd(-1.5,1.5),B+rnd(3,5.5),-9.2);SND.thunk(q,1);puff(q,'#9A8A70',4,1,.4);if(!d.warn){d.warn=1;feed('☠ 最強軍がお城の鉄張りの扉を叩いている！（最強の扉・自動修復つき）');}}
+      if(n){d.calm=0;d.hp-=120*n*dt;d.bashT-=dt;if(d.bashT<=0){d.bashT=.45;const q=V(d.px+rnd(-1.5,1.5),B+rnd(3,5.5),-9.2);SND.thunk(q,1);puff(q,'#9A8A70',4,1,.4);if(!d.warn){d.warn=1;feed('☠ 最強軍がお城の鉄張りの扉を叩いている！（最強の扉・自動修復つき）');}}
         if(d.hp<=0)mdoorBreak(d);}}}}
 /* ---- 大きな柵の囲い: a log palisade around your tower + mansion; enemies stay outside until they smash a section ---- */
 const ZM0F=new T.Matrix4().makeScale(0,0,0);
@@ -597,7 +597,7 @@ function fenceStep(dt){const k=FSEGS.map(F=>F.broken?'b':Math.ceil(F.hp/F.max*20
       const n=fenNearest(x,z,R);const inside=inFR(R,x,z);
       if(inside&&n.dist>6){u[key]=1;continue;}
       if(fenGapNear(n.F)){if(inside)u[key]=1;continue;}
-      const dm=list===evs?400:list===demons?600:list===boss?800:u.elite?120:40;
+      const dm=list===evs?400:list===demons?600:list===boss?800:u.elite?240:40;
       if(n.F&&!n.F.gate){fenHit(n.F,dm*DT,u.p);n.F.bashT-=DT;if(n.F.bashT<=0){n.F.bashT=.5;const q=V(n.F.cx+rnd(-1.5,1.5),n.F.gy+rnd(1,3),n.F.cz+rnd(-1.5,1.5));SND.thunk(q,.8);puff(q,'#9A8A70',3,1,.4);if(!n.F.warn){n.F.warn=1;if(Math.random()<.3)feed(`敵が${R.name}を壊そうとしている！`);}}}
       if(inside){const o=1.2;if(n.w===0)u.p.x=R.x0-o;else if(n.w===1)u.p.x=R.x1+o;else if(n.w===2)u.p.z=R.z0-o;else u.p.z=R.z1+o;
         u.p.y=groundAt(u.p.x,u.p.z,u.p.y+2);if(u.v)u.v.set(0,0,0);u.climb=null;if(u.root)u.root.position.copy(u.p);if(u.a&&u.a.root)u.a.root.position.copy(u.p);}
@@ -841,7 +841,7 @@ let eliteT=-1;
 let eliteLeft=0,eliteFac=0,eliteChk=0;const ELITE_TOTAL=500,ELITE_MAXON=250;
 function spawnElite(n=50){const fac=eliteFac,F=FAC[fac],ang=rnd(0,PI*2);
   for(let i=0;i<n;i++){const cap=Math.random()<.1,e=spawnEnemy('ground',null,fac,{u:cap?'#2A2228':'#1C1C22',h:fac?'#2E9A3E':'#D02A22'});const a=ang+rnd(-.22,.22),d=rnd(105,135);
-    e.p.set(Math.sin(a)*d,0,Math.cos(a)*d-10);e.p.y=H(e.p.x,e.p.z);e.elite=1;e.raid=Math.random()<.6?'man':'tw';e.hp=(180+wave*12)*3*(cap?8:4);e.armor=.45;e.skill=1.1;e.name=F.n+(cap?'の最強軍の隊長':'の最強軍の精鋭兵');}}
+    e.p.set(Math.sin(a)*d,0,Math.cos(a)*d-10);e.p.y=H(e.p.x,e.p.z);e.elite=1;e.raid=Math.random()<.6?'man':'tw';e.hp=(180+wave*12)*3*(cap?16:8);e.armor=.45;e.skill=1.1;e.name=F.n+(cap?'の最強軍の隊長':'の最強軍の精鋭兵');}}
 function eliteStep(dt){if(state!=='play')return;
   if(eliteT>=0){const c0=Math.ceil(eliteT);eliteT-=dt;if(Math.ceil(eliteT)!==c0)updHud();if(eliteT<0){eliteLeft=ELITE_TOTAL;eliteFac=wave%2;eliteChk=0;const F=FAC[eliteFac];feed(`☠ ${F.n}の最強軍 ${ELITE_TOTAL}人が攻めてくる！（黒い制服・体力4倍）`);banner('敵の最強軍 1000人',`${F.n}の精鋭兵が次々に櫓と巨大屋敷へ押し寄せてくる！`);}}
   if(eliteLeft<=0)return;eliteChk-=dt;if(eliteChk>0)return;eliteChk=2;
@@ -1239,7 +1239,7 @@ function enemyShoot(e,tp,tg){tg=tg||P;const from=eye(e);from.y-=.08;const dist=f
   const w=e.gw||(e.kind==='tower'?ENEMY_SNIPER:ENEMY_AR),aim=tp.clone();aim.addScaledVector(tg.v,dist/w.vel*e.skill*.8);aim.y+=.5*9.8*(dist/w.vel)**2*(.6+.4*e.skill);
   const err=(e.kind==='tower'?.011:.022)*(1.25-e.skill*.6)*(1+dist/150)*(tg.isP&&P.crouch?1.2:1)*(Math.hypot(tg.v.x,tg.v.z)>3?1.6:1),dir=aim.sub(from).normalize();
   dir.x+=randn()*err;dir.y+=randn()*err*.7;dir.z+=randn()*err;dir.normalize();
-  fireBullet(from,dir,Object.assign({},w,{dmg:e.gw?e.gw.dmg:e.kind==='tower'?65:21}),e);shotSnd(from,e.kind==='tower'?1.1:.85);puff(from.clone().addScaledVector(dir,.7),'#FFD27A',2,.3,.06,1.5,0);}
+  fireBullet(from,dir,Object.assign({},w,{dmg:(e.gw?e.gw.dmg:e.kind==='tower'?65:21)*(e.elite?2:1)}),e);shotSnd(from,e.kind==='tower'?1.1:.85);puff(from.clone().addScaledVector(dir,.7),'#FFD27A',2,.3,.06,1.5,0);}
 // allies walk around on top of my tower: to the railing facing their target, or patrol when idle
 function allyMove(e,dt){const t=e.tw||myTower,m=t.half-.55;if(!t.alive)return;e.repT=(e.repT==null?rnd(1,3):e.repT)-dt;
   if(e.repT<=0||!e.goal){e.repT=e.tgt?rnd(2.5,5):rnd(4,8);const ang=e.tgt?Math.atan2(e.tgt.p.x-t.x,e.tgt.p.z-t.z)+(e.slot-1.5)*.3:rnd(0,PI*2);
