@@ -838,7 +838,7 @@ function cavAll(dt){for(const u of cavs)cavStep(u,dt);
 function duelHud(){if(!duel)return'';const bar=(u,c)=>`<i style="display:inline-block;width:70px;height:7px;background:#333;vertical-align:middle;margin:0 4px"><b style="display:block;height:100%;width:${Math.max(0,u.hp/u.max*100)}%;background:${c}"></b></i>`;
   return`<span style="color:#FFE08A;font-weight:bold">⚔ 一騎打ち 第${duel.round}合</span><br><span style="color:#8AB8FF">${duel.a.name}</span>${bar(duel.a,'#4A8AE8')}対${bar(duel.b,'#E84A3A')}<span style="color:#FF9A8A">${duel.b.name}</span><br>`;}
 let eliteT=-1;
-let eliteLeft=0,eliteFac=0,eliteChk=0;const ELITE_TOTAL=200,ELITE_MAXON=200;
+let eliteLeft=0,eliteFac=0,eliteChk=0;const ELITE_TOTAL=500,ELITE_MAXON=250;
 function spawnElite(n=50){const fac=eliteFac,F=FAC[fac],ang=rnd(0,PI*2);
   for(let i=0;i<n;i++){const cap=Math.random()<.1,e=spawnEnemy('ground',null,fac,{u:cap?'#2A2228':'#1C1C22',h:fac?'#2E9A3E':'#D02A22'});const a=ang+rnd(-.22,.22),d=rnd(105,135);
     e.p.set(Math.sin(a)*d,0,Math.cos(a)*d-10);e.p.y=H(e.p.x,e.p.z);e.elite=1;e.raid=Math.random()<.6?'man':'tw';e.hp=(180+wave*12)*3*(cap?8:4);e.armor=.45;e.skill=1.1;e.name=F.n+(cap?'の最強軍の隊長':'の最強軍の精鋭兵');}}
