@@ -312,7 +312,7 @@ const myMansion=(()=>{const base=myTower.base,g=new T.Group();g.position.set(0,b
       for(const yy of[ws+.08,wt-.08])mesh(new T.BoxGeometry(w,.09,.12),WFR,x,yy,z,ry);}
     for(const o of[-1,1]){const [x,z]=at(0,o*.24);mesh(new T.BoxGeometry(L*.96,.08,.2),WFR,x,ws-.02,z,ry);}
     // bulletproof glass: stops bodies and every bullet, but you can still see through it
-    const wb=X?box(mx-L/2,ws,mz-.2,mx+L/2,wt,mz+.2):box(mx-.2,ws,mz-L/2,mx+.2,wt,mz+L/2);wb.nob=1;const W={panes,box:wb,hp:900,max:900,broken:false,c:V(mx,base+cy,mz),X,L,h};wb.win=W;MWIN.push(W);};
+    const wb=X?box(mx-L/2,ws,mz-.2,mx+L/2,wt,mz+.2):box(mx-.2,ws,mz-L/2,mx+.2,wt,mz+L/2);wb.nob=1;const W={panes,box:wb,hp:600,max:600,broken:false,c:V(mx,base+cy,mz),X,L,h};wb.win=W;MWIN.push(W);};
   const box=(x0,y0,z0,x1,y1,z1,kind='post')=>{const b=addBox({x0,y0:base+y0,z0,x1,y1:base+y1,z1,kind,tower:myTower});if(tg===g)MANBOX.push(b);return b;};
   const hip=(cx,cz,hx,hz,y,h)=>{const r=mesh(new T.CylinderGeometry(.28,1,1,4,1).rotateY(PI/4),ROOFC,cx,y+h/2,cz);r.scale.set(hx/.7071,h,hz/.7071);
     for(const sz of[-1,1])mesh(new T.BoxGeometry(2*hx+.2,.22,.22),GOLD,cx,y+.05,cz+sz*hz);for(const sx of[-1,1])mesh(new T.BoxGeometry(.22,.22,2*hz+.2),GOLD,cx+sx*hx,y+.05,cz);
@@ -457,7 +457,7 @@ const MDW=40/11,MDOORS=[-1,1].map(sg=>{const px=sg*(-20+8.5*MDW),B=myTower.base,
     mk(new T.TorusGeometry(.16,.03,6,14),MDOOR_G,-sx*.78,0,.12);mk(new T.TorusGeometry(.16,.03,6,14),MDOOR_G,-sx*.78,0,-.12);
     const cr=mk(new T.CircleGeometry(.32,20),MDOOR_G,0,1.0,.1);cr.castShadow=false;panels.push(g);}
   const box=addBox({x0:px-MDW/2,y0:B+2.3,z0:-9.7,x1:px+MDW/2,y1:B+6.3,z1:-9.2,kind:'post',mdoor:1});
-  return{px,panels,box,s:0,open:false,hp:150000,max:150000,calm:0,broken:false,auto:0,bashT:0,warn:0};});
+  return{px,panels,box,s:0,open:false,hp:100000,max:100000,calm:0,broken:false,auto:0,bashT:0,warn:0};});
 // HUD: hit points of both mansion doors (number, % and a bar that turns yellow / red)
 /* ---- 窓は壊せる: bulletproof glass that cracks under fire and finally shatters (repaired after each wave) ---- */
 let winBroken=0;const WGLS0=MWIN.length?MWIN[0].panes[0].material:null;const WSHARD=new T.MeshStandardMaterial({color:'#CFEFFF',roughness:.05,metalness:.3,transparent:true,opacity:.6,side:T.DoubleSide});
@@ -541,7 +541,7 @@ function mdoorStep(dt){const B=myTower.base;mdoorHudT-=dt;if(mdoorHudT<=0){mdoor
     d.panels.forEach((g,i)=>{const sx=i?1:-1;g.position.x=d.px+sx*(MDW/4+d.s*MDW/2);});
     // the elite army batters a closed door
     if(d.s<.6&&state==='play'){let n=0;for(const e of enemies){if(e.elite&&!e.dead&&mdoorNear(e,d,2.4))n++;if(n>=4)break;}
-      if(!n){d.calm+=dt;if(d.calm>3&&d.hp<d.max)d.hp=Math.min(d.max,d.hp+d.max*.02*dt);}
+      if(!n){d.calm+=dt;if(d.calm>3&&d.hp<d.max)d.hp=Math.min(d.max,d.hp+d.max*.01*dt);}
       if(n){d.calm=0;d.hp-=60*n*dt;d.bashT-=dt;if(d.bashT<=0){d.bashT=.45;const q=V(d.px+rnd(-1.5,1.5),B+rnd(3,5.5),-9.2);SND.thunk(q,1);puff(q,'#9A8A70',4,1,.4);if(!d.warn){d.warn=1;feed('☠ 最強軍がお城の鉄張りの扉を叩いている！（最強の扉・自動修復つき）');}}
         if(d.hp<=0)mdoorBreak(d);}}}}
 /* ---- 大きな柵の囲い: a log palisade around your tower + mansion; enemies stay outside until they smash a section ---- */
@@ -614,7 +614,7 @@ function mdoorBreak(d){d.broken=true;d.hp=0;d.box.dead=true;const q=V(d.px,myTow
 function mdoorRepair(){let n=0;for(const d of MDOORS){if(d.broken)d.open=false;if(d.broken||d.hp<d.max)n++;d.broken=false;d.hp=d.max;d.warn=0;d.panels.forEach(g=>g.visible=true);}if(n)feed('お城の扉を大工が直した');mdoorHud();}
 /* ---- the mansion sheds fittings when it is attacked; everything is put back when a wave is cleared ---- */
 let manLost=0,manChunkT=0;
-function manBreak(q,pow=1,n=1){if(manDown){manRuinAdd(0);return 0;}const P_=myMansion.userData.parts;let took=0;manRuinAdd(.0035*pow*n);
+function manBreak(q,pow=1,n=1){if(manDown){manRuinAdd(0);return 0;}const P_=myMansion.userData.parts;let took=0;manRuinAdd(.005*pow*n);
   for(let k=0;k<n;k++){let best=null,bd=(5+pow*2)**2;for(const o of P_){if(!o.visible||o.userData.off)continue;const wp=o.userData.wp||(o.userData.wp=o.getWorldPosition(V()));const d=wp.distanceToSquared(q);if(d<bd){bd=d;best=o;}}
     if(!best)break;took++;manLost++;const o=best;o.updateWorldMatrix(true,true);const d=o.clone(true);o.matrixWorld.decompose(d.position,d.quaternion,d.scale);o.visible=false;o.userData.off=1;scene.add(d);
     const out=V(d.position.x,0,d.position.z+19.5);if(out.lengthSq()<.01)out.set(rnd(-1,1),0,1);out.normalize();const sp=rnd(3,8)*pow;
