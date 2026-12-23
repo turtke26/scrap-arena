@@ -14,7 +14,7 @@
 
 **▶ 新作「どんぐりジャンプ大冒険」: https://turtke26.github.io/scrap-arena/jump/**
 
-**▶ スクラッチ版: [scratch/donguri-jump.sb3](scratch/donguri-jump.sb3)**（[遊びかたと中身](#どんぐりジャンプ大冒険-スクラッチ版scratch)）
+**▶ スクラッチ版: https://turtke26.github.io/scrap-arena/scratch/**（[遊びかたと中身](#どんぐりジャンプ大冒険-スクラッチ版scratch)）
 
 パソコンのブラウザ（Chrome がおすすめ）とキーボードで遊んでください。
 
@@ -405,7 +405,13 @@
 
 [Scratch 3](https://scratch.mit.edu/) で開いて、遊んだり改造したりできる版。ブロックがそのままソースコードになっている。
 
-### 開きかた
+### すぐ遊ぶ
+
+https://turtke26.github.io/scrap-arena/scratch/ を開くと、そのまま遊べる（スクラッチの作品を動かすサイト TurboWarp を使う）。「コードを見る」でブロックも見られる。
+
+### スクラッチのサイトで開く
+
+`.sb3` はダブルクリックでは開かない。スクラッチの画面から読み込む。
 
 1. [donguri-jump.sb3](https://turtke26.github.io/scrap-arena/scratch/donguri-jump.sb3) をダウンロードする
 2. https://scratch.mit.edu/projects/editor/ を開く

@@ -154,7 +154,7 @@ class C:
         m=d.args[0].value;s.msgs.add(m);hat=s.new('event_whenbroadcastreceived',{},{'BROADCAST_OPTION':[m,'m_'+m]})
       i=s.body(f.body)
       if i:s.b[hat]['next']=i;s.b[i]['parent']=hat
-      h=s.b[hat];h['topLevel']=True;h['x']=40;h['y']=s.y;ys=s.y;s.y+=160+(s.n-n0)*22
+      h=s.b[hat];h['topLevel']=True;h['x']=40;h['y']=s.y;ys=s.y;s.y+=260+sum(isinstance(q,ast.stmt) for q in ast.walk(f))*70
       if doc:
         cid=s.id();h['comment']=cid;s.comments[cid]={'blockId':hat,'x':520,'y':ys,'width':300,'height':120,'minimized':False,'text':doc}
     return s.b
