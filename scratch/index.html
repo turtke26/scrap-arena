@@ -1,9 +1,26 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>どんぐりジャンプ大冒険 スクラッチ版</title>
-<style>body{margin:0;background:#CFEFFF;color:#3A2A1A;font:16px/1.7 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif}main{max-width:720px;margin:auto;padding:16px}h1{font-size:24px;margin:0 0 8px}
-iframe{display:block;width:100%;aspect-ratio:482/412;border:0;border-radius:12px;background:#fff}.b{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.b a{background:#8A4A1A;color:#fff;text-decoration:none;font-weight:bold;padding:10px 18px;border-radius:10px}li{margin:4px 0}</style></head>
-<body><main><h1>どんぐりジャンプ大冒険 スクラッチ版</h1>
-<iframe src="https://turbowarp.org/embed?autoplay&amp;project_url=https://turtke26.github.io/scrap-arena/scratch/donguri-jump.sb3" allow="autoplay; fullscreen" allowfullscreen title="ゲーム"></iframe>
-<p>ゲームの画面を1回クリックしてから、スペースキーでスタート。<br>← → いどう　スペース・↑ ジャンプ　X ダッシュ・ぶき　Q やめる</p>
-<div class="b"><a href="https://turbowarp.org/editor?project_url=https://turtke26.github.io/scrap-arena/scratch/donguri-jump.sb3" target="_blank" rel="noopener">コードを見る・改造する</a><a href="donguri-jump.sb3" download>ファイルをダウンロード</a></div>
-<h2 style="font-size:18px">スクラッチのサイトで開くには</h2><ol><li>「ファイルをダウンロード」をおす</li><li><a href="https://scratch.mit.edu/projects/editor/" target="_blank" rel="noopener">スクラッチのエディター</a>を開く</li><li>「ファイル」→「コンピューターから読み込む」で donguri-jump.sb3 をえらぶ</li><li>緑の旗をおす</li></ol>
-<p>ダウンロードしたファイルをダブルクリックしても開きません。かならずスクラッチの画面から読み込んでください。</p></main></body></html>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>スクラッチ版ゲームひろば</title>
+<style>body{margin:0;background:#CFEFFF;color:#3A2A1A;font:16px/1.7 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif}main{max-width:760px;margin:auto;padding:16px}h1{font-size:24px;margin:0 0 8px}h2{font-size:18px}
+#t{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:0 0 14px}#t a{display:block;background:#fff;color:inherit;text-decoration:none;border:3px solid #fff;border-radius:12px;padding:8px 12px;line-height:1.45}#t a b{display:block}#t a small{color:#6A5A4A}#t a[aria-current]{border-color:#E07A20;background:#FFF4DC}#t a:focus-visible,.b a:focus-visible{outline:3px solid #2A6AD8}
+iframe{display:block;width:100%;aspect-ratio:482/412;border:0;border-radius:12px;background:#fff}#k{white-space:pre-line}.b{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.b a{background:#8A4A1A;color:#fff;text-decoration:none;font-weight:bold;padding:10px 18px;border-radius:10px}li{margin:4px 0}</style></head>
+<body><main><h1>スクラッチ版ゲームひろば</h1><nav id="t"></nav>
+<h2 id="n"></h2><div id="f"></div><p id="k"></p>
+<div class="b"><a id="e" target="_blank" rel="noopener">コードを見る・改造する</a><a id="d" download>ファイルをダウンロード</a></div>
+<h2>スクラッチのサイトで開くには</h2><ol><li>「ファイルをダウンロード」をおす</li><li><a href="https://scratch.mit.edu/projects/editor/" target="_blank" rel="noopener">スクラッチのエディター</a>を開く</li><li>「ファイル」→「コンピューターから読み込む」で、ダウンロードした <span id="s"></span> をえらぶ</li><li>緑の旗をおす</li></ol>
+<p>ダウンロードしたファイルをダブルクリックしても開きません。かならずスクラッチの画面から読み込んでください。</p></main>
+<script>
+const G=[
+['tower-gunfight','やぐら銃撃戦3D','武器191種・乗り物81種','マウス 見回す　矢印・W A S D 移動　クリック・Q・スペース 撃つ　Z のぞく\n1〜0 武器　R リロード　C しゃがむ　E はしご　F 修理\nH 変身車に乗る・降りる　T Y 変身　P 主砲　G 地下へ　B 地下ドリル万能車　X やめる'],
+['archery-battle','弓矢バトル3D','弓100種・場所50か所','マウス 見回す　矢印・W A S D 移動　クリック長押しで弓を引き、はなすと放つ\n1〜7 武器　スペース ジャンプ　C しゃがむ　Z ズーム　E 馬・車　Q やめる'],
+['scrap-arena','鉄屑アリーナ','24レース・車を集める','↑↓ アクセル・バック　← → ハンドル　スペース サイドブレーキ（ためてターボ）\nF 武器　E アイテム　Q やめる'],
+['drift-island','ドリフト・アイランドGP','4コースとグランプリ','↑ アクセル　↓ ブレーキ　← → ハンドル　スペース ドリフト　E アイテム　Q やめる'],
+['rail-president','鉄道社長すごろく','地図13まい・1〜4人','↑↓←→ でえらんで スペースで決める　F 早送り'],
+['donguri-jump','どんぐりジャンプ大冒険','40ステージ・ボス10体','← → いどう　スペース・↑ ジャンプ　X ダッシュ・ぶき　Q やめる']];
+const $=i=>document.getElementById(i),U='https://turtke26.github.io/scrap-arena/scratch/';
+$('t').innerHTML=G.map(g=>`<a href="#${g[0]}"><b>${g[1]}</b><small>${g[2]}</small></a>`).join('');
+function go(){const g=G.find(g=>'#'+g[0]===location.hash)||G[0],u=U+g[0]+'.sb3';
+ [...$('t').children].forEach(a=>a.hash==='#'+g[0]?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
+ $('n').textContent=g[1];$('k').textContent='ゲームの画面を1回クリックしてから、スペースキーでスタート。\n'+g[3];
+ $('f').innerHTML=`<iframe src="https://turbowarp.org/embed?autoplay&project_url=${u}" allow="autoplay; fullscreen" allowfullscreen title="${g[1]}"></iframe>`;
+ $('e').href='https://turbowarp.org/editor?project_url='+u;$('d').href=g[0]+'.sb3';$('s').textContent=g[0]+'.sb3';}
+addEventListener('hashchange',go);go();
+</script></body></html>

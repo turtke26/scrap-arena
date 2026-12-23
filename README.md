@@ -14,7 +14,7 @@
 
 **▶ 新作「どんぐりジャンプ大冒険」: https://turtke26.github.io/scrap-arena/jump/**
 
-**▶ スクラッチ版: https://turtke26.github.io/scrap-arena/scratch/**（[遊びかたと中身](#どんぐりジャンプ大冒険-スクラッチ版scratch)）
+**▶ スクラッチ版（6本）: https://turtke26.github.io/scrap-arena/scratch/**（[遊びかたと中身](#スクラッチ版6本scratch)）
 
 パソコンのブラウザ（Chrome がおすすめ）とキーボードで遊んでください。
 
@@ -401,24 +401,49 @@
 - **敵**: ドロだんご・カニ・カエル・ハチ・コウモリ・おばけ・種をはく花・はねる魚・ハリふぐは踏んで倒せます。トゲトゲ虫は踏めないので武器で倒しましょう。
 - 途中のランタンはチェックポイント。やられるとそこから再開します。
 
-## どんぐりジャンプ大冒険 スクラッチ版（scratch/）
+## スクラッチ版6本（scratch/）
 
-[Scratch 3](https://scratch.mit.edu/) で開いて、遊んだり改造したりできる版。ブロックがそのままソースコードになっている。
+このページのゲーム6本を [Scratch 3](https://scratch.mit.edu/) 用に作り直したもの。ブロックがそのままソースコードなので、中を見て改造できる。
 
-### すぐ遊ぶ
+**すぐ遊ぶ: https://turtke26.github.io/scrap-arena/scratch/**（スクラッチの作品を動かすサイト TurboWarp を使う）
 
-https://turtke26.github.io/scrap-arena/scratch/ を開くと、そのまま遊べる（スクラッチの作品を動かすサイト TurboWarp を使う）。「コードを見る」でブロックも見られる。
+| ゲーム | ファイル | 中身 |
+|---|---|---|
+| やぐら銃撃戦3D | [tower-gunfight.sb3](https://turtke26.github.io/scrap-arena/scratch/tower-gunfight.sb3) | 武器191種から10種、変身する乗り物81種、敵18種、ボス、最強軍500人（4の倍数の波）、お城・二重の柵・堀、地下の大洞窟 |
+| 弓矢バトル3D | [archery-battle.sb3](https://turtke26.github.io/scrap-arena/scratch/archery-battle.sb3) | 弓100種、場所50か所、相手10人、武器7種、風と重力、馬とジープ |
+| 鉄屑アリーナ | [scrap-arena.sb3](https://turtke26.github.io/scrap-arena/scratch/scrap-arena.sb3) | 24レース、ガレージの車、アイテム8種、陸・海・潜水艦・空の大戦場（貸し出しの乗り物40種） |
+| ドリフト・アイランドGP | [drift-island.sb3](https://turtke26.github.io/scrap-arena/scratch/drift-island.sb3) | 4コースとグランプリ、8人・8台、ドリフトターボ、アイテム |
+| 鉄道社長すごろく | [rail-president.sb3](https://turtke26.github.io/scrap-arena/scratch/rail-president.sb3) | 地図13まい、物件1066件、1〜4人またはCPUの観戦、カード9種、ヤミネコと福神 |
+| どんぐりジャンプ大冒険 | [donguri-jump.sb3](https://turtke26.github.io/scrap-arena/scratch/donguri-jump.sb3) | 40ステージ、ボス10体（[くわしく](#どんぐりジャンプ大冒険-スクラッチ版)） |
+
+### 操作（スクラッチ版）
+
+| ゲーム | キー |
+|---|---|
+| やぐら | マウス 見回す（はしに寄せると回り続ける）／矢印・WASD 移動／クリック・Q・スペース 撃つ／Z のぞく／1〜0 武器／R リロード／C しゃがむ／E はしご／F 修理／H 変身車／T・Y 変身／P 主砲／G 地下／B 地下ドリル万能車／X やめる |
+| 弓矢 | マウス 見回す／矢印・WASD 移動／クリック長押しで弓を引き、はなすと放つ／1〜7 武器／スペース ジャンプ／C しゃがむ／Z ズーム／E 馬・車／Q やめる |
+| 鉄屑 | ↑↓ アクセル・バック／←→ ハンドル／スペース サイドブレーキ（ためてターボ）／F 武器／E アイテム／Q やめる |
+| ドリフト | ↑↓ アクセル・ブレーキ／←→ ハンドル／スペース ドリフト／E アイテム／Q やめる |
+| すごろく | 矢印でえらんでスペース／F 早送り |
+
+### ブラウザ版とのちがい
+
+- **やぐら・弓矢**: 人や木は1まい絵を遠近で並べる3D。地面は平ら。やぐらは、海と戦艦、お城の中、扉や窓の開け閉め、敵軍どうしの戦い、一騎打ちがない。味方は48で倒れない。敵が同時に出るのは34ほどで、のこりは順番に出てくる
+- **鉄屑アリーナ**: 上から見た2D。レースは24（ブラウザ版の一部の会場と、陸海空の大戦場）で、飛行機・船・潜水艦の種類も少ない
+- **ドリフト・すごろく**: 絵と画面はスクラッチ用に作り直し。コース・地図・駅・物件はブラウザ版と同じデータ
+- 記録（鉄屑のお金と車、弓矢の優勝、やぐらの最高スコア）は、スクラッチで作品を保存すると残る
 
 ### スクラッチのサイトで開く
 
-`.sb3` はダブルクリックでは開かない。スクラッチの画面から読み込む。
+`.sb3` はダブルクリックでは開かない。ダウンロードしてから https://scratch.mit.edu/projects/editor/ を開き、「ファイル」→「コンピューターから読み込む」で選んで、緑の旗を押す。
 
-1. [donguri-jump.sb3](https://turtke26.github.io/scrap-arena/scratch/donguri-jump.sb3) をダウンロードする
-2. https://scratch.mit.edu/projects/editor/ を開く
-3. 「ファイル」→「コンピューターから読み込む」で `donguri-jump.sb3` を選ぶ
-4. 緑の旗を押す
+### 作り直しかた
 
-### 操作
+`scratch/src/` の `game_tower.py`・`game_archery.py`・`game_arena.py`・`game_kart.py`・`game_rail.py` を直して `python3 scratch/src/game_tower.py` のように実行すると `.sb3` ができる。`kit.py`（絵・音・書き出し）、`fps.py`（一人称3D）、`scratchc.py`（Python に似た書き方からブロックへの変換）は共通。
+
+## どんぐりジャンプ大冒険 スクラッチ版
+
+### 操作（どんぐりジャンプ）
 
 | キー | 動き |
 |---|---|
@@ -437,7 +462,7 @@ https://turtke26.github.io/scrap-arena/scratch/ を開くと、そのまま遊�
 
 ブラウザ版とのちがい: 記録は保存されない（旗を押すと最初から）ので、はじめから全ステージを選べる。アイテム図鑑・画面のゆれ・タッチ操作はない。
 
-### 作り直しかた
+### 作り直しかた（どんぐりジャンプ）
 
 `scratch/src/blocks.py`（Python に似た書き方の全スクリプト）を直して、次を実行する。
 
