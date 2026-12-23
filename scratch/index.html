@@ -21,6 +21,7 @@ function go(){const g=G.find(g=>'#'+g[0]===location.hash)||G[0],u=U+g[0]+'.sb3';
  [...$('t').children].forEach(a=>a.hash==='#'+g[0]?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
  $('n').textContent=g[1];$('k').textContent='ゲームの画面を1回クリックしてから、スペースキーでスタート。\n'+g[3];
  $('f').innerHTML=`<iframe src="https://turbowarp.org/embed?autoplay&project_url=${u}" allow="autoplay; fullscreen" allowfullscreen title="${g[1]}"></iframe>`;
+ const w=$('f').firstChild;w.onload=()=>w.focus();
  $('e').href='https://turbowarp.org/editor?project_url='+u;$('d').href=g[0]+'.sb3';$('s').textContent=g[0]+'.sb3';}
 addEventListener('hashchange',go);go();
 </script></body></html>
