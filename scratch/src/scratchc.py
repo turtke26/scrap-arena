@@ -5,7 +5,7 @@ OPS={ # 名前: (opcode, [(入力名,型)], {フィールド})
  'goto':('motion_gotoxy',[('X',N),('Y',N)],{}),'point':('motion_pointindirection',[('DIRECTION',8)],{}),
  'show':('looks_show',[],{}),'hide':('looks_hide',[],{}),'size':('looks_setsizeto',[('SIZE',N)],{}),'clear_effects':('looks_cleargraphiceffects',[],{}),
  'wait':('control_wait',[('DURATION',5)],{}),'wait_until':('control_wait_until',[('CONDITION',B)],{}),'delete_this_clone':('control_delete_this_clone',[],{}),
- 'stop_all_sounds':('sound_stopallsounds',[],{}),'pen_clear':('pen_clear',[],{}),'pen_down':('pen_penDown',[],{}),'pen_up':('pen_penUp',[],{}),'pen_size':('pen_setPenSizeTo',[('SIZE',N)],{}),'say':('looks_say',[('MESSAGE',S)],{}),'stamp':('pen_stamp',[],{}),
+ 'stop_all_sounds':('sound_stopallsounds',[],{}),'pen_clear':('pen_clear',[],{}),'pen_down':('pen_penDown',[],{}),'pen_up':('pen_penUp',[],{}),'pen_size':('pen_setPenSizeTo',[('SIZE',N)],{}),'say':('looks_say',[('MESSAGE',S)],{}),'stamp':('pen_stamp',[],{}),'ask':('sensing_askandwait',[('QUESTION',S)],{}),
 }
 REP={'floor':'floor','abs':'abs','sqrt':'sqrt','sin':'sin','cos':'cos','atan':'atan'}
 class C:
@@ -69,6 +69,7 @@ class C:
     if isinstance(e,ast.Call):
       f=e.func.id;a=e.args
       if f in REP:return s.new('operator_mathop',{'NUM':s.slot(a[0],N)},{'OPERATOR':[REP[f],None]})
+      if f=='answer':return s.new('sensing_answer')
       if f in('mousex','mousey'):return s.new('sensing_'+f)
       if f=='rnd':return s.new('operator_random',{'FROM':s.slot(a[0],N),'TO':s.slot(a[1],N)})
       if f=='join':return s.new('operator_join',{'STRING1':s.slot(a[0],S),'STRING2':s.slot(a[1],S)})
@@ -136,7 +137,9 @@ class C:
     if f=='insert':return s.new('data_insertatlist',{'INDEX':s.slot(a[1],7),'ITEM':s.slot(a[2],S)},{'LIST':[a[0].id,s.lid(a[0].id)]})
     if f=='remove':return s.new('data_deleteoflist',{'INDEX':s.slot(a[1],7)},{'LIST':[a[0].id,s.lid(a[0].id)]})
     if f=='pen_color':
-      e=a[0];i=[1,[9,e.value]] if isinstance(e,ast.Constant) and str(e.value)[0]=='#' else [3,s.slot(e,N)[1],[9,'#000000']]
+      e=a[0]
+      if isinstance(e,ast.Constant) and not isinstance(e.value,str):e=ast.BinOp(left=e,op=ast.Add(),right=ast.Constant(value=0)) # すきとおった色は数で書く
+      i=[1,[9,e.value]] if isinstance(e,ast.Constant) and str(e.value)[0]=='#' else [3,s.slot(e,N)[1],[9,'#000000']]
       return s.new('pen_setPenColorToColor',{'COLOR':i})
     if f in('showlist','hidelist'):return s.new('data_'+f,{},{'LIST':[a[0].id,s.lid(a[0].id)]})
     if f in('showvar','hidevar'):return s.new('data_'+('show' if f=='showvar' else 'hide')+'variable',{},{'VARIABLE':[a[0].id,s.vid(a[0].id)]})

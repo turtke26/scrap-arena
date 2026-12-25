@@ -124,6 +124,8 @@ def build(out,g):
   files={}
   def put(d,ext):m=hashlib.md5(d).hexdigest();files[f'{m}.{ext}']=d;return m
   def cos(name,p):
+    if isinstance(p[0],bytes): # 写真（PNG、2倍の細かさ）= (データ, 中心X, 中心Y)
+      m=put(p[0],'png');return {'name':name,'bitmapResolution':2,'dataFormat':'png','assetId':m,'md5ext':m+'.png','rotationCenterX':p[1]*2,'rotationCenterY':p[2]*2}
     b,w,h,cx,cy=p;s=f'<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{w}" height="{h}" viewBox="0 0 {w} {h}">{b}</svg>'.encode();m=put(s,'svg')
     return {'name':name,'bitmapResolution':1,'dataFormat':'svg','assetId':m,'md5ext':m+'.svg','rotationCenterX':cx,'rotationCenterY':cy}
   V=dict(BVARS,**g['vars']);L=dict({'効果音':[]},**g['lists']);msgs=set();ts=[]
