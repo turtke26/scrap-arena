@@ -104,6 +104,21 @@ FX={'big':pic(480,360,rect(0,0,480,360,'#fff',0,'fill-opacity="0.01"')),
  'owned':pic(90,26,rect(1,1,88,24,'#1a7a4a',8,'stroke="#fff" stroke-width="2"')+txt('もっている',45,18,13,'#fff',None)),'riding':pic(90,26,rect(1,1,88,24,'#c86a1a',8,'stroke="#fff" stroke-width="2"')+txt('のっている',45,18,13,'#fff',None)),'cleared':pic(90,26,rect(1,1,88,24,'#c8901a',8,'stroke="#fff" stroke-width="2"')+txt('クリア!',45,18,14,'#fff',None))}
 for i,t in enumerate(['攻撃','集まれ','守れ','ねらえ']):FX[f'o{i+1}']=pic(70,20,rect(1,1,68,18,'#0c1c40',7,'stroke="#8ad8ff" stroke-width="1.5" fill-opacity=".8"')+txt('命令 '+t,35,14,11,'#fff',None))
 for c in '0123456789/':FX['d'+c]=pic(14,20,txt(c,7,17,18,'#fff','#06102a',ow=3))
+# 運転席: まどわく・計器と、ガラスのひび
+WIN='M82,38 Q240,16 398,38 L448,244 Q360,262 326,286 Q240,270 154,286 Q120,262 32,244 Z'
+FX['cockpit']=pic(480,360,'<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2136"/><stop offset=".5" stop-color="#2f3856"/><stop offset=".78" stop-color="#242c46"/><stop offset="1" stop-color="#0c1020"/></linearGradient><linearGradient id="g" x1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe0ff" stop-opacity=".2"/><stop offset=".3" stop-color="#bfe0ff" stop-opacity="0"/></linearGradient></defs>'
+ +path(WIN,'url(#g)')+path('M0,0 H480 V360 H0 Z '+WIN,'url(#f)','fill-rule="evenodd"')+path(WIN,'none','stroke="#0a0e1c" stroke-width="5"')+path(WIN,'none','stroke="#6c7ba6" stroke-width="1.6"')
+ +''.join(poly(f'{240+s*70},27 {240+s*78},27 {240+s*166},262 {240+s*156},266','#2a3350','stroke="#6c7ba6" stroke-width="1" fill-opacity=".92"')+line(240+s*224,262,240+s*140,282,'#5ac8ff',2)+circ(240+s*51,306,9,'#0b1a26','stroke="#5a6a94" stroke-width="2"')+line(240+s*51,306,240+s*51+4,299,'#ff8a4a',1.6) for s in(-1,1))
+ +path('M0,250 Q110,268 154,290 Q240,274 326,290 Q370,268 480,250','none','stroke="#7c8cba" stroke-width="2"')+''.join(rect(204+i*6,300,4,3,['#5ac8ff','#3a5a80','#3a5a80','#ffb04a'][i%4]) for i in range(12)))
+def crack(x,y,R,n,seed):
+  g=random.Random(seed);o=''
+  for i in range(n):
+    a=i/n*6.283+g.random()*.4;l=R*(.5+g.random()*.7);d=f'M{x},{y}'
+    for j in(1,2,3):
+      b=a+(g.random()-.5)*.5;d+=f' L{x+math.cos(b)*l*j/3:.1f},{y+math.sin(b)*l*j/3:.1f}'
+    o+=path(d,'none','stroke="#10182c" stroke-opacity=".4" stroke-width="2.4"')+path(d,'none','stroke="#eef6ff" stroke-opacity=".85" stroke-width="1"')
+  return o+poly(' '.join(f'{x+math.cos(i/n*6.283)*R*.28:.1f},{y+math.sin(i/n*6.283)*R*.28:.1f}' for i in range(n)),'none','stroke="#eef6ff" stroke-opacity=".5" stroke-width="1"')
+for i,c in enumerate([(118,90,58,8,1),(350,120,70,9,2),(190,215,66,9,5)]):FX[f'crack{i+1}']=pic(480,360,rect(0,0,480,360,'#fff',0,'fill-opacity="0"')+crack(*c)+(crack(270,60,40,7,9) if i==2 else ''))
 art=dict(FX)
 for k in PM:
   if isinstance(PM[k],list) and len(PM[k])==4:art[k]=ph(k)
@@ -113,7 +128,7 @@ bn={'title':card([('銀河大艦隊',56,'#FFD84A'),('スクラッチ版',16,'#CF
  'win':card([('勝利！',60,'#FFE060'),('コインを手に入れた',17),('スペースキーで 基地へ',15)]),'lose':card([('負けてしまった…',42,'#8AB8FF'),('コインはもらえる。強くして もう一度！',16),('スペースキーで 基地へ',15)]),'end':card([('戦い終わり',48,'#FFE060'),('スペースキーで 基地へ',15)]),
  'all':card([('全ステージクリア！',42,'#FFE060'),('銀河に平和がもどった',20),('スペースキーで 基地へ',15)]),
  'boss':card([('WARNING',44,'#FF5A4A'),('ボスがあらわれた！',22),('紫の水晶をぜんぶこわせ',16,'#E0B0FF')]),'open':card([('まもりが消えた！',34,'#7AFFFF'),('本体をねらえ！',22)]),'wave':card([('敵の援軍が来た！',28,'#FF8A6A')]),'help':card([('援軍がワープしてきた！',26,'#7AFFB0')]),'can':card([('銀河砲 発射！',34,'#7AFFFF')]),'dead':card([('船がこわれた…',30,'#FF8A6A'),('予備の船で すぐもどる',16)]),'go':card([('出撃！',46,'#7AFFFF')]),
- 'howto':card([('そうじゅう',20,'#FFD84A'),('マウス・矢印: 向き　クリック・J: 撃つ　E: ミサイル（ロボは剣）',12),('W S: 速さ　A D: 横　スペース: 加速　F: ロボットに変身',12),('R: 銀河砲　T: 援軍　Z: オート操縦　Q: 基地へもどる',12),('艦隊への命令 1: 攻撃　2: 集まれ　3: 守れ　4: ねらえ',12),('スペースキーで 出撃！',18,'#7AFFFF')],430,'#081430')}
+ 'howto':card([('そうじゅう',20,'#FFD84A'),('マウス・矢印: 向き　クリック・J: 撃つ　E: ミサイル（ロボは剣）',12),('W S: 速さ　A D: 横　スペース: 加速　F: ロボットに変身',12),('R: 銀河砲　T: 援軍　Z: オート操縦　V: 運転席の視点',12),('艦隊への命令 1: 攻撃　2: 集まれ　3: 守れ　4: ねらえ　Q: 基地へ',12),('スペースキーで 出撃！',18,'#7AFFFF')],430,'#081430')}
 bn={k:(v if k not in('wave','help','can','dead') else v) for k,v in bn.items()}
 R_=random.Random(3)
 def uni():
@@ -122,7 +137,7 @@ US=[uni() for _ in range(56)]
 V={'状態':'title','ページ':1,'ステージ':1,'進んだ':0,'コイン':0,'合計コイン':0,'船':1,'見る船':1,'見る味方':1,'見る強化':1,'終わらない記録':0,'終わらない':0,'知らせ':'','知らせ時間':0,'こま':0,'世界':1,'しゅるい':'kill',
  '自X':0,'自Y':0,'自Z':0,'自速':0,'横速':0,'自HP':100,'自最大':100,'向き':0,'仰ぎ':0,'照X':0,'照Y':0,'加速':100,'加速中':0,'ゲージ':0,'ミサイル':4,'援軍待ち':0,'予備':3,'無敵':0,'ロボ':0,'変身中':0,'痛い':0,'死んだ':0,'剣ふり':0,'自光線':0,'狙X':0,'狙Y':0,'狙Z':0,'ロック':0,'命令':1,'オート':0,'マウス操作':1,
  's向':0,'c向':1,'s仰':0,'c仰':1,'目X':0,'目Y':0,'目Z':0,'前X':0,'前Y':0,'前Z':1,
- 'ボス':0,'ボスR':0,'ボス時':0,'水晶数':0,'ビ時':0,'ビX':0,'ビY':0,'ビZ':1,'ビ二':0,'砲時':0,'基地最大':0,'塔数':0,'敵のこり':0,'味方のこり':0,'残り合計':0,'出番':1,'波':1,'戦い時間':0,'終わり':0,'勝った':0,'撃破':0,'戦いコイン':0,'集める':0,'穴X':0,'穴Y':0,'穴Z':0,'穴時':0,'敵倍':1,'敵威倍':1,'艦倍':1,'仮':0,'守り':0,'応援':0,'時止め':0}
+ 'ボス':0,'ボスR':0,'ボス時':0,'水晶数':0,'ビ時':0,'ビX':0,'ビY':0,'ビZ':1,'ビ二':0,'砲時':0,'基地最大':0,'塔数':0,'敵のこり':0,'味方のこり':0,'残り合計':0,'出番':1,'波':1,'戦い時間':0,'終わり':0,'勝った':0,'撃破':0,'戦いコイン':0,'集める':0,'穴X':0,'穴Y':0,'穴Z':0,'穴時':0,'敵倍':1,'敵威倍':1,'艦倍':1,'仮':0,'守り':0,'視点':0,'応援':0,'時止め':0}
 N100=lambda f:[f(i) for i in range(100)]
 OF='機X 機Y 機Z 機VX 機VY 機VZ 機HP 機最大 機型 機的 機間 機逃 機のろ 機もえ 機もえ威 機威 機現 機幅 機距 機金'.split()
 L={'強化':[0]*7,'持ち船':[1]+[0]*99,'艦隊':[{'fighter':30,'frigate':5,'cruiser':2,'battle':1}.get(f[0],0) for f in FLEET],'残り艦隊':[],'技':[0]*len(WZ),'敵番':[],'味方番':[],'基地':[],
@@ -139,7 +154,7 @@ for n in OF+'弾X 弾Y 弾Z 弾VX 弾VY 弾VZ 弾時 弾種 弾威 弾的 弾数
 exec(open(H+'/space_code.py').read())
 FLOW,LOGIC,DRAW=[re.sub(r'技\.(\w)',lambda m:f'技[{WI[m[1]]}]',re.sub(r'#(.+?)定数',lambda m:str(eval(m[1])),x)) for x in (FLOW,LOGIC,DRAW)]
 def v0(s):return {k:0 for k in s.split()}
-SPR=[dict(name='ゲーム',cos={'k':FX['shard']},src=FLOW,vars=v0(FLOWV)),dict(name='戦い',cos={'k':FX['spark']},src=LOGIC,vars=v0(LOGICV)),dict(name='画面',cos=art,src=DRAW,vars=v0(DRAWV),lists=['描奥','描X','描Y','描え','描大','描角'])]
+SPR=[dict(name='ゲーム',cos={'k':FX['shard']},src=FLOW,vars=v0(FLOWV)),dict(name='戦い',cos={'k':FX['spark']},src=LOGIC,vars=v0(LOGICV)),dict(name='画面',cos=art,src=DRAW,vars=v0(DRAWV),lists=['描奥','描X','描Y','描え','描大','描角','描傷'])]
 songs=[('title',96,[57,0,64,0,69,0,67,64,65,0,60,0,64,62,60,0,57,0,64,0,72,0,71,67,69,0,0,0,0,0,0,0],[33,29,36,28],'triangle'),
  ('battle',152,[69,0,69,72,0,69,76,0,74,72,0,69,67,0,69,0,65,0,65,69,0,65,72,0,71,69,0,67,64,0,67,0],[33,33,29,28],'square'),('bosst',164,[57,57,0,58,57,0,64,63,57,57,0,58,60,0,58,0,57,57,0,58,57,0,67,65,64,0,63,0,58,0,57,0],[33,33,34,28],'sawtooth')]
 def one(n,*parts):
@@ -150,5 +165,5 @@ def one(n,*parts):
   return f
 SFX=[one('laser',(1500,0,.09,'square',.05,.35)),one('boom2',('n',0,.4,.3),(90,0,.35,'triangle',.25,.4)),one('warp',(180,0,.6,'sawtooth',.08,5),(270,.05,.5,'triangle',.12,4)),one('cannon',(70,0,1.4,'sawtooth',.2,2.5),('n',0,1.2,.16),(140,.1,1.2,'square',.07,2)),one('form',(300,0,.12,'square',.1,1.5),(450,.12,.12,'square',.1,1.5),(700,.24,.25,'square',.1,1.4)),one('sword',('n',0,.14,.2),(1400,0,.2,'sawtooth',.09,.3)),one('mis2',('n',0,.3,.12),(400,0,.3,'triangle',.14,2.2)),one('get',(900,0,.07,'triangle',.16),(1350,.07,.14,'triangle',.16)),one('warn',(620,0,.22,'square',.1,.7),(620,.3,.22,'square',.1,.7),(620,.6,.3,'square',.1,.7))]
 GAME=dict(vars=V,lists=L,sprites=SPR,banners=bn,backdrops={'space':pic(480,360,rect(0,0,480,360,'#04050d'))},mon=[('知らせ',4,44)],lmon=[('基地',8,46,250,274)],songs=songs,sfx=SFX,
- about='銀河大艦隊 スクラッチ版\n\nマウス・矢印 向きを変える　クリック・J 撃つ　E ミサイル（ロボットのとき 剣）\nW S 速く・おそく　A D 横へ　スペース 加速　F ロボットに変身\nR 銀河砲　T 援軍　1〜4 艦隊への命令　Z オート操縦　Q 基地へもどる\n\n基地: 1〜6でページ、← → ↑ ↓ でえらぶ、スペースで決定\n\n改造のヒント\n・自分の船: リスト「船威」「船間」「船数」「船技」\n・味方と敵: リスト「型HP」「型威」「型速」\n・敵の出る順番: リスト「段の敵」（文字1つが敵1せき、| で次の波）\n・絵は、ブラウザ版の3Dモデルを写真にとったものです')
+ about='銀河大艦隊 スクラッチ版\n\nマウス・矢印 向きを変える　クリック・J 撃つ　E ミサイル（ロボットのとき 剣）\nW S 速く・おそく　A D 横へ　スペース 加速　F ロボットに変身\nR 銀河砲　T 援軍　1〜4 艦隊への命令　Z オート操縦　V 運転席から見る　Q 基地へもどる\n\n基地: 1〜6でページ、← → ↑ ↓ でえらぶ、スペースで決定\n\n改造のヒント\n・自分の船: リスト「船威」「船間」「船数」「船技」\n・味方と敵: リスト「型HP」「型威」「型速」\n・敵の出る順番: リスト「段の敵」（文字1つが敵1せき、| で次の波）\n・絵は、ブラウザ版の3Dモデルを写真にとったものです')
 if __name__=='__main__':build(H+'/../space-fleet.sb3',GAME)
