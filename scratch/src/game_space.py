@@ -62,9 +62,9 @@ def plan(i):
     W.append(w)
   return W
 sr=random.Random(7);STR=[];SCO=[]
-MAXN=lambda i:32+min(48,i*1.2)
+MAXN=lambda i:55+min(85,i*1.7)
 for i in range(100):
-  W=plan(i);N=sum(sum(w.values()) for w in W);f=min(1,MAXN(i)/N);full=sum(TY[k]['coin']*n for w in W for k,n in w.items());o=[];got=0
+  W=plan(i);N=sum(sum(w.values()) for w in W);f=min(1.8,MAXN(i)/N);full=sum(TY[k]['coin']*n for w in W for k,n in w.items());o=[];got=0
   for w in W:
     l=[]
     for k,n in w.items():
