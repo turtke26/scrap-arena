@@ -136,7 +136,7 @@ def build(out,g):
     v=sp.get('vars',{});c=scratchc.C(sp['name'],set(V),set(L),set(v),set(sp.get('lists',[])),msgs);c.compile(t)
     cs=[cos(k,p) for k,p in sp['cos'].items()];assert len(set(x['name'] for x in cs))==len(cs)
     ts.append({'isStage':False,'name':sp['name'],'variables':{f'v_{sp["name"]}_{k}':[k,q] for k,q in v.items()},'lists':{f'l_{sp["name"]}_{k}':[k,[]] for k in sp.get('lists',[])},'broadcasts':{},'blocks':c.b,'comments':c.comments,'currentCostume':0,'costumes':cs,
-     'sounds':(sfx(put)+[f(put) for f in g.get('sfx',[])]+[tune(put,*s) for s in g['songs']]) if sp['name']=='音楽' else [],'volume':100,'layerOrder':i+1,'visible':False,'x':0,'y':0,'size':100,'direction':90,'draggable':False,'rotationStyle':'all around'})
+     'sounds':(sfx(put)+[f(put) for f in g.get('sfx',[])]+[tune(put,*s) for s in g['songs']]) if sp['name']=='音楽' else [f(put) for f in sp.get('snd',[])],'volume':100,'layerOrder':i+1,'visible':False,'x':0,'y':0,'size':100,'direction':90,'draggable':False,'rotationStyle':'all around'})
     if sp['name']=='音楽':
       n=[x['name'] for x in ts[-1]['sounds']];assert len(set(n))==len(n),'同じ名前の音'
   st={'isStage':True,'name':'Stage','variables':{f'g_{k}':[k,q] for k,q in V.items()},'lists':{f'gl_{k}':[k,list(q)] for k,q in L.items()},'broadcasts':{'m_'+m:m for m in sorted(msgs)},'blocks':{},'comments':{'about':{'blockId':None,'x':40,'y':40,'width':440,'height':320,'minimized':False,'text':g['about']}},

@@ -5,7 +5,7 @@ OPS={ # 名前: (opcode, [(入力名,型)], {フィールド})
  'goto':('motion_gotoxy',[('X',N),('Y',N)],{}),'point':('motion_pointindirection',[('DIRECTION',8)],{}),
  'show':('looks_show',[],{}),'hide':('looks_hide',[],{}),'size':('looks_setsizeto',[('SIZE',N)],{}),'clear_effects':('looks_cleargraphiceffects',[],{}),
  'wait':('control_wait',[('DURATION',5)],{}),'wait_until':('control_wait_until',[('CONDITION',B)],{}),'delete_this_clone':('control_delete_this_clone',[],{}),
- 'stop_all_sounds':('sound_stopallsounds',[],{}),'pen_clear':('pen_clear',[],{}),'pen_down':('pen_penDown',[],{}),'pen_up':('pen_penUp',[],{}),'pen_size':('pen_setPenSizeTo',[('SIZE',N)],{}),'say':('looks_say',[('MESSAGE',S)],{}),'stamp':('pen_stamp',[],{}),'ask':('sensing_askandwait',[('QUESTION',S)],{}),
+ 'stop_all_sounds':('sound_stopallsounds',[],{}),'pen_clear':('pen_clear',[],{}),'pen_down':('pen_penDown',[],{}),'pen_up':('pen_penUp',[],{}),'pen_size':('pen_setPenSizeTo',[('SIZE',N)],{}),'pitch':('sound_seteffectto',[('VALUE',N)],{'EFFECT':['PITCH',None]}),'volume':('sound_setvolumeto',[('VOLUME',N)],{}),'say':('looks_say',[('MESSAGE',S)],{}),'stamp':('pen_stamp',[],{}),'ask':('sensing_askandwait',[('QUESTION',S)],{}),
 }
 REP={'floor':'floor','abs':'abs','sqrt':'sqrt','sin':'sin','cos':'cos','atan':'atan'}
 class C:
