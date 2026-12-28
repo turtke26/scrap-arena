@@ -3375,7 +3375,7 @@ def 矢印():
             仮c=atan(仮a/仮b)
             if 仮b<0:
                 仮c+=180
-            point(90+仮c)
+            point(仮c)
             置く(仮a/仮*110,仮b/仮*80,100,'arrow')
             point(90)
 

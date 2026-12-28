@@ -34,7 +34,7 @@
 
 **▶ 新作「リアルバイクGP」: https://turtke26.github.io/scrap-arena/bike/**
 
-**▶ スクラッチ版（14本）: https://turtke26.github.io/scrap-arena/scratch/**（[遊びかたと中身](#スクラッチ版14本scratch)）
+**▶ スクラッチ版（15本）: https://turtke26.github.io/scrap-arena/scratch/**（[遊びかたと中身](#スクラッチ版15本scratch)）
 
 パソコンのブラウザ（Chrome がおすすめ）とキーボードで遊んでください。
 
@@ -721,9 +721,9 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 
 スマホやタブレットでは、画面のボタンで動かす。記録はブラウザに残る。
 
-## スクラッチ版14本（scratch/）
+## スクラッチ版15本（scratch/）
 
-このページのゲーム14本を [Scratch 3](https://scratch.mit.edu/) 用に作り直したもの。ブロックがそのままソースコードなので、中を見て改造できる。
+このページのゲーム15本を [Scratch 3](https://scratch.mit.edu/) 用に作り直したもの。ブロックがそのままソースコードなので、中を見て改造できる。
 
 **すぐ遊ぶ: https://turtke26.github.io/scrap-arena/scratch/**（スクラッチの作品を動かすサイト TurboWarp を使う）
 
@@ -743,6 +743,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 | 恐竜大王国 | [dino-kingdom.sb3](https://turtke26.github.io/scrap-arena/scratch/dino-kingdom.sb3) | 恐竜60種（12種×5属性）、10地方50ステージ、7種類の戦い（全滅・たまご集め・巣・城・王・たまごを守る・90秒）、終わらない戦い、進化5だん階、大王変身、仲間40頭と敵48頭、恐竜の目からの視点 |
 | 百人分身！忍者大合戦 | [ninja-clones.sb3](https://turtke26.github.io/scrap-arena/scratch/ninja-clones.sb3) | 6つの国・36話（巻物・大将・牢屋・城を守る・大合戦・巨大妖怪）と終わらない戦い、分身100人、忍術24種、変化6種、仲間12人、刀12本、服11色、かべ走り・かぎなわ・屋根歩き・暗殺、こわれる城 |
 | まぜまぜモンスター王国 | [monster-mix.sb3](https://turtke26.github.io/scrap-arena/scratch/monster-mix.sb3) | 8つの国・40話（なかま・たまご・お城を守る・お城をこわす・巨大モンスター）と終わらない ぼうえい戦、体30種×頭30種＝900種（でんせつ30）、まぜる・図かん・チーム5ひき・そだてる・強化7種、大わざ6種、仲間79ひきの むれ、みんなで大がったい、こわれる城 |
+| どっかん大怪獣 | [kaiju-rampage.sb3](https://turtke26.github.io/scrap-arena/scratch/kaiju-rampage.sb3) | 8つの街・40話（街をこわせ・敵軍をたおせ・発電とう・たまごを守れ・大ボス）と終わらない大あばれ、怪獣50種（体10×属性5）、チーム3体、必殺わざ10種、超怪獣へんしん、20m→76mの巨大化、ちび怪獣の むれ50ひき、機械14種と機械怪獣8体、強化7種、図かん、階ごとに こわれて たおれるビル |
 
 ### 操作（スクラッチ版）
 
@@ -761,6 +762,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 | 恐竜大王国 | W A S D 歩く／矢印 まわりを見る／J・クリック かみつく／E 必殺わざ／スペース ジャンプ・高く飛ぶ／Q 走る／F 変身／R 大王変身／T 援軍／1〜4 命令／V 目線／Z オート／P 一時停止。基地: 矢印とスペース、1〜4 画面、C あいことば、H あそびかた |
 | 百人分身！忍者大合戦 | W A S D 走る／F 速く走る／矢印 まわりを見る／J・クリック 刀としゅりけん／スペース ジャンプ・二だんジャンプ・長おしでたこ／K かぎなわ（変化中は大わざ）／C よける／T 分身／Q・E 忍術／R 変化／V 目線／Z オート／P 一時停止。里: 矢印とスペース、1〜6 画面、F べつのボタン、C あいことば、H あそびかた |
 | まぜまぜモンスター王国 | W A S D 走る／矢印 まわりを見る／J・クリック こうげき／K たいあたり／スペース ジャンプ・飛ぶ子は長おしで空へ／Q とつげき・あつまれ／E 大わざ／R 大がったい／1〜5 のりかえ／V 目線／Z オート／P 一時停止。王国: 矢印とスペース、1〜5 画面、F・T べつのボタン、C あいことば、H あそびかた |
+| どっかん大怪獣 | W A S D 歩く、矢印 まわりを見る、J・クリック ひっかく、K 光線、スペース ジャンプ・飛ぶ、E 必殺わざ、R 超怪獣、T ほえる、F 交代、V 怪獣の目、Z オート、P 一時停止。基地では 矢印とスペース、1〜4 画面、T リーダー、F 終わらない大あばれ、C あいことば、H あそびかた |
 
 ### ブラウザ版とのちがい
 
@@ -775,6 +777,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 - **恐竜大王国**: 恐竜・木・城は、ブラウザ版の3Dモデルを5方向から写した写真（`src/dino-art.zip`）。地面は平ら。いっぺんに出るのは仲間40頭・敵48頭までで、のこりは順番にかけつける。傷ついたすがたは2だん階。わざ・強さ・ねだん・ステージはブラウザ版と同じ計算（大軍が減った分、王と城の体力は少しへらした）
 - **百人分身！忍者大合戦**: 忍者・兵・妖怪・城は、ブラウザ版の3Dモデルを5方向から写した写真（`src/ninja-art.zip`）。地面は平らで、村の家のならびは毎回かわる。動いて戦う分身は48人までで、それより多いときは1人が2人分の力で戦い、2人ならんだ絵になる（人数の表示は合計）。敵は44人まで。いたんだすがたは2だん階。おほりは無い。強さ・ねだん・話はブラウザ版と同じデータ
 - **まぜまぜモンスター王国**: モンスターは、ブラウザ版の3Dモデルの体30種と頭30種を べつべつに5方向から写した写真（`src/monster-art.zip`）を、その場で組み合わせて900種にしている。まぜた子の体の色は、頭の子の色あいに近づける（しっぽと羽は体の子のまま。でんせつは かんむりで わかる）。仲間は79ひきまで、黒いモンスターは39ひきと巨大な1ぴきまで。地面は平らで、いたんだ建物のすがたは2だん階。強さ・ねだん・話はブラウザ版と同じデータ
+- **どっかん大怪獣**: 怪獣や機械は5方向から とった写真（`src/kaiju-art.zip`）、属性の色は色の効果。ビルは1マスずつでなく「階」ごとに こわれ、ささえを なくすと上が たおれる。街のならびは毎回かわる。いつも同じ速さで走る（Shiftなし）。機械は60台、ちび怪獣は50ひきまで（ブラウザ版は100と150）。ねらいは近くの相手に自動で合う。強さ・ねだん・話は同じ（ビルのかたさは調整）
 - 記録（鉄屑のお金と車、弓矢の優勝、やぐらの最高スコア、銀河大艦隊のコインと船）は、スクラッチで作品を保存すると残る。銀河大艦隊は、基地の「6 きろく」に出るコードを書いておくと、ほかのパソコンでも続きから遊べる
 
 ### スクラッチのサイトで開く
@@ -783,7 +786,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 
 ### 作り直しかた
 
-`scratch/src/` の `game_tower.py`・`game_archery.py`・`game_arena.py`・`game_kart.py`・`game_rail.py`・`game_space.py`（中身のプログラムは `space_code.py`）・`game_pirate.py`（中身は `pirate_code.py`）・`game_bike.py`（中身は `bike_code.py`）・`game_train.py`（中身は `train_code.py`）・`game_box.py`（中身は `box_code.py`）・`game_dino.py`（中身は `dino_code.py`）・`game_ninja.py`（中身は `ninja_code.py`）・`game_monster.py`（中身は `monster_code.py`） を直して `python3 scratch/src/game_tower.py` のように実行すると `.sb3` ができる。`kit.py`（絵・音・書き出し）、`fps.py`（一人称3D）、`scratchc.py`（Python に似た書き方からブロックへの変換）は共通。
+`scratch/src/` の `game_tower.py`・`game_archery.py`・`game_arena.py`・`game_kart.py`・`game_rail.py`・`game_space.py`（中身のプログラムは `space_code.py`）・`game_pirate.py`（中身は `pirate_code.py`）・`game_bike.py`（中身は `bike_code.py`）・`game_train.py`（中身は `train_code.py`）・`game_box.py`（中身は `box_code.py`）・`game_dino.py`（中身は `dino_code.py`）・`game_ninja.py`（中身は `ninja_code.py`）・`game_monster.py`（中身は `monster_code.py`）・`game_kaiju.py`（中身は `kaiju_code.py`） を直して `python3 scratch/src/game_tower.py` のように実行すると `.sb3` ができる。`kit.py`（絵・音・書き出し）、`fps.py`（一人称3D）、`scratchc.py`（Python に似た書き方からブロックへの変換）は共通。
 
 ## どんぐりジャンプ大冒険 スクラッチ版
 

@@ -3525,7 +3525,7 @@ def 目印(X,Y,Z,ことば):
             仮c+=180
         仮a=仮a/仮*120
         仮b=仮b/仮*80
-        point(90+仮c)
+        point(仮c)
         置く(仮a,仮b,100,'arrow')
         point(90)
         縁文(join(ことば,join(' ',join(floor(仮d+0.5),'m'))),仮a,仮b-20,9,1,100)
