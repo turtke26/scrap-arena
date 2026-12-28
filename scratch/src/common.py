@@ -61,6 +61,7 @@ def 文(ことば,X,Y,おおきさ,よせ):
         字番+=1
     字x0=X-幅計*おおきさ*よせ/2
     字番=1
+    costume(join('じ',letter(1,ことば)))
     size(おおきさ*5)
     for i in range(strlen(ことば)):
         字=letter(字番,ことば)
@@ -68,8 +69,8 @@ def 文(ことば,X,Y,おおきさ,よせ):
         if 字 in 細い字:
             字幅=0.58
         if not 字==' ' and not 字=='　':
-            goto(字x0+字幅*おおきさ/2,Y)
             costume(join('じ',字))
+            goto(字x0+字幅*おおきさ/2,Y)
             stamp()
         字x0+=字幅*おおきさ
         字番+=1
