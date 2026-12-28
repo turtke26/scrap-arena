@@ -99,6 +99,7 @@ class C:
       return s.setv(t.id,x.value)
     if isinstance(x,ast.AugAssign):
       n=x.target;v=x.value
+      if isinstance(n,ast.Subscript):return s.new('data_replaceitemoflist',{'INDEX':s.slot(n.slice,7),'ITEM':s.slot(ast.BinOp(left=n,op=x.op,right=v),S)},{'LIST':[n.value.id,s.lid(n.value.id)]})
       if isinstance(x.op,ast.Sub):
         v=ast.UnaryOp(op=ast.USub(),operand=v)
       elif not isinstance(x.op,ast.Add):return s.setv(n.id,ast.BinOp(left=n,op=x.op,right=v))
