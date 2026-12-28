@@ -140,10 +140,10 @@ def build(out,g):
     if sp['name']=='音楽':
       n=[x['name'] for x in ts[-1]['sounds']];assert len(set(n))==len(n),'同じ名前の音'
   st={'isStage':True,'name':'Stage','variables':{f'g_{k}':[k,q] for k,q in V.items()},'lists':{f'gl_{k}':[k,list(q)] for k,q in L.items()},'broadcasts':{'m_'+m:m for m in sorted(msgs)},'blocks':{},'comments':{'about':{'blockId':None,'x':40,'y':40,'width':440,'height':320,'minimized':False,'text':g['about']}},
-    'currentCostume':0,'costumes':[cos(k,p) for k,p in g['backdrops'].items()],'sounds':[],'volume':100,'layerOrder':0,'tempo':60,'videoTransparency':50,'videoState':'off','textToSpeechLanguage':None}
+    'currentCostume':0,'costumes':[cos(k,p) for k,p in g['backdrops'].items()],'sounds':[],'volume':100,'layerOrder':0,'tempo':60,'videoTransparency':50,'videoState':'off','textToSpeechLanguage':g.get('tts')}
   mon=[{'id':'g_'+n,'mode':'default','opcode':'data_variable','params':{'VARIABLE':n},'spriteName':None,'value':V[n],'width':0,'height':0,'x':x,'y':y,'visible':False,'sliderMin':0,'sliderMax':100,'isDiscrete':True} for n,x,y in g.get('mon',[])]
   mon+=[{'id':'gl_'+n,'mode':'list','opcode':'data_listcontents','params':{'LIST':n},'spriteName':None,'value':[],'width':w,'height':h,'x':x,'y':y,'visible':False} for n,x,y,w,h in g.get('lmon',[])]
-  p=json.dumps({'targets':[st]+ts,'monitors':mon,'extensions':['pen'],'meta':{'semver':'3.0.0','vm':'5.0.300','agent':''}},ensure_ascii=False,separators=(',',':'))
+  p=json.dumps({'targets':[st]+ts,'monitors':mon,'extensions':g.get('ext',['pen']),'meta':{'semver':'3.0.0','vm':'5.0.300','agent':''}},ensure_ascii=False,separators=(',',':'))
   with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
     def w(n,d):z.writestr(zipfile.ZipInfo(n,(2026,1,1,0,0,0)),d,zipfile.ZIP_DEFLATED)
     w('project.json',p)
