@@ -34,7 +34,7 @@
 
 **▶ 新作「リアルバイクGP」: https://turtke26.github.io/scrap-arena/bike/**
 
-**▶ スクラッチ版（12本）: https://turtke26.github.io/scrap-arena/scratch/**（[遊びかたと中身](#スクラッチ版12本scratch)）
+**▶ スクラッチ版（13本）: https://turtke26.github.io/scrap-arena/scratch/**（[遊びかたと中身](#スクラッチ版13本scratch)）
 
 パソコンのブラウザ（Chrome がおすすめ）とキーボードで遊んでください。
 
@@ -721,9 +721,9 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 
 スマホやタブレットでは、画面のボタンで動かす。記録はブラウザに残る。
 
-## スクラッチ版12本（scratch/）
+## スクラッチ版13本（scratch/）
 
-このページのゲーム12本を [Scratch 3](https://scratch.mit.edu/) 用に作り直したもの。ブロックがそのままソースコードなので、中を見て改造できる。
+このページのゲーム13本を [Scratch 3](https://scratch.mit.edu/) 用に作り直したもの。ブロックがそのままソースコードなので、中を見て改造できる。
 
 **すぐ遊ぶ: https://turtke26.github.io/scrap-arena/scratch/**（スクラッチの作品を動かすサイト TurboWarp を使う）
 
@@ -741,6 +741,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 | まるごと電車運転士 | [train-driver.sb3](https://turtke26.github.io/scrap-arena/scratch/train-driver.sb3) | 39路線の全部の駅（のべ1175駅、よみがなつき）、電車69種、景色21種、地下鉄のトンネルとホーム、運転席の計器とスイッチ10個、SLの運転席、合成音声の駅の放送、オート運転、3つの難しさ、とちゅうの駅から・つづきから、あいことば |
 | 段ボールバトラー | [box-battler.sb3](https://turtke26.github.io/scrap-arena/scratch/box-battler.sb3) | 段ボール・タイヤ・銃 各100種、10リーグ100人の相手、終わらない戦い、部品の強化と箱、撃たれた所にあく穴、バラバラになる車、せまってくるシュレッダー、あいことば |
 | 恐竜大王国 | [dino-kingdom.sb3](https://turtke26.github.io/scrap-arena/scratch/dino-kingdom.sb3) | 恐竜60種（12種×5属性）、10地方50ステージ、7種類の戦い（全滅・たまご集め・巣・城・王・たまごを守る・90秒）、終わらない戦い、進化5だん階、大王変身、仲間40頭と敵48頭、恐竜の目からの視点 |
+| 百人分身！忍者大合戦 | [ninja-clones.sb3](https://turtke26.github.io/scrap-arena/scratch/ninja-clones.sb3) | 6つの国・36話（巻物・大将・牢屋・城を守る・大合戦・巨大妖怪）と終わらない戦い、分身100人、忍術24種、変化6種、仲間12人、刀12本、服11色、かべ走り・かぎなわ・屋根歩き・暗殺、こわれる城 |
 
 ### 操作（スクラッチ版）
 
@@ -757,6 +758,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 | まるごと電車運転士 | ↑↓（W S）レバー／スペース 惰行／B 非常ブレーキ／Enter・O ドア／H 警笛／R バック／V 見え方（運転席・先頭・うしろ）／Z オート運転／P 一時停止（とちゅうで Q おわる）／G 指さし確認。運転席のスイッチは クリックか L K X F C G I T U H。メニューでは 1〜4 ページ、矢印でえらんでスペース |
 | 段ボールバトラー | 矢印 部品をえらぶ／スペース つける／U 強くする／1・2・3 段ボール・タイヤ・銃／G 銃1と銃2／B バトル／E 終わらない戦い／N 箱をあける／C あいことば／H あそびかた。戦いの中は スペース 速さ、S 結果まで とばす。クリックだけでも遊べる |
 | 恐竜大王国 | W A S D 歩く／矢印 まわりを見る／J・クリック かみつく／E 必殺わざ／スペース ジャンプ・高く飛ぶ／Q 走る／F 変身／R 大王変身／T 援軍／1〜4 命令／V 目線／Z オート／P 一時停止。基地: 矢印とスペース、1〜4 画面、C あいことば、H あそびかた |
+| 百人分身！忍者大合戦 | W A S D 走る／F 速く走る／矢印 まわりを見る／J・クリック 刀としゅりけん／スペース ジャンプ・二だんジャンプ・長おしでたこ／K かぎなわ（変化中は大わざ）／C よける／T 分身／Q・E 忍術／R 変化／V 目線／Z オート／P 一時停止。里: 矢印とスペース、1〜6 画面、F べつのボタン、C あいことば、H あそびかた |
 
 ### ブラウザ版とのちがい
 
@@ -769,6 +771,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 - **まるごと電車運転士**: 電車・運転席・景色の絵は、ブラウザ版の3Dモデルを写真にとったもの（`src/train-art.zip`）。路線・駅・点数のつけ方は同じデータ。見え方は6つのうち3つ（運転席・先頭・うしろから）。路線は、はじめから全部えらべる。駅の放送は「音声合成」ブロックを使うので、インターネットがいる。「あいことば」（数字）を書いておくと、もうけたコインと、つづきの駅をもどせる（電車は買い直す）
 - **段ボールバトラー**: 部品・会場の絵はブラウザ版の絵を写したもの（`src/box-art.zip`）。車の動き・ダメージ・部品の強さ・相手はブラウザ版と同じ計算。車がこわれた時の破片と、弾のけむりは簡単にした。「あいことば」（31この数字）で もどせるのは、勝った数・コイン・つけている部品
 - **恐竜大王国**: 恐竜・木・城は、ブラウザ版の3Dモデルを5方向から写した写真（`src/dino-art.zip`）。地面は平ら。いっぺんに出るのは仲間40頭・敵48頭までで、のこりは順番にかけつける。傷ついたすがたは2だん階。わざ・強さ・ねだん・ステージはブラウザ版と同じ計算（大軍が減った分、王と城の体力は少しへらした）
+- **百人分身！忍者大合戦**: 忍者・兵・妖怪・城は、ブラウザ版の3Dモデルを5方向から写した写真（`src/ninja-art.zip`）。地面は平らで、村の家のならびは毎回かわる。動いて戦う分身は48人までで、それより多いときは1人が2人分の力で戦い、2人ならんだ絵になる（人数の表示は合計）。敵は44人まで。いたんだすがたは2だん階。おほりは無い。強さ・ねだん・話はブラウザ版と同じデータ
 - 記録（鉄屑のお金と車、弓矢の優勝、やぐらの最高スコア、銀河大艦隊のコインと船）は、スクラッチで作品を保存すると残る。銀河大艦隊は、基地の「6 きろく」に出るコードを書いておくと、ほかのパソコンでも続きから遊べる
 
 ### スクラッチのサイトで開く
@@ -777,7 +780,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 
 ### 作り直しかた
 
-`scratch/src/` の `game_tower.py`・`game_archery.py`・`game_arena.py`・`game_kart.py`・`game_rail.py`・`game_space.py`（中身のプログラムは `space_code.py`）・`game_pirate.py`（中身は `pirate_code.py`）・`game_bike.py`（中身は `bike_code.py`）・`game_train.py`（中身は `train_code.py`）・`game_box.py`（中身は `box_code.py`）・`game_dino.py`（中身は `dino_code.py`） を直して `python3 scratch/src/game_tower.py` のように実行すると `.sb3` ができる。`kit.py`（絵・音・書き出し）、`fps.py`（一人称3D）、`scratchc.py`（Python に似た書き方からブロックへの変換）は共通。
+`scratch/src/` の `game_tower.py`・`game_archery.py`・`game_arena.py`・`game_kart.py`・`game_rail.py`・`game_space.py`（中身のプログラムは `space_code.py`）・`game_pirate.py`（中身は `pirate_code.py`）・`game_bike.py`（中身は `bike_code.py`）・`game_train.py`（中身は `train_code.py`）・`game_box.py`（中身は `box_code.py`）・`game_dino.py`（中身は `dino_code.py`）・`game_ninja.py`（中身は `ninja_code.py`） を直して `python3 scratch/src/game_tower.py` のように実行すると `.sb3` ができる。`kit.py`（絵・音・書き出し）、`fps.py`（一人称3D）、`scratchc.py`（Python に似た書き方からブロックへの変換）は共通。
 
 ## どんぐりジャンプ大冒険 スクラッチ版
 
