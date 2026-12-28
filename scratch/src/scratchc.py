@@ -8,7 +8,7 @@ OPS={ # 名前: (opcode, [(入力名,型)], {フィールド})
  'speak':('text2speech_speakAndWaitBlock',[('WORDS',S)],{}),
  'stop_all_sounds':('sound_stopallsounds',[],{}),'pen_clear':('pen_clear',[],{}),'pen_down':('pen_penDown',[],{}),'pen_up':('pen_penUp',[],{}),'pen_size':('pen_setPenSizeTo',[('SIZE',N)],{}),'pitch':('sound_seteffectto',[('VALUE',N)],{'EFFECT':['PITCH',None]}),'volume':('sound_setvolumeto',[('VOLUME',N)],{}),'say':('looks_say',[('MESSAGE',S)],{}),'stamp':('pen_stamp',[],{}),'ask':('sensing_askandwait',[('QUESTION',S)],{}),
 }
-REP={'floor':'floor','abs':'abs','sqrt':'sqrt','sin':'sin','cos':'cos','atan':'atan'}
+REP={'exp':'e ^','floor':'floor','abs':'abs','sqrt':'sqrt','sin':'sin','cos':'cos','atan':'atan'}
 class C:
   def __init__(s,sprite,gv,gl,lv,ll,msgs):
     s.sp=sprite;s.gv=gv;s.gl=gl;s.lv=lv;s.ll=ll;s.msgs=msgs;s.b={};s.n=0;s.procs={};s.args=();s.comments={};s.y=40

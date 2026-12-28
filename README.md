@@ -34,7 +34,7 @@
 
 **▶ 新作「リアルバイクGP」: https://turtke26.github.io/scrap-arena/bike/**
 
-**▶ スクラッチ版（10本）: https://turtke26.github.io/scrap-arena/scratch/**（[遊びかたと中身](#スクラッチ版10本scratch)）
+**▶ スクラッチ版（11本）: https://turtke26.github.io/scrap-arena/scratch/**（[遊びかたと中身](#スクラッチ版11本scratch)）
 
 パソコンのブラウザ（Chrome がおすすめ）とキーボードで遊んでください。
 
@@ -721,9 +721,9 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 
 スマホやタブレットでは、画面のボタンで動かす。記録はブラウザに残る。
 
-## スクラッチ版10本（scratch/）
+## スクラッチ版11本（scratch/）
 
-このページのゲーム10本を [Scratch 3](https://scratch.mit.edu/) 用に作り直したもの。ブロックがそのままソースコードなので、中を見て改造できる。
+このページのゲーム11本を [Scratch 3](https://scratch.mit.edu/) 用に作り直したもの。ブロックがそのままソースコードなので、中を見て改造できる。
 
 **すぐ遊ぶ: https://turtke26.github.io/scrap-arena/scratch/**（スクラッチの作品を動かすサイト TurboWarp を使う）
 
@@ -739,6 +739,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 | 七つの海の大海賊 | [pirate-seas.sb3](https://turtke26.github.io/scrap-arena/scratch/pirate-seas.sb3) | 7つの海と島77、船24種類、敵の船15種類、のっとり、潜水艦・空飛ぶ船・大海竜への変身、海の中、海の主7体、船員42人、強化8種類、つづきのコード |
 | リアルバイクGP | [bike-gp.sb3](https://turtke26.github.io/scrap-arena/scratch/bike-gp.sb3) | 30コース・60レース、バイク72台と車71台、相手11・23・35台、最強のバイクとジープ、暴れるバイク、へこむ車体、運転席の視点、強化4種類、オート運転、あいことば |
 | まるごと電車運転士 | [train-driver.sb3](https://turtke26.github.io/scrap-arena/scratch/train-driver.sb3) | 39路線の全部の駅（のべ1175駅、よみがなつき）、電車69種、景色21種、地下鉄のトンネルとホーム、運転席の計器とスイッチ10個、SLの運転席、合成音声の駅の放送、オート運転、3つの難しさ、とちゅうの駅から・つづきから、あいことば |
+| 段ボールバトラー | [box-battler.sb3](https://turtke26.github.io/scrap-arena/scratch/box-battler.sb3) | 段ボール・タイヤ・銃 各100種、10リーグ100人の相手、終わらない戦い、部品の強化と箱、撃たれた所にあく穴、バラバラになる車、せまってくるシュレッダー、あいことば |
 
 ### 操作（スクラッチ版）
 
@@ -753,6 +754,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 | 七つの海 | W A S D 船／スペース 追い風／マウス ねらう（はしに寄せると見回す）／クリック・J 大砲／X ロケット／F 長おし 宝をほる・のっとる・港／1 空飛ぶ船／2 潜水艦／R 大海竜／E いっせい砲撃／T 命令／B 地図／V 船長の視点／Z オート操縦／C 正面。港では 1〜5 ページ、矢印でえらんでスペース、Q で海へ |
 | リアルバイクGP | ←→（A D）まがる／↓（S）ブレーキ、アクセルは自動／X あばれる（魔獣 ギガファングだけ）／V 運転席から見る／Z オート運転／Q やめる。メニューでは 1〜5 ページ、矢印でえらんでスペース。タブレットは画面の左右のはしで まがる、下でブレーキ |
 | まるごと電車運転士 | ↑↓（W S）レバー／スペース 惰行／B 非常ブレーキ／Enter・O ドア／H 警笛／R バック／V 見え方（運転席・先頭・うしろ）／Z オート運転／P 一時停止（とちゅうで Q おわる）／G 指さし確認。運転席のスイッチは クリックか L K X F C G I T U H。メニューでは 1〜4 ページ、矢印でえらんでスペース |
+| 段ボールバトラー | 矢印 部品をえらぶ／スペース つける／U 強くする／1・2・3 段ボール・タイヤ・銃／G 銃1と銃2／B バトル／E 終わらない戦い／N 箱をあける／C あいことば／H あそびかた。戦いの中は スペース 速さ、S 結果まで とばす。クリックだけでも遊べる |
 
 ### ブラウザ版とのちがい
 
@@ -763,6 +765,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 - **七つの海の大海賊**: 船・島・海の主の絵は、ブラウザ版の3Dモデルを写真にとったもの（`src/pirate-art.zip`）。船は16の向きの絵を切りかえる。一度に出るのは味方14せき・敵22せきまで。船の穴は、こわれた絵に切りかえて表す。ロケットは右クリックのかわりに X
 - **リアルバイクGP**: 車体・運転席・景色の絵は、ブラウザ版の3Dモデルを写真にとったもの（`src/bike-art.zip`）。コースの曲がり・高さ・走る線は同じデータで、道は横線をならべて描く疑似3D。乗り物は7つの向きの絵を切りかえ、へこみは こわれた絵に切りかえて表す。変速とタイムアタックはなく、強化は全部の乗り物に効く。「4 設定」の あいことば（数字）を書いておくと、もうけたお金と進んだレースをもどせる（乗り物は買い直す）
 - **まるごと電車運転士**: 電車・運転席・景色の絵は、ブラウザ版の3Dモデルを写真にとったもの（`src/train-art.zip`）。路線・駅・点数のつけ方は同じデータ。見え方は6つのうち3つ（運転席・先頭・うしろから）。路線は、はじめから全部えらべる。駅の放送は「音声合成」ブロックを使うので、インターネットがいる。「あいことば」（数字）を書いておくと、もうけたコインと、つづきの駅をもどせる（電車は買い直す）
+- **段ボールバトラー**: 部品・会場の絵はブラウザ版の絵を写したもの（`src/box-art.zip`）。車の動き・ダメージ・部品の強さ・相手はブラウザ版と同じ計算。車がこわれた時の破片と、弾のけむりは簡単にした。「あいことば」（31この数字）で もどせるのは、勝った数・コイン・つけている部品
 - 記録（鉄屑のお金と車、弓矢の優勝、やぐらの最高スコア、銀河大艦隊のコインと船）は、スクラッチで作品を保存すると残る。銀河大艦隊は、基地の「6 きろく」に出るコードを書いておくと、ほかのパソコンでも続きから遊べる
 
 ### スクラッチのサイトで開く
@@ -771,7 +774,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 
 ### 作り直しかた
 
-`scratch/src/` の `game_tower.py`・`game_archery.py`・`game_arena.py`・`game_kart.py`・`game_rail.py`・`game_space.py`（中身のプログラムは `space_code.py`）・`game_pirate.py`（中身は `pirate_code.py`）・`game_bike.py`（中身は `bike_code.py`）・`game_train.py`（中身は `train_code.py`）を直して `python3 scratch/src/game_tower.py` のように実行すると `.sb3` ができる。`kit.py`（絵・音・書き出し）、`fps.py`（一人称3D）、`scratchc.py`（Python に似た書き方からブロックへの変換）は共通。
+`scratch/src/` の `game_tower.py`・`game_archery.py`・`game_arena.py`・`game_kart.py`・`game_rail.py`・`game_space.py`（中身のプログラムは `space_code.py`）・`game_pirate.py`（中身は `pirate_code.py`）・`game_bike.py`（中身は `bike_code.py`）・`game_train.py`（中身は `train_code.py`）・`game_box.py`（中身は `box_code.py`） を直して `python3 scratch/src/game_tower.py` のように実行すると `.sb3` ができる。`kit.py`（絵・音・書き出し）、`fps.py`（一人称3D）、`scratchc.py`（Python に似た書き方からブロックへの変換）は共通。
 
 ## どんぐりジャンプ大冒険 スクラッチ版
 
