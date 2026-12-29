@@ -40,7 +40,7 @@
 
 **▶ 新作「リアルバイクGP」: https://turtke26.github.io/scrap-arena/bike/**
 
-**▶ スクラッチ版（17本）: https://turtke26.github.io/scrap-arena/scratch/**（[遊びかたと中身](#スクラッチ版17本scratch)）
+**▶ スクラッチ版（18本）: https://turtke26.github.io/scrap-arena/scratch/**（[遊びかたと中身](#スクラッチ版18本scratch)）
 
 パソコンのブラウザ（Chrome がおすすめ）とキーボードで遊んでください。
 
@@ -486,6 +486,8 @@
 
 ## 赤青フラッグ大戦（flag/）
 
+スクラッチ版もあります: [flag-battle.sb3](https://turtke26.github.io/scrap-arena/scratch/flag-battle.sb3)（下の「スクラッチ版」を見てください）
+
 赤軍と青軍が、戦場の旗をうばい合う、大人数の3D合戦です。自分も1人の兵士になって、仲間といっしょに戦います。名前・形・地図・プログラムは、すべてこのゲームのために作ったものです。
 
 - **戦場 6つ**: 夕なぎ島、赤砂の谷、白銀とうげ、みどり川の村、くずれた都市、月夜の基地
@@ -806,9 +808,9 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 
 スマホやタブレットでは、画面のボタンで動かす。記録はブラウザに残る。
 
-## スクラッチ版17本（scratch/）
+## スクラッチ版18本（scratch/）
 
-このページのゲーム17本を [Scratch 3](https://scratch.mit.edu/) 用に作り直したもの。ブロックがそのままソースコードなので、中を見て改造できる。
+このページのゲーム18本を [Scratch 3](https://scratch.mit.edu/) 用に作り直したもの。ブロックがそのままソースコードなので、中を見て改造できる。
 
 **すぐ遊ぶ: https://turtke26.github.io/scrap-arena/scratch/**（スクラッチの作品を動かすサイト TurboWarp を使う）
 
@@ -831,6 +833,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 | どっかん大怪獣 | [kaiju-rampage.sb3](https://turtke26.github.io/scrap-arena/scratch/kaiju-rampage.sb3) | 8つの街・40話（街をこわせ・敵軍をたおせ・発電とう・たまごを守れ・大ボス）と終わらない大あばれ、怪獣50種（体10×属性5）、チーム3体、必殺わざ10種、超怪獣へんしん、20m→76mの巨大化、ちび怪獣の むれ50ひき、機械14種と機械怪獣8体、強化7種、図かん、階ごとに こわれて たおれるビル |
 | ガッタイ！ロボ工房 | [robo-gattai.sb3](https://turtke26.github.io/scrap-arena/scratch/robo-gattai.sb3) | 8つの国・40話（敵ロボを全部たおす・ロボ工場を守る・とうをこわす・大軍・巨大ロボ）と終わらない戦い。部品100種（頭・体・うで・足・せなか×20）と12色、武器20種、仲間20種（最大5体）。変形4種（車・戦車・ジェット機・けもの）、せなかのわざ5種、合体して巨大ロボ＋ガッタイ・ビーム。うでや足は本当に取れて、落ちた部品を ひろって つけられる。強化8種、あいことば |
 | からくり城 大合戦 | [castle-battle.sb3](https://turtke26.github.io/scrap-arena/scratch/castle-battle.sb3) | 8つの国・40の合戦と終わらない合戦。建物24種（かべ3・塔12・兵の小屋6・たすけ3、5だんかい強化）、敵15種と大将8人、四方から来る 最大400人の軍団。敵は かべを見て 通り道を えらび、遠回りするか こわすかを 決める。城は 天守を4だんまで 高くでき、傷つくと かたむいて くずれる。城が変身する 巨大ロボ8種。けんきゅう8種、図かん、あいことば |
+| 赤青フラッグ大戦 | [flag-battle.sb3](https://turtke26.github.io/scrap-arena/scratch/flag-battle.sb3) | 青と赤の 最大400人（200人ずつ）の合戦。6つの戦場、3つの遊び方（旗とり・たおした数・せめこみ）、お金で買う武器と道具29種、乗り物5種（バギー・ジープ・装甲車・戦車・ヘリ）。敵の乗り物も うばえる。旗は白で始まり、とった軍の色になる。家や かべは こわれて がれきになる。オート、あいことば |
 
 ### 操作（スクラッチ版）
 
@@ -852,6 +855,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 | どっかん大怪獣 | W A S D 歩く、矢印 まわりを見る、J・クリック ひっかく、K 光線、スペース ジャンプ・飛ぶ、E 必殺わざ、R 超怪獣、T ほえる、F 交代、V 怪獣の目、Z オート、P 一時停止。基地では 矢印とスペース、1〜4 画面、T リーダー、F 終わらない大あばれ、C あいことば、H あそびかた |
 | ガッタイ！ロボ工房 | W A S D・J・K・Q・E・R・F・矢印・スペース |
 | からくり城 大合戦 | クリック・W A S D・1〜9・Q・R・E・T・G・U・X・Z・C |
+| 赤青フラッグ大戦 | 矢印・W A S D・マウス・クリック・E・R・F・G・C・V・M・T・Z・P |
 
 ### ブラウザ版とのちがい
 
@@ -869,6 +873,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 - **どっかん大怪獣**: 怪獣や機械は5方向から とった写真（`src/kaiju-art.zip`）、属性の色は色の効果。ビルは1マスずつでなく「階」ごとに こわれ、ささえを なくすと上が たおれる。街のならびは毎回かわる。いつも同じ速さで走る（Shiftなし）。機械は60台、ちび怪獣は50ひきまで（ブラウザ版は100と150）。ねらいは近くの相手に自動で合う。強さ・ねだん・話は同じ（ビルのかたさは調整）
 - **ガッタイ！ロボ工房**: 部品ごとに 5つの向きの写真（`src/robo-art.zip`）をとり、6まい重ねて 1体のロボにしている。ダッシュは Shift でなく C、色がえは 色の効果。敵ロボは同時に10体、小さな機械は50台まで。ねらいは 見ている方の近い相手に 自動で合う。強さ・ねだん・話は ブラウザ版と同じ
 - **からくり城 大合戦**: 48度 上から見た 写真（`src/castle-art.zip`）を、奥から順に 重ねて 描いている。右クリックは スペース、画面の大きさは Z と C、なおすは Y キー。いちどに 画面に出る敵は 130人まで（残りは 順番に 出てくる）、味方の兵は 60人、建物は 150まで。強さ・ねだん・地形は ブラウザ版と同じ
+- **赤青フラッグ大戦**: 人や乗り物は いろいろな向きの写真（`src/flag-art.zip`）、家や かべは ペンで ぬっている。400人を 8つに分けて 順番に考えさせ、旗までの道は 作るときに 計算して 入れてある。地面は 平らで、ボートは なし。家は 中に入れない かたまり。スローモーションと 体のかたむきも なし。重いときは 人数を 100人か 40人に できる
 - 記録（鉄屑のお金と車、弓矢の優勝、やぐらの最高スコア、銀河大艦隊のコインと船）は、スクラッチで作品を保存すると残る。銀河大艦隊は、基地の「6 きろく」に出るコードを書いておくと、ほかのパソコンでも続きから遊べる
 
 ### スクラッチのサイトで開く
@@ -877,7 +882,7 @@ https://turtke26.github.io/scrap-arena/train/ （`train/index.html`）
 
 ### 作り直しかた
 
-`scratch/src/` の `game_tower.py`・`game_archery.py`・`game_arena.py`・`game_kart.py`・`game_rail.py`・`game_space.py`（中身のプログラムは `space_code.py`）・`game_pirate.py`（中身は `pirate_code.py`）・`game_bike.py`（中身は `bike_code.py`）・`game_train.py`（中身は `train_code.py`）・`game_box.py`（中身は `box_code.py`）・`game_dino.py`（中身は `dino_code.py`）・`game_ninja.py`（中身は `ninja_code.py`）・`game_monster.py`（中身は `monster_code.py`）・`game_kaiju.py`（中身は `kaiju_code.py`）・`game_robo.py`（中身は `robo_code.py`）・`game_castle.py`（中身は `castle_code.py`） を直して `python3 scratch/src/game_tower.py` のように実行すると `.sb3` ができる。`kit.py`（絵・音・書き出し）、`fps.py`（一人称3D）、`scratchc.py`（Python に似た書き方からブロックへの変換）は共通。
+`scratch/src/` の `game_tower.py`・`game_archery.py`・`game_arena.py`・`game_kart.py`・`game_rail.py`・`game_space.py`（中身のプログラムは `space_code.py`）・`game_pirate.py`（中身は `pirate_code.py`）・`game_bike.py`（中身は `bike_code.py`）・`game_train.py`（中身は `train_code.py`）・`game_box.py`（中身は `box_code.py`）・`game_dino.py`（中身は `dino_code.py`）・`game_ninja.py`（中身は `ninja_code.py`）・`game_monster.py`（中身は `monster_code.py`）・`game_kaiju.py`（中身は `kaiju_code.py`）・`game_robo.py`（中身は `robo_code.py`）・`game_castle.py`（中身は `castle_code.py`）・`game_flag.py`（中身は `flag_code.py`） を直して `python3 scratch/src/game_tower.py` のように実行すると `.sb3` ができる。`kit.py`（絵・音・書き出し）、`fps.py`（一人称3D）、`scratchc.py`（Python に似た書き方からブロックへの変換）は共通。
 
 ## どんぐりジャンプ大冒険 スクラッチ版
 
