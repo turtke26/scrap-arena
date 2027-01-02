@@ -963,7 +963,7 @@ function popKill(u,hs,wn){const P=G.pop,me=G.me;if(!P||G.demo)return;if(G.gg&&!G
  const ks=G.ks||0;P.best=Math.max(P.best,ks);if(ks===10)popEv('ks10');for(let i=P.got;i<4;i++)if(ks>=RW[i][0]){P.got=i+1;P.rw[i]++;say('支援「'+RW[i][1]+'」が 使える！　'+(TOUCH?'支援ボタン':'L'),3);sfx('lvl');}
  if(u.ace){u.ace=0;popEv('ace');xp(2000,'エースを たおした');medal('エース 撃破！',u.n,3);}}
 /* 武器リレー: たおすたびに 次の 武器 */
-const GGL=['はじまりの 突撃銃','ショットガン','輪ゴム ピストル','スーパーボール銃','クロスボウ','雪玉 マシンガン','ボルト狙撃銃','スイカ 大砲','空きかん マシンガン','いなずまの 弓','火炎放射器','空とばし銃','しゃぼん玉 ピストル','レーザー銃','花火 ガトリング','レールガン','でか ピストル','プラズマ砲','黄金の ライフル','鉄の フライパン'].map(n=>WP.findIndex(w=>w.n===n)),setTimeout0=[];
+const GGL=['重ライフル','連射ショットガン','二丁サブマシンガン','スーパーボール銃','回転式 榴弾銃','くぎうち銃','農家の 二連銃','スイカ 大砲','手作り 散弾ピストル','爆発弾ライフル','重機関銃','大口径ショットガン','ばくれつ弓','花火 ガトリング','機関 榴弾銃','レールガン','プラズマ砲','黄金の ライフル','六連装ガトリング','鉄の フライパン'].map(n=>WP.findIndex(w=>w.n===n)),setTimeout0=[];
 function ggNext(){if(G.over||!G.me)return;G.gn++;if(G.gn>=GGL.length){medal('武器リレー 完走！','20この 武器を 使いこなした',3);return;}const u=G.me,w=WP[GGL[G.gn]];if(!u.dead){kit(u,[GGL[G.gn]]);u.cd=.25;G.eq=0;}medal(w.n,(G.gn+1)+' / 20　'+w.t,G.gn===19?3:1);}
 /* 落ちている 武器を ひろう（ただ） */
 function dwAdd(u){if(u===G.me&&(G.auto||G.gg))return;const w=u.w;if(w.fr&&u!==G.me&&R()<.4||!w.m||G.gg)return;const a=u.ace;if(G.dw.length>34){const i=G.dw.findIndex(d=>!d.ace);if(i>=0)G.dw.splice(i,1);}G.dw.push({w:a?pick(WP.filter(q=>q.sl===0&&q.lv>=18&&!q.yn)):w,x:u.x+rnd(-.4,.4),y:floorY(u.x,u.z,u.y+.6),z:u.z+rnd(-.4,.4),a:R()*7,t:a?90:40,ace:a?1:0});}
